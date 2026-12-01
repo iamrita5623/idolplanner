@@ -1499,7 +1499,15 @@ const idolNagging = computed(() => {
                 const removeExpenseItem = (i) => form.value.expenses.splice(i, 1);
                 const addChecklistItem = () => form.value.checklist.push({ text: '', checked: false });
                 const removeChecklistItem = (i) => form.value.checklist.splice(i, 1);
-                const addDefaultChecklist = () => ['門票/證件', '手燈+電池', '行動電源', '望遠鏡', '水/喉糖'].forEach(t => form.value.checklist.push({ text: t, checked: false }));
+                const defaultChecklistItems=['門票/證件','手燈+電池','行動電源','望遠鏡','水/喉糖'];
+const cleanChecklistItems=raw=>[...new Set((Array.isArray(raw)?raw:defaultChecklistItems).filter(x=>typeof x==='string').map(x=>x.trim()).filter(Boolean))];
+const commonChecklist=ref(cleanChecklistItems(JSON.parse(testStorage.getItem('idolCommonChecklist')||'null')));
+watch(commonChecklist,v=>testStorage.setItem('idolCommonChecklist',JSON.stringify(v)),{deep:true});
+const showChecklistSettings=ref(false),checklistDraft=ref([]);
+const openChecklistSettings=()=>{checklistDraft.value=[...commonChecklist.value];showChecklistSettings.value=true;};
+const saveChecklistSettings=()=>{commonChecklist.value=cleanChecklistItems(checklistDraft.value);showChecklistSettings.value=false;};
+const restoreChecklistDefaults=()=>{checklistDraft.value=cleanChecklistItems([...checklistDraft.value,...defaultChecklistItems]);};
+const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>String(x.text||'').trim().toLowerCase()));for(const t of commonChecklist.value){if(!seen.has(t.toLowerCase())){form.value.checklist.push({text:t,checked:false});seen.add(t.toLowerCase());}}};
                 const toggleExpand = (id) => expandedEventId.value = (expandedEventId.value === id) ? null : id;
                 const setTheme = (c) => {
                     themeColor.value = c;
@@ -1522,8 +1530,8 @@ const idolNagging = computed(() => {
                     form.value = { 
                         ...defaultForm, 
                         ...JSON.parse(JSON.stringify(evt)),
-                        expenses: evt.expenses || [],
-                        checklist: evt.checklist || [],
+                        expenses: (Array.isArray(evt.expenses)?evt.expenses:[]).map(x=>({...x})),
+                        checklist: (Array.isArray(evt.checklist)?evt.checklist:[]).map(x=>({...x})),
                         coverUrl: evt.coverUrl || '',
                         sticker: evt.sticker || ''
                     };
@@ -1872,6 +1880,7 @@ watch(events, stopReplay, { deep: true });
                                 yearlyBudgets: {...yearlyBudgets.value},
                                 expenseRules: {...expenseRules.value},
                                 expenseCategories: expenseCategories.value.map(x=>({...x})),
+                                commonChecklist: [...commonChecklist.value],
                                 favoriteVenues: favoriteVenues.value.map(x=>({...x})),
                                 activityCategories: JSON.parse(JSON.stringify(activityCategoryMap.value)),
                                 confirmedSeries: JSON.parse(JSON.stringify(confirmedSeries.value)),
@@ -1935,6 +1944,7 @@ watch(events, stopReplay, { deep: true });
                                 next.appTitle = typeof restoreData.customTitle === 'string' ? restoreData.customTitle : customTitle.value;
                                 next.idolTheme = typeof restoreData.themeColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(restoreData.themeColor) ? restoreData.themeColor : themeColor.value;
                                 next.idolFavoriteVenues = JSON.stringify(restoreData.favoriteVenues ? cleanFavoriteVenues(restoreData.favoriteVenues) : favoriteVenues.value);
+                                next.idolCommonChecklist = JSON.stringify(cleanChecklistItems(restoreData.commonChecklist ?? commonChecklist.value));
                                 next.idolExpenseCategories = JSON.stringify(restoreData.expenseCategories ? cleanExpenseCategories(restoreData.expenseCategories) : expenseCategories.value);
                                 next.idolExpenseRules = JSON.stringify(restoreData.expenseRules || expenseRules.value);
                                 next.idolYearlyBudgets = JSON.stringify(restoreData.yearlyBudgets ? cleanBudgets(restoreData.yearlyBudgets) : yearlyBudgets.value);
@@ -1951,6 +1961,7 @@ watch(events, stopReplay, { deep: true });
                                 themeColor.value = next.idolTheme;
                                 yearlyBudgets.value = JSON.parse(next.idolYearlyBudgets);
                                 expenseCategories.value = cleanExpenseCategories(JSON.parse(next.idolExpenseCategories));
+                                commonChecklist.value = cleanChecklistItems(JSON.parse(next.idolCommonChecklist));
                                 favoriteVenues.value = cleanFavoriteVenues(JSON.parse(next.idolFavoriteVenues));
                                 expenseRules.value = cleanExpenseRules(JSON.parse(next.idolExpenseRules));
                             }
@@ -2366,7 +2377,7 @@ const generateShareImageLegacy = () => {
                     openModal, editEvent, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
                     calculateTotal, 
-                    addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms,
+                    addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms,
                     getEventColor, emotionalSummary, recapCities, recapHomeCity, recapKnownCities, recapFarthestCity, recapTopVenue, recapMonths, recapMonthMax, recapMonthOpen, recapMonthDetails, recapDistanceDetails, recapPalette, availableYears, searchCoordinates, windowVenueMatches, chooseVenueSuggestion, isSearching, searchError, mappedEventsCount, missingCoordsCount,
     
                     downloadBackup, restoreBackup, idolNagging, showCalendarOptions, addToiCal, addToGoogleCalendar, showTicket, getTicketPrice, updateAppTitle,
