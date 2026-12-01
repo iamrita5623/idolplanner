@@ -515,6 +515,7 @@ watch(rejectedSeries,map=>{testStorage.setItem('idolRejectedSeries',JSON.stringi
                 const currentFandomIndex = ref(0);
                 
                 const defaultFandomForm = {
+                    note: '',
                     name: '',
                     date: '', 
                     sticker: '',
@@ -596,7 +597,7 @@ watch(rejectedSeries,map=>{testStorage.setItem('idolRejectedSeries',JSON.stringi
                 const editFandom = (fandom, index) => {
                     isFandomEditing.value = true;
                     editFandomIndex.value = index;
-                    fandomForm.value = JSON.parse(JSON.stringify(fandom));
+                    fandomForm.value = {...defaultFandomForm,...JSON.parse(JSON.stringify(fandom))};
                     fandomForm.value.useUrl = (fandom.coverUrl && !fandom.coverUrl.startsWith('data:')) || false;
                     showFandomModal.value = true;
                 };
