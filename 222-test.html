@@ -478,9 +478,9 @@
                 </transition-group>
             </div>
 
-            <div v-if="activeTab === 'fandom'" class="compact-page space-y-6 p-5 pb-32">
+            <div v-if="activeTab === 'fandom'" class="compact-page space-y-3 p-5 pb-32">
                 <div class="flex justify-between items-center">
-                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2"><i class="ph ph-heart-straight-fill text-red-500"></i> 我的藝人</h2>
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2"><i class="ph ph-heart-straight-fill text-red-500"></i> 我的藝人</h2>
              
                     <button @click="openFandomModal" class="bg-white border-2 border-slate-200 px-4 py-1.5 rounded-full font-bold shadow-sm active:scale-95 transition-transform text-sm flex items-center gap-1 text-slate-600">
                         <i class="ph ph-plus-circle text-lg"></i>
@@ -488,40 +488,40 @@
                     </button>
            </div>
                 
-                <div v-if="artistCards.length > 0" class="space-y-4">
-                    <p v-if="datedArtists.length" class="text-xs text-slate-500">最愛藝人（{{datedArtists.length}}）</p><template v-for="entry in visibleArtistCards" :key="entry.key"><div v-if="entry.header" class="space-y-2"><button type="button" @click="showUndatedArtists=false;fandomOpen=null" class="w-full flex items-center justify-between text-sm p-3 bg-white rounded-xl border border-slate-100">其他藝人（{{undatedArtists.length}}）<i class="ph ph-caret-up"></i></button><div class="relative flex items-center"><i class="ph ph-magnifying-glass absolute left-3 text-slate-400 pointer-events-none"></i><input v-model="undatedArtistQuery" type="search" aria-label="搜尋其他藝人" placeholder="搜尋藝人名稱..." class="w-full bg-slate-100 rounded-xl py-2 pl-9 pr-10 text-sm min-h-[40px]"><button v-if="undatedArtistQuery" type="button" @click="undatedArtistQuery=''" aria-label="清除搜尋" class="absolute right-1 w-9 h-9 text-slate-500"><i class="ph ph-x-circle"></i></button></div><p v-if="!filteredUndatedArtists.length" class="text-xs text-slate-400 py-2 text-center">找不到符合的藝人</p></div><div v-for="fan in (entry.header?[]:[entry.fan])" :key="entry.key" class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+                <div v-if="artistCards.length > 0" class="space-y-2">
+                    <p v-if="datedArtists.length" class="text-xs text-slate-500">最愛藝人（{{datedArtists.length}}）</p><template v-for="entry in visibleArtistCards" :key="entry.key"><div v-if="entry.header" class="space-y-2"><button type="button" @click="showUndatedArtists=false;fandomOpen=null" class="w-full flex items-center justify-between text-sm p-3 bg-white rounded-xl border border-slate-100">其他藝人（{{undatedArtists.length}}）<i class="ph ph-caret-up"></i></button><div class="relative flex items-center"><i class="ph ph-magnifying-glass absolute left-3 text-slate-400 pointer-events-none"></i><input v-model="undatedArtistQuery" type="text" autocomplete="off" aria-label="搜尋其他藝人" placeholder="搜尋藝人名稱..." class="w-full bg-slate-100 rounded-xl py-2 pl-9 pr-10 text-sm min-h-[40px]"><button v-if="undatedArtistQuery" type="button" @click="undatedArtistQuery=''" aria-label="清除搜尋" class="absolute right-1 w-9 h-9 text-slate-500"><i class="ph ph-x-circle"></i></button></div><p v-if="!filteredUndatedArtists.length" class="text-xs text-slate-400 py-2 text-center">找不到符合的藝人</p></div><div v-for="fan in (entry.header?[]:[entry.fan])" :key="entry.key" class="bg-white rounded-xl shadow-sm border border-slate-100">
                        
  
-                        <div class="relative rounded-xl border border-slate-100 shadow-sm overflow-hidden flex flex-col">
+                        <div class="relative rounded-xl overflow-hidden flex flex-col">
                             
                             <div v-if="fan.coverUrl" class="w-full h-40 shrink-0 relative overflow-hidden bg-slate-100">
     
                                 <img :src="fan.coverUrl" class="w-full h-full object-cover rounded-xl" alt="Fandom Cover" onerror="this.style.display='none'">
                             </div>
 
-                            <div class="flex justify-between items-start p-4 shrink-0 border-b border-slate-100">
+                            <div class="flex justify-between items-start gap-2 p-3 shrink-0 border-b border-slate-100">
  
-                                <div>
-                                    <h3 class="text-lg font-bold text-slate-800 flex items-center gap-1"><span v-if="fan.supportColor" class="w-2 h-2 rounded-full shrink-0" :style="{backgroundColor:fandomColor(fan)}"></span>
+                                <div class="min-w-0 flex-1">
+                                    <h3 class="text-base break-words flex-wrap font-bold text-slate-800 flex items-center gap-1"><span v-if="fan.supportColor" class="w-2 h-2 rounded-full shrink-0" :style="{backgroundColor:fandomColor(fan)}"></span>
                            
                                         {{ fan.name }}
-                                        <span class="text-2xl italic rotate-6">{{ fan.sticker }}</span>
+                                        <span class="text-xl italic rotate-6">{{ fan.sticker }}</span>
                                     </h3>
     
                                     <p class="text-xs text-slate-500 mt-1">{{fan.date ? '入坑日：'+fan.date : '尚未設定入坑日'}}</p><details v-if="fan.note" class="mt-2 text-xs text-slate-600"><summary class="cursor-pointer">藝人備註</summary><p class="mt-1 whitespace-pre-wrap break-words">{{fan.note}}</p></details>
                                 </div>
                               
                                 <div class="flex gap-2 shrink-0">
-                                    <button @click="editFandom(fan, entry.index)" class="text-slate-400 theme-hover p-1"><i class="ph ph-pencil-simple text-lg"></i></button>
-                                    <button v-if="entry.index!==null" @click="removeFandom(entry.index)" class="text-slate-400 hover:text-red-500 p-1"><i class="ph ph-trash text-lg"></i></button>
+                                    <button aria-label="編輯藝人" @click="editFandom(fan, entry.index)" class="text-slate-400 theme-hover w-9 h-9"><i class="ph ph-pencil-simple text-lg"></i></button>
+                                    <button v-if="entry.index!==null" aria-label="刪除藝人設定" @click="removeFandom(entry.index)" class="text-slate-400 hover:text-red-500 w-9 h-9"><i class="ph ph-trash text-lg"></i></button>
         
                                 </div>
                             </div>
                             
                     
-                            <div class="p-4 flex-1 w-full">
+                            <div class="px-3 py-2 flex-1 w-full">
                                 
-                                <div v-if="fan.date" class="text-center mt-2 p-3 rounded-lg border border-dashed border-slate-200 bg-white shadow-inner">
+                                <div v-if="fan.date" class="text-center p-2 rounded-lg border border-dashed border-slate-200 bg-white shadow-inner">
                 
                                     <div class="text-sm font-medium text-slate-600 mb-1">
                                         <template v-for="(part, i) in fandomMessageStatic(fan).message.split(calculateFandomDays(fan.date))" :key="i">
@@ -534,7 +534,7 @@
                                 </div>
                     
              
-                                <div class="mt-3 space-y-1">
+                                <div v-if="fan.birthday||fan.debutDate" class="mt-2 space-y-1">
                                     <div v-if="fan.birthday && calculateDaysToNextDate(fan.birthday) !== 'N/A'" class="text-xs text-slate-600 flex items-center justify-center gap-1">
        
                                         <i class="ph ph-cake text-sm text-pink-500"></i>
@@ -567,7 +567,7 @@
                                     </div>
                                 </div>
                                 
-                            <div class="mt-3 border-t border-slate-100 pt-2"><button type="button" @click="toggleFandomEvents(entry.key)" class="w-full flex items-center gap-2 text-xs text-slate-600 py-2"><i class="ph ph-list-bullets"></i><span class="flex-1 text-left">相關行程（{{fandomEvents(fan).length}}）</span><i :class="fandomOpen===entry.key?'ph ph-caret-up':'ph ph-caret-down'"></i></button><div v-if="fandomOpen===entry.key" class="space-y-1"><select v-if="fandomEvents(fan).length" v-model="fandomEventYear" aria-label="相關行程年度" class="bg-slate-100 rounded-lg p-2 text-sm w-full min-h-[40px]"><option value="ALL">全部年度</option><option v-for="y in fandomEventYears(fan)" :key="y" :value="y">{{y}} 年</option></select><p v-if="!fandomVisibleEvents(fan).length" class="text-xs text-slate-400 py-2">尚無相關行程</p><button v-for="e in fandomVisibleEvents(fan)" :key="e.id" @click="openEventPreview(e)" class="flex items-center gap-2 w-full text-left text-xs py-2 border-b border-slate-100"><span class="shrink-0 text-slate-500">{{e.date}}</span><span class="flex-1 min-w-0 truncate">{{e.title}}</span><i class="ph ph-caret-right shrink-0"></i></button></div></div></div>
+                            <div class="mt-2 border-t border-slate-100 pt-1"><button type="button" @click="toggleFandomEvents(entry.key)" class="w-full flex items-center gap-2 text-xs text-slate-600 py-2"><i class="ph ph-list-bullets"></i><span class="flex-1 text-left">相關行程（{{fandomEvents(fan).length}}）</span><i :class="fandomOpen===entry.key?'ph ph-caret-up':'ph ph-caret-down'"></i></button><div v-if="fandomOpen===entry.key" class="space-y-1"><select v-if="fandomEvents(fan).length" v-model="fandomEventYear" aria-label="相關行程年度" class="bg-slate-100 rounded-lg p-2 text-sm w-full min-h-[40px]"><option value="ALL">全部年度</option><option v-for="y in fandomEventYears(fan)" :key="y" :value="y">{{y}} 年</option></select><p v-if="!fandomVisibleEvents(fan).length" class="text-xs text-slate-400 py-2">尚無相關行程</p><button v-for="e in fandomVisibleEvents(fan)" :key="e.id" @click="openEventPreview(e)" class="flex items-center gap-2 w-full text-left text-xs py-2 border-b border-slate-100"><span class="shrink-0 text-slate-500">{{e.date}}</span><span class="flex-1 min-w-0 truncate">{{e.title}}</span><i class="ph ph-caret-right shrink-0"></i></button></div></div></div>
    
                         </div>
 
@@ -1213,7 +1213,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
         </transition>
 
 
-        <div v-if="previewEvent" class="fixed inset-0 z-[9999] bg-black/40 flex items-end justify-center sm:items-center" @click.self="closeEventPreview" role="dialog" aria-modal="true" aria-label="行程詳情"><div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[88vh] flex flex-col shadow-xl"><div class="flex items-center justify-between px-4 py-3 border-b border-slate-100"><h2 class="font-bold text-base">行程詳情</h2><button type="button" @click="closeEventPreview" aria-label="關閉預覽" class="w-10 h-10 rounded-full bg-slate-100"><i class="ph ph-x"></i></button></div><div class="overflow-y-auto p-4 space-y-3 text-sm text-slate-700"><img v-if="previewEvent.coverUrl" :src="previewEvent.coverUrl" class="w-full max-h-48 object-cover rounded-xl" alt="活動封面"><h3 class="text-lg font-bold break-words">{{previewEvent.title}}</h3><p v-if="normalizedArtists(previewEvent).length" class="text-xs text-slate-500">{{normalizedArtists(previewEvent).join('、')}}</p><p v-if="previewEvent.date"><i class="ph ph-calendar mr-2"></i>{{previewEvent.date}} {{previewEvent.time}}</p><p v-if="previewEvent.location"><i class="ph ph-map-pin mr-2"></i>{{previewEvent.location}}</p><p v-if="previewEvent.seat"><i class="ph ph-ticket mr-2"></i>{{previewEvent.seat}}</p><div v-if="previewEvent.expenses&&previewEvent.expenses.length" class="border-t pt-3 space-y-2"><div class="flex justify-between items-center font-bold">支出明細<button type="button" @click="previewPrivacy=!previewPrivacy" aria-label="顯示或隱藏金額" class="p-2"><i class="ph" :class="previewPrivacy?'ph-eye-slash':'ph-eye'"></i></button></div><div v-for="(x,i) in previewEvent.expenses" :key="i" class="flex justify-between gap-2"><span class="break-words">{{x.name||x.item||'支出'}}</span><span class="shrink-0">{{previewPrivacy?'***':'NT$ '+formatMoney(x.amount)}}</span></div><div class="flex justify-between font-bold border-t pt-2"><span>總支出</span><span>{{previewPrivacy?'***':'NT$ '+formatMoney(calculateTotal(previewEvent.expenses))}}</span></div></div><div v-if="previewEvent.memo" class="border-t pt-3"><h4 class="font-bold mb-1">備註</h4><p class="whitespace-pre-wrap break-words">{{previewEvent.memo}}</p></div><div v-if="previewEvent.checklist&&previewEvent.checklist.length" class="border-t pt-3"><h4 class="font-bold mb-2">待辦清單</h4><p v-for="(x,i) in previewEvent.checklist" :key="i" class="py-1"><i class="ph mr-2" :class="x.checked||x.done?'ph-check-square':'ph-square'"></i>{{x.text}}</p></div><details v-if="previewEvent.ticketPhoto"><summary>實體票根照片</summary><img :src="previewEvent.ticketPhoto" class="w-full object-contain rounded-lg mt-2" alt="票根"></details></div><div class="p-3 border-t"><button type="button" @click="closeEventPreview" class="w-full bg-slate-100 rounded-xl py-3 font-medium">關閉</button></div></div></div>
+        <div v-if="previewEvent" class="fixed inset-0 z-[9999] bg-black/40 flex items-end justify-center sm:items-center" @click.self="closeEventPreview" role="dialog" aria-modal="true" aria-label="行程詳情"><div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[88vh] flex flex-col shadow-xl"><div class="flex items-center justify-between px-4 py-3 border-b border-slate-100"><h2 class="font-bold text-base">行程詳情</h2><button type="button" @click="closeEventPreview" aria-label="關閉預覽" class="w-10 h-10 rounded-full bg-slate-100"><i class="ph ph-x"></i></button></div><div class="overflow-y-auto overscroll-contain p-3 space-y-2 text-sm text-slate-700"><img v-if="previewEvent.coverUrl" :src="previewEvent.coverUrl" class="w-full max-h-48 object-cover rounded-xl" alt="活動封面"><h3 class="text-base font-bold break-words">{{previewEvent.title}}</h3><p v-if="normalizedArtists(previewEvent).length" class="text-xs text-slate-500">{{normalizedArtists(previewEvent).join('、')}}</p><p v-if="previewEvent.date"><i class="ph ph-calendar mr-2"></i>{{previewEvent.date}} {{previewEvent.time}}</p><p v-if="previewEvent.location"><i class="ph ph-map-pin mr-2"></i>{{previewEvent.location}}</p><p v-if="previewEvent.seat"><i class="ph ph-ticket mr-2"></i>{{previewEvent.seat}}</p><div v-if="previewEvent.expenses&&previewEvent.expenses.length" class="border-t pt-3 space-y-2"><div class="flex justify-between items-center font-bold">支出明細<button type="button" @click="previewPrivacy=!previewPrivacy" aria-label="顯示或隱藏金額" class="p-2"><i class="ph" :class="previewPrivacy?'ph-eye-slash':'ph-eye'"></i></button></div><div v-for="(x,i) in previewEvent.expenses" :key="i" class="flex justify-between gap-2"><span class="break-words">{{x.name||x.item||'支出'}}</span><span class="shrink-0">{{previewPrivacy?'***':'NT$ '+formatMoney(x.amount)}}</span></div><div class="flex justify-between font-bold border-t pt-2"><span>總支出</span><span>{{previewPrivacy?'***':'NT$ '+formatMoney(calculateTotal(previewEvent.expenses))}}</span></div></div><div v-if="previewEvent.memo" class="border-t pt-3"><h4 class="font-bold mb-1">備註</h4><p class="whitespace-pre-wrap break-words">{{previewEvent.memo}}</p></div><div v-if="previewEvent.checklist&&previewEvent.checklist.length" class="border-t pt-3"><h4 class="font-bold mb-2">待辦清單</h4><p v-for="(x,i) in previewEvent.checklist" :key="i" class="py-1"><i class="ph mr-2" :class="x.checked||x.done?'ph-check-square':'ph-square'"></i>{{x.text}}</p></div><details v-if="previewEvent.ticketPhoto"><summary>實體票根照片</summary><img :src="previewEvent.ticketPhoto" class="w-full object-contain rounded-lg mt-2" alt="票根"></details></div><div class="p-3 border-t"><button type="button" @click="closeEventPreview" class="w-full bg-slate-100 rounded-xl py-3 font-medium">關閉</button></div></div></div>
 <transition name="slide-up">
             <div v-if="showModal" class="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
                 <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="closeModal"></div>
