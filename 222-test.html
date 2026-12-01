@@ -51,7 +51,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="./css/main-222-test.css?v=1">
+    <link rel="stylesheet" href="./css/main-222-test.css?v=25">
     <style>:root { --primary-color: #27243B; --primary-dark: #171426; --primary-light: #E9BFDD; }</style>
 
 
@@ -172,7 +172,7 @@
         </header>
 
         <main class="flex-1 overflow-y-auto no-scrollbar scroll-smooth w-full relative bg-slate-50">
-            <div v-if="activeTab === 'home'" class="space-y-4 p-5 pb-32">
+            <div v-if="activeTab === 'home'" class="compact-page space-y-4 p-5 pb-32">
                 <div class="relative">
                     <i class="ph ph-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
                     <input v-model="searchQuery" type="text" placeholder="搜尋藝人、活動或地點..." 
@@ -451,7 +451,7 @@
                 </transition-group>
             </div>
 
-            <div v-if="activeTab === 'fandom'" class="space-y-6 p-5 pb-32">
+            <div v-if="activeTab === 'fandom'" class="compact-page space-y-6 p-5 pb-32">
                 <div class="flex justify-between items-center">
                     <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2"><i class="ph ph-heart-straight-fill text-red-500"></i> 入坑紀念日 💖</h2>
              
@@ -631,7 +631,7 @@
     <div v-else class="flex-1 min-w-0 text-xs text-slate-600 truncate">{{ replayStops.length ? '年度足跡 · ' + replayStops.length + ' 站' : '此年度沒有可定位活動' }}</div>
   </div>
 </div>
-   </div> <div v-if="activeTab === 'stats'" class="space-y-6 p-5 pb-32">
+   </div> <div v-if="activeTab === 'stats'" class="compact-page space-y-6 p-5 pb-32">
                  <div class="flex justify-between items-center mb-2">
                    
                     <h2 class="text-xl font-bold text-slate-800">追星儀表板 📊</h2>
