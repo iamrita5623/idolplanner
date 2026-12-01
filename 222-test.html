@@ -1073,14 +1073,9 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 
                 <div>
                     <button @click="openExpenseManager" class="w-full text-left text-sm font-medium text-slate-700 border-b border-slate-100 pb-3 mb-3"><i class="ph ph-tag"></i> 費用分類管理 <i class="ph ph-caret-right float-right"></i></button><p class="text-xs font-medium text-slate-500 mb-2">全域主題色</p>
-                    <div class="grid grid-cols-4 gap-3 mb-3">
-                        <button v-for="color in presetColors" :key="color" @click="setTheme(color)" :title="({ '#27243B': 'App 圖示色', '#63B3B0': '薄荷綠', '#C5F442': 'NCT Neo 綠', '#C9A1FF': 'aespa 紫' })[color]" :aria-label="({ '#27243B': 'App 圖示色', '#63B3B0': '薄荷綠', '#C5F442': 'NCT Neo 綠', '#C9A1FF': 'aespa 紫' })[color]" 
-                                class="w-full aspect-square rounded-full shadow-sm transition-transform hover:scale-110 border-2" 
-                                :class="themeColor === color ? 'border-slate-800' : 'border-transparent'" 
-                                :style="{ backgroundColor: color }"></button>
-                    </div>
+                    
                     <div class="flex items-center gap-2 bg-slate-100 p-2 rounded-xl">
-                        <p class="text-sm text-slate-500 shrink-0">自訂:</p>
+                        <p class="text-sm text-slate-500 shrink-0">自訂色彩</p>
                         <input type="color" v-model="themeColor" @input="setTheme(themeColor)" class="w-full h-8 cursor-pointer rounded bg-transparent">
                     </div>
                 </div>
