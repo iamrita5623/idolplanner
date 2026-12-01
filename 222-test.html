@@ -629,15 +629,15 @@
     <div v-else class="flex-1 min-w-0 text-xs text-slate-600 truncate">{{ replayStops.length ? (selectedMapYear==='ALL'?'追星足跡':'年度足跡') + ' · ' + replayStops.length + ' 站' : '目前沒有可定位活動' }}</div>
   </div>
 </div>
-   </div> <div v-if="activeTab === 'stats'" class="compact-page space-y-6 p-5 pb-32">
+   </div> <div v-if="activeTab === 'stats'" class="compact-page space-y-3 p-5 pb-32">
                  <div class="flex justify-between items-center mb-2">
                    
-                    <h2 class="text-xl font-bold text-slate-800">追星儀表板 📊</h2>
+                    <h2 class="text-lg font-bold text-slate-800">追星儀表板 📊</h2>
 <div class="flex gap-2">
-    <button @click="openSharePreview" :style="{ backgroundColor: themeColor }" class="text-xs text-white px-4 py-2 rounded-full flex items-center gap-1 shadow-sm active:scale-95 transition-transform hover:opacity-90">
+    <button @click="openSharePreview" :style="{ backgroundColor: themeColor,color:isThemeColorLight?'#263238':'white' }" class="text-xs px-3 py-2 rounded-full flex items-center gap-1 shadow-sm active:scale-95 transition-transform hover:opacity-90">
         <i class="ph ph-share-network text-lg"></i> 分享
     </button>
-    <button type="button" @click="showImportModal = true" :style="{ backgroundColor: themeColor }" class="text-xs text-white px-4 py-2 rounded-full flex items-center gap-1 shadow-sm active:scale-95 transition-transform hover:opacity-90">
+    <button type="button" @click="showImportModal = true" :style="{ backgroundColor: themeColor,color:isThemeColorLight?'#263238':'white' }" class="text-xs px-3 py-2 rounded-full flex items-center gap-1 shadow-sm active:scale-95 transition-transform hover:opacity-90">
         <i class="ph ph-download-simple text-lg"></i> 匯入
     </button>
 </div>
@@ -729,10 +729,10 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 
 
                 </div>
-                <div class="space-y-4">
+                <div class="space-y-2">
                     <div class="relative">
                                <select v-model="selectedYear" 
-                class="w-full appearance-none bg-white border border-slate-200 text-slate-700 py-3 px-4 pr-10 rounded-xl font-bold shadow-sm focus:outline-none cursor-pointer relative z-10">
+                class="w-full appearance-none bg-white border border-slate-200 text-slate-700 py-2 px-3 pr-10 rounded-xl text-sm min-h-[40px] font-bold shadow-sm focus:outline-none cursor-pointer relative z-10">
             <option value="ALL">🗓️ 全部年份總回顧</option>
             <option v-for="year in availableYears" :key="year" :value="year">{{ year }} 年度回顧</option>
         </select>
@@ -742,24 +742,24 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
         </div>
     </div>
          
-                    <div v-if="emotionalSummary" class="bg-white p-4 rounded-xl shadow-sm border-l-4" :style="{ borderColor: themeColor }">
+                    <div v-if="emotionalSummary" class="bg-white p-3 rounded-xl shadow-sm border-l-4" :style="{ borderColor: themeColor }">
                         <p class="text-sm font-bold text-slate-700 italic">"{{ emotionalSummary }}"</p>
                     </div>
                 </div>
          
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="bg-gradient-to-br from-slate-50 to-slate-100 p-4 rounded-2xl border border-slate-100">
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-gradient-to-br from-slate-50 to-slate-100 p-3 rounded-xl border border-slate-100">
                         <div class="text-xs text-slate-500 mb-1">累計場次</div>
-                        <div class="text-2xl font-bold text-slate-800">{{ statsData.count }} <span class="text-xs font-normal text-slate-400">場</span></div>
+                        <div class="text-xl font-bold text-slate-800 break-words">{{ statsData.count }} <span class="text-xs font-normal text-slate-400">場</span></div>
                     </div>
-                    <div class="bg-gradient-to-br from-slate-50 to-slate-100 p-4 rounded-2xl border border-slate-100 flex flex-col justify-center">
+                    <div class="bg-gradient-to-br from-slate-50 to-slate-100 p-3 rounded-xl border border-slate-100 flex flex-col justify-center">
 <div class="text-xs text-slate-500 mb-1 flex justify-between items-center">
     累計投資
     <button @click="isStatsPrivacy = !isStatsPrivacy" class="text-slate-400">
         <i class="ph" :class="isStatsPrivacy ? 'ph-eye-slash' : 'ph-eye'"></i>
     </button>
 </div>
-<div class="text-2xl font-bold text-slate-800"> 
+<div class="text-xl font-bold text-slate-800 break-words"> 
     {{ isStatsPrivacy ? '***' : '$' + formatMoney(statsData.totalSpent) }}
 </div>
 
@@ -770,7 +770,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                 </div>
   
  
-                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+                <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100">
 <div class="flex justify-between items-center mb-2"><h3 class="font-bold text-sm text-slate-800">每月活動統計</h3><span class="text-[10px] text-slate-500">點選月份查看明細</span></div>
 <div class="grid grid-cols-12 gap-1 items-end h-20">
 <button type="button" v-for="m in recapMonthDetails" :key="m.month" @click="recapMonthOpen=recapMonthOpen===m.month?0:m.month" class="h-full flex flex-col justify-end items-center gap-1 min-w-0" :aria-expanded="recapMonthOpen===m.month"><span class="text-[9px] text-slate-500">{{m.count}}</span><span class="w-full rounded-t" :style="{height:Math.max(3,m.count/recapMonthMax*42)+'px',backgroundColor:themeColor,opacity:recapMonthOpen===m.month ? 1 : (m.count ? 0.65 : 0.12)}"></span><span class="text-[9px] text-slate-500">{{m.month}}</span></button>
@@ -780,12 +780,12 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 <p v-if="!recapMonthDetails[recapMonthOpen-1].count" class="text-xs text-slate-400 py-2">本月沒有活動</p>
 <button type="button" v-for="e in recapMonthDetails[recapMonthOpen-1].events" :key="e.id" @click="openEventPreview(e)" class="w-full flex items-center gap-2 py-2 border-b border-slate-100 text-left"><div class="flex-1 min-w-0"><div class="text-xs font-medium truncate">{{e.title||'未命名活動'}}</div><div class="text-[10px] text-slate-500 truncate">{{e.date}} · {{e.location||'未填地點'}}</div></div><span class="text-xs shrink-0">{{isStatsPrivacy?'***':'$'+formatMoney(calculateTotal(e.expenses))}}</span><i class="ph ph-caret-right text-xs text-slate-400"></i></button>
 </div></div>
-<div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex justify-between items-center gap-2"><div><h3 class="font-bold text-sm text-slate-800">追星里程</h3><p class="text-[10px] text-slate-500">依活動日期串接，年度出發及返回城市</p><p v-if="recapDistanceDetails.homeMissing" class="text-[10px] text-orange-500">請至設定填寫出發城市</p><p v-else-if="recapDistanceDetails.missing" class="text-[10px] text-orange-500">{{recapDistanceDetails.missing}} 筆未定位，未計入</p></div><div class="text-right shrink-0"><span class="text-lg font-bold" :style="{color:themeColor}">{{recapDistanceDetails.km===null?'—':formatMoney(recapDistanceDetails.km)}}</span><span v-if="recapDistanceDetails.km!==null" class="text-xs text-slate-500"> km</span><p class="text-[10px] text-slate-400">估算直線距離</p></div></div>
-<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-<div class="flex justify-between items-center mb-2"><h3 class="font-bold text-sm text-slate-800">費用分類統計</h3><button @click="openExpenseManager" class="text-xs text-slate-500"><i class="ph ph-gear"></i> 分類管理</button></div>
-<p class="text-[10px] text-slate-500 mb-2">點選分類查看明細 · {{expenseCategoryStats[expenseCategoryStats.length-1].details.length}} 筆未分類</p>
+<div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex justify-between items-center gap-2"><div><h3 class="font-bold text-sm text-slate-800">追星里程</h3><p class="text-[10px] text-slate-500">依活動日期串接，年度出發及返回城市</p><p v-if="recapDistanceDetails.homeMissing" class="text-[10px] text-orange-500">請至設定填寫出發城市</p><p v-else-if="recapDistanceDetails.missing" class="text-[10px] text-orange-500">{{recapDistanceDetails.missing}} 筆未定位，未計入</p></div><div class="text-right shrink-0"><span class="text-lg font-bold" :style="{color:themeColor}">{{recapDistanceDetails.km===null?'—':formatMoney(recapDistanceDetails.km)}}</span><span v-if="recapDistanceDetails.km!==null" class="text-xs text-slate-500"> km</span><p class="text-[10px] text-slate-400">估算直線距離</p></div></div>
+<div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100">
+<div class="flex justify-between items-center mb-2"><h3 class="font-bold text-sm text-slate-800">費用分類統計</h3><button @click="openExpenseManager" class="text-xs text-slate-500 min-h-[36px] px-2"><i class="ph ph-gear"></i> 分類管理</button></div>
+<p class="text-[10px] text-slate-500 mb-2">點選分類查看明細 · {{(expenseCategoryStats[expenseCategoryStats.length-1]?.details?.length||0)}} 筆未分類</p>
 <div v-for="row in expenseCategoryStats" :key="row.label" class="mb-2">
-<button type="button" @click="expenseOpen=expenseOpen===row.label?'':row.label" class="w-full flex justify-between items-center text-xs text-slate-600 py-1"><span>{{row.label}} · {{row.count}} 場</span><span>{{isStatsPrivacy ? '***' : 'NT$ '+formatMoney(row.amount)}} <i class="ph" :class="expenseOpen===row.label?'ph-caret-up':'ph-caret-down'"></i></span></button>
+<button type="button" @click="expenseOpen=expenseOpen===row.label?'':row.label" class="w-full flex justify-between items-center text-xs text-slate-600 py-2 min-h-[36px]"><span>{{row.label}} · {{row.count}} 場</span><span>{{isStatsPrivacy ? '***' : 'NT$ '+formatMoney(row.amount)}} <i class="ph" :class="expenseOpen===row.label?'ph-caret-up':'ph-caret-down'"></i></span></button>
 <div v-if="!isStatsPrivacy" class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" :style="{backgroundColor:themeColor,width:Math.max(0,row.amount)/expenseBarBase*100+'%'}"></div></div>
 <div v-if="expenseOpen===row.label" class="bg-slate-50 rounded-xl p-2 mt-2 space-y-2">
 <p v-if="!row.details.length" class="text-xs text-slate-400">沒有支出明細</p>
@@ -793,9 +793,9 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 <div class="flex items-center gap-2 min-w-0"><span class="text-[10px] text-slate-500 shrink-0">{{String(d.event.date||'').slice(5).replace('-','/')}}</span><button type="button" @click="openEventPreview(d.event)" class="flex-1 min-w-0 text-left"><span class="block text-xs font-medium truncate">{{d.name||'未命名項目'}}</span><span class="block text-[10px] text-slate-500 truncate">{{d.event.title}}</span></button><span class="text-xs shrink-0">{{isStatsPrivacy?'***':'NT$ '+formatMoney(d.amount)}}</span><button type="button" aria-label="修改支出分類" @click="expenseEdit={detail:d,label:d.category,scope:'single'}" class="p-2 shrink-0 text-slate-500"><i class="ph ph-pencil-simple"></i></button></div>
 </div></div></div>
 <p class="text-[10px] text-slate-400">依支出名稱自動分類；可調整單筆或記住同名項目分類，不改動原始金額。</p></div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                    <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-slate-800 flex items-center gap-2"><i class="ph ph-crown text-yellow-500"></i> 本命排行榜</h3><span class="text-[10px] text-slate-500 px-2 py-1 rounded-full">含見面/錄製/簽售</span></div>
-                    <div v-if="statsData.topArtists.length > 0" class="space-y-4">
+                <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-2"><h3 class="font-bold text-sm text-slate-800 flex items-center gap-2"><i class="ph ph-crown text-yellow-500"></i> 本命排行榜</h3><span class="text-[10px] text-slate-500 px-2 py-1 rounded-full">含見面/錄製/簽售</span></div>
+                    <div v-if="statsData.topArtists.length > 0" class="space-y-2">
                  
  
                         <div v-for="(artist, index) in statsData.topArtists" :key="artist.name" class="relative"><div class="flex justify-between text-sm mb-1 z-10 relative"><span class="font-bold text-slate-700"><span class="inline-block w-5 text-center mr-1" :class="{'text-yellow-500': index===0, 'text-gray-500': index===1, 'text-amber-700': index===2, 'text-slate-400': index > 2}">#{{index+1}}</span>{{ artist.name }}</span><span class="text-slate-500">{{ artist.count }} 次見面</span></div><div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden"><div class="h-full transition-all duration-1000 ease-out" :style="{ width: (artist.count / statsData.maxArtistCount * 100) + '%', backgroundColor: themeColor }"></div></div></div>
@@ -805,11 +805,11 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                     <div v-else class="text-center text-slate-400 text-sm py-4">區間內無資料</div>
                 </div>
                 
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                    <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-slate-800 flex items-center gap-2"><i class="ph ph-trophy text-blue-500"></i> 大型演出/全勤成就</h3></div>
+                <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-2"><h3 class="font-bold text-sm text-slate-800 flex items-center gap-2"><i class="ph ph-trophy text-blue-500"></i> 大型演出/全勤成就</h3></div>
                   
                     <p class="text-xs text-slate-400 mb-3 bg-slate-50 p-2 rounded-lg"><i class="ph ph-info"></i> 僅計入：演唱會、音樂節、見面會、生日會（拼盤依活動名稱合併，不限偶像）</p>
-                    <div v-if="statsData.series.length > 0" class="space-y-3">
+                    <div v-if="statsData.series.length > 0" class="space-y-2">
                         <div v-for="item in statsData.series" :key="item.title" class="flex items-center justify-between border-b border-slate-50 pb-2 last:border-0"><span class="text-sm text-slate-600 truncate flex-1 pr-2 font-medium">{{ item.title }}</span><span class="text-white text-xs font-bold px-2 py-1 rounded-full" :style="{ backgroundColor: themeColor }">{{ item.count }} 場</span></div>
                     </div>
                     <div v-else class="text-center text-slate-400 text-sm py-4">區間內無資料</div>
