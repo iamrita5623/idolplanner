@@ -379,7 +379,7 @@ const totalDistance = computed(() => mapDistanceDetails.value.km);
                 const defaultForm = {
                     id: null, title: '', artist: '', date: '', time: '19:00', location: '', 
                     seat: '', color: '#63b3b0', expenses: [], checklist: [], memo: '', lat: null, lng: null,
-                    coverUrl: '', sticker: '',
+                    coverUrl: '', ticketPhoto: '', sticker: '',
                     useUrl: false
                 };
                 const form = ref({ ...defaultForm });
@@ -1544,6 +1544,7 @@ const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>St
                         expenses: (Array.isArray(evt.expenses)?evt.expenses:[]).map(x=>({...x})),
                         checklist: (Array.isArray(evt.checklist)?evt.checklist:[]).map(x=>({...x})),
                         coverUrl: evt.coverUrl || '',
+                        ticketPhoto: evt.ticketPhoto || '',
                         sticker: evt.sticker || ''
                     };
                     form.value.artists=normalizedArtists(evt);artistDraft.value='';lookupExpanded.value=false;lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};
@@ -1557,6 +1558,7 @@ const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>St
 
                 const closeModal = () => showModal.value = false;
                 const saveEvent = () => {
+                    if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
                     if(artistDraft.value.trim())addFormArtist();form.value.artists=normalizedArtists(form.value);form.value.artist=form.value.artists[0]||'';
                     if (!form.value.title || !form.value.date) return alert('請填寫活動名稱與日期 🥺');
                     if(formActivityCategory.value==='other'&&!formCustomCategory.value.trim())return alert('請填寫自訂活動類型');
@@ -2141,6 +2143,7 @@ watch(events, stopReplay, { deep: true });
                                 lat: d.lat == null ? null : Number(d.lat),
                                 lng: d.lng == null ? null : Number(d.lng),
                                 coverUrl: d.coverUrl || '',
+                                ticketPhoto: typeof d.ticketPhoto==='string'&&d.ticketPhoto.startsWith('data:image/jpeg;base64,')?d.ticketPhoto:'',
                                 sticker: d.sticker || ''
                             };
                         });
@@ -2171,7 +2174,7 @@ const handleFileUpload=async(event,type)=>{
  const input=event.target,file=input.files?.[0];if(!file)return;
  input.value='';
  if(file.size>20*1024*1024){alert('圖片超過 20 MB，請先縮小後再試。原圖片保留。');return;}
- const target=type==='event'?form:fandomForm,original=target.value,oldCover=original.coverUrl,token=++imageUploadToken;
+ const target=type==='event'||type==='ticket'?form:fandomForm,field=type==='ticket'?'ticketPhoto':'coverUrl',original=target.value,oldCover=original[field],token=++imageUploadToken;
  imageUploadBusy.value=true;
  let url='';
  try{
@@ -2186,7 +2189,7 @@ const handleFileUpload=async(event,type)=>{
   for(let q=0.75;data.length>900000&&q>=0.35;q-=0.1)data=canvas.toDataURL('image/jpeg',q);
   while(data.length>900000&&Math.max(canvas.width,canvas.height)>320){const w=Math.max(1,Math.round(canvas.width*0.75)),h=Math.max(1,Math.round(canvas.height*0.75));canvas.width=w;canvas.height=h;ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);data=canvas.toDataURL('image/jpeg',0.65);}
   if(data.length>900000||!data.startsWith('data:image/jpeg'))throw new Error('圖片壓縮失敗');
-  if(token===imageUploadToken&&target.value===original&&original.coverUrl===oldCover&&!original.useUrl)original.coverUrl=data;
+  if(token===imageUploadToken&&target.value===original&&original[field]===oldCover&&(type==='ticket'||!original.useUrl))original[field]=data;
  }catch(error){if(token===imageUploadToken)alert('圖片處理失敗，請改用 JPG 或 PNG 後重試。原圖片保留。');}
  finally{if(url)URL.revokeObjectURL(url);if(token===imageUploadToken)imageUploadBusy.value=false;}
 };
