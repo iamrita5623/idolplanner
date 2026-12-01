@@ -134,6 +134,7 @@
 #map-container .leaflet-control-zoom{margin:0 0 8px 0!important}
 #app .map-filter-select{height:36px!important;min-height:36px!important;box-sizing:border-box}
 </style>
+<style>#app .settings-modal-panel{width:calc(100% - 24px);max-width:384px} #app .settings-scroll input:not([type=color]):not([type=file]),#app .settings-scroll select{min-height:40px;box-sizing:border-box}</style>
 </head>
 <body class="text-slate-700 antialiased selection:bg-primary selection:text-white flex flex-col">
 
@@ -980,23 +981,23 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 </div><div class="p-3 border-t"><button @click="saveExpenseManager" :style="{backgroundColor:themeColor}" class="w-full rounded-lg p-2 text-sm text-white">完成</button></div>
 </div></div>
 <div v-if="showSettingsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" @click.self="showSettingsModal = false">
-    <div class="settings-modal-panel bg-white rounded-2xl shadow-2xl w-80 flex flex-col max-h-[85vh] overflow-hidden">
+    <div class="settings-modal-panel bg-white rounded-2xl shadow-2xl w-[calc(100%-24px)] max-w-sm flex flex-col max-h-[85dvh] overflow-hidden">
         
         <!-- 標題列 -->
         <div class="settings-heading flex justify-between items-center shrink-0">
-            <h3 class="font-bold text-lg text-slate-700">系統與主題設定 ⚙️</h3>
+            <h3 class="font-bold text-base text-slate-700">系統與主題設定 ⚙️</h3>
             <button @click="showSettingsModal = false" class="bg-slate-100 p-2 rounded-full text-slate-500 hover:bg-slate-200 transition-colors">
                 <i class="ph ph-x"></i>
             </button>
         </div>
 
         <!-- 內容捲動容器 -->
-        <div class="settings-scroll flex-1 overflow-y-auto custom-popup-scroll">
+        <div class="settings-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain custom-popup-scroll">
             <div class="settings-sections space-y-3 text-left">
 
 <!-- 👤 雲端同步帳號（單一乾淨登入區塊） -->
-<div class="border-b border-slate-100 pb-4">
-    <p class="text-xs font-medium text-slate-500 mb-2">雲端同步帳號</p>
+<div class="border-b border-slate-100 pb-3">
+    <p class="text-xs font-medium text-slate-600 mb-1.5">雲端同步帳號</p>
     <p class="text-[10px] text-slate-400 mb-2 italic">222 測試版：僅使用獨立本機資料，雲端登入已停用</p>
     <div class="flex items-center justify-center gap-2">
         <template v-if="currentUser">
@@ -1014,7 +1015,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
         </template>
         <template v-else>
             <div class="flex flex-col gap-2 w-full max-w-xs mx-auto">
-                <input v-model="loginEmail" type="email" placeholder="輸入 Email" class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 text-left focus:ring-2 focus:ring-primary/50">
+                <input v-model="loginEmail" disabled type="email" placeholder="輸入 Email" class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 text-left focus:ring-2 focus:ring-primary/50">
                 <button disabled aria-disabled="true" :style="{ backgroundColor: themeColor, color: isThemeColorLight ? '#1f2937' : '#ffffff' }" class="text-xs px-4 py-2 rounded-xl font-bold shadow-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5">
                     <i class="ph ph-envelope-simple text-sm"></i> 測試版不提供雲端登入
                 </button>
@@ -1023,27 +1024,27 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     </div>
 </div>
 
-                <div class="border-b border-slate-100 pb-4">
-                    <p class="text-xs font-medium text-slate-500 mb-2">App 標題</p>
+                <div class="border-b border-slate-100 pb-3">
+                    <p class="text-xs font-medium text-slate-600 mb-1.5">App 標題</p>
                     <input type="text" v-model="customTitle" @change="updateAppTitle" placeholder="追星日記 ✨"
-                         class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
+                         class="w-full bg-slate-100 border border-slate-200 rounded-lg min-h-[40px] p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
                 </div>
 
-                <div class="border-b border-slate-100 pb-4">
-                    <label for="recap-home-city" class="block text-xs font-medium text-slate-500 mb-2">年度回顧出發城市</label>
+                <div class="border-b border-slate-100 pb-3">
+                    <label for="recap-home-city" class="block text-xs font-medium text-slate-600 mb-1.5">年度回顧出發城市</label>
                     <div class="flex items-center gap-2"><div class="relative flex-1 min-w-0"><input id="recap-home-city" v-model="recapHomeDraft" @input="clearGeo()" autocomplete="off" autocorrect="off" placeholder="例如：台北、首爾、東京"
                            class="w-full bg-slate-100 border border-slate-200 rounded-lg h-10 px-2 pr-10 text-sm text-slate-800 text-left focus:ring-primary/50"><button v-if="recapHomeDraft" @click="clearHomeDraft" type="button" aria-label="清空輸入" class="absolute right-0 top-0 h-full w-10 text-slate-500"><i class="ph ph-x-circle"></i></button></div><button type="button" @click="searchGeo('home')" :disabled="geoBusy" class="shrink-0 h-10 px-3 rounded-lg bg-slate-100 text-xs font-medium">{{geoBusy?'搜尋中':'搜尋'}}</button></div><div v-if="geoMode==='home'" class="space-y-1"><p class="text-xs text-slate-500">{{geoMessage}}</p><button v-for="g in geoResults" :key="g.location+g.lat" @click="saveHomePoint(g)" class="block w-full text-left text-xs border rounded-lg p-2"><span class="flex items-center gap-2"><span class="flex-1 min-w-0">{{g.location}}</span><i class="ph ph-caret-right shrink-0"></i></span></button></div><div class="flex items-center gap-2 mt-2"><p class="flex-1 min-w-0 text-xs text-slate-500 break-words">目前：{{recapHomeCoords?recapHomeCity:'尚未設定有效出發地點'}}</p><button v-if="recapHomeCity" type="button" @click="clearHomePoint" class="shrink-0 text-xs text-slate-500 py-1">取消設定</button></div>
                 </div>
 
-                <div class="border-b border-slate-100 pb-4">
-                    <p class="text-xs font-medium text-slate-500 mb-2">年度追星預算 (TWD)</p><select v-model="budgetEditYear" class="w-full bg-slate-100 rounded-lg p-2 text-xs mb-2"><option v-for="year in availableYears" :key="year" :value="year">{{year}} 年</option></select>
-                    <input type="number" v-model.number="budgetEditValue" min="0" placeholder="設定預算"
-                           class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
+                <div class="border-b border-slate-100 pb-3">
+                    <p class="text-xs font-medium text-slate-600 mb-1.5">年度追星預算 (TWD)</p><select v-model="budgetEditYear" aria-label="預算年度" class="w-full bg-slate-100 rounded-lg min-h-[40px] p-2 text-sm mb-2"><option v-for="year in availableYears" :key="year" :value="year">{{year}} 年</option></select>
+                    <input type="number" v-model.number="budgetEditValue" aria-label="年度預算金額" min="0" placeholder="設定預算"
+                           class="w-full bg-slate-100 border border-slate-200 rounded-lg min-h-[40px] p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
                     <p class="text-[10px] text-slate-400 mt-2 italic">※ 設定後，首頁會提醒你是否花太多錢囉！</p>
                 </div>
 
                 <div>
-                    <button @click="openExpenseManager" class="w-full text-left text-sm font-medium text-slate-700 border-b border-slate-100 pb-3 mb-3"><i class="ph ph-tag"></i> 費用分類管理 <i class="ph ph-caret-right float-right"></i></button><p class="text-xs font-medium text-slate-500 mb-2">全域主題色</p>
+                    <button @click="openExpenseManager" class="w-full text-left text-sm font-medium text-slate-700 border-b border-slate-100 pb-3 mb-3"><i class="ph ph-tag"></i> 費用分類管理 <i class="ph ph-caret-right float-right"></i></button><p class="text-xs font-medium text-slate-600 mb-1.5">全域主題色</p>
                     
                     <div class="flex items-center gap-2 bg-slate-100 p-2 rounded-xl">
                         <p class="text-sm text-slate-500 shrink-0">自訂色彩</p>
@@ -1052,25 +1053,25 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                 </div>
 
 
-                <div class="border-t border-slate-100 pt-4 text-left">
+                <div class="border-t border-slate-100 pt-3 text-left">
                     <button @click="showActivityCategories = !showActivityCategories" class="w-full flex justify-between items-center text-sm font-medium text-slate-700">
                         <span>活動分類管理</span><span class="text-xs text-slate-400">{{ activityCategoryPending }} 筆待確認 {{ showActivityCategories ? '▲' : '▼' }}</span>
                     </button>
                     <div v-if="showActivityCategories" class="mt-3 space-y-3">
                         <p class="text-xs text-slate-500">依「偶像＋活動名稱」批次分類；不會改動原始行程。系統建議可手動修正。</p>
-                        <input v-model="activityCategoryQuery" placeholder="搜尋偶像或活動名稱" class="w-full bg-slate-50 rounded-lg p-2 text-sm text-slate-700">
-                        <select v-model="activityCategoryFilter" class="w-full bg-slate-50 rounded-lg p-2 text-sm text-slate-700">
+                        <input v-model="activityCategoryQuery" placeholder="搜尋偶像或活動名稱" class="w-full bg-slate-50 rounded-lg min-h-[40px] p-2 text-sm text-slate-700">
+                        <select v-model="activityCategoryFilter" class="w-full bg-slate-50 rounded-lg min-h-[40px] p-2 text-sm text-slate-700">
                             <option value="all">全部</option><option value="unknown">待確認</option><option value="classified">已分類</option>
                         </select>
-                        <div class="max-h-72 overflow-y-auto space-y-4 pr-1 pb-3">
-                            <div v-for="group in filteredActivityGroups" :key="group.key" class="border-b border-slate-100 pb-4 space-y-2">
+                        <div class="max-h-72 overflow-y-auto overscroll-contain space-y-2 pr-1 pb-2">
+                            <div v-for="group in filteredActivityGroups" :key="group.key" class="border-b border-slate-100 pb-2 space-y-2">
                                 <p class="text-sm font-medium text-slate-700 break-words">{{ group.title }}</p>
                                 <p class="text-xs text-slate-400">{{ group.artist }} · {{ group.count }} 筆 <span v-if="activityCategoryMap[group.key] === undefined">· 系統建議（尚未確認）</span></p>
                                 <p v-if="group.customNames.length" class="text-xs text-slate-600">活動類型：{{ group.customNames.join("、") }}（自訂）</p>
-                                <select :value="activityCategoryMap[group.key] || group.suggested" @change="setActivityGroupCategory(group.key,$event.target.value)" class="w-full bg-slate-50 rounded-lg p-2 text-sm text-slate-700">
+                                <select :value="activityCategoryMap[group.key] || group.suggested" @change="setActivityGroupCategory(group.key,$event.target.value)" class="w-full bg-slate-50 rounded-lg min-h-[40px] p-2 text-sm text-slate-700">
                                     <option v-for="type in activityTypes" :key="type.value" :value="type.value">{{ type.label }}</option>
                                 </select>
-                                <button v-if="activityCategoryMap[group.key] === undefined" @click="confirmSuggestedCategory(group)" class="mt-2 text-xs bg-slate-700 text-white rounded-lg px-3 py-2">確認此分類</button>
+                                <button v-if="activityCategoryMap[group.key] === undefined" @click="confirmSuggestedCategory(group)" class="mt-2 text-xs rounded-lg px-3 py-2" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}">確認此分類</button>
                             </div>
                             <p v-if="!filteredActivityGroups.length" class="text-xs text-slate-400 text-center">沒有符合的活動</p>
                         </div>
@@ -1081,7 +1082,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                                 <div v-for="group in seriesCandidateGroups" :key="group.id" class="bg-slate-50 rounded-xl p-3 space-y-2">
                                     <p class="text-sm font-bold text-slate-700">{{ group.artist }} · {{ group.year }} · {{ group.count }} 場</p>
                                     <p v-for="title in group.titles" :key="title" class="text-xs text-slate-600 break-words">{{ title }}</p>
-                                    <div class="flex gap-2"><button @click="acceptSeries(group)" class="flex-1 bg-slate-700 text-white text-xs rounded-lg p-2">確認合併</button><button @click="rejectSeries(group)" class="flex-1 bg-white border text-slate-600 text-xs rounded-lg p-2">略過</button></div>
+                                    <div class="flex gap-2"><button @click="acceptSeries(group)" class="flex-1 text-xs rounded-lg p-2" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}">確認合併</button><button @click="rejectSeries(group)" class="flex-1 bg-white border text-slate-600 text-xs rounded-lg p-2">略過</button></div>
                                 </div>
                                 <p v-if="!seriesCandidateGroups.length" class="text-xs text-slate-400">目前沒有待審核的 DAY 場次建議。</p>
                                 <button @click="resetSeries" class="text-xs text-slate-500 underline">清除系列合併與略過紀錄（可重新審核）</button>
@@ -1092,7 +1093,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                 <hr class="border-slate-100">
 
                 <div>
-                    <p class="text-xs font-medium text-slate-500 mb-2">資料備份與轉移</p>
+                    <p class="text-xs font-medium text-slate-600 mb-1.5">資料備份與轉移</p>
                     <div class="flex flex-col gap-2">
                         <button @click="downloadBackup" class="w-full py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium flex items-center justify-center gap-2 hover:bg-slate-200">
                             <i class="ph ph-download-simple text-lg"></i> 下載完整備份 JSON
