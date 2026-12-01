@@ -2119,7 +2119,10 @@ watch(events, stopReplay, { deep: true });
                         headers.forEach((h,i) => { row[h] = values[i] || ''; }); return row;
                     });
                 };
-                const processImportSafe = async () => {
+                const importPreview=ref(null);
+watch([importJson,importMode,showImportModal],()=>{importPreview.value=null;});
+const importKey=e=>JSON.stringify([e.date,String(e.title||'').trim().toLowerCase(),String(e.artist||'').trim().toLowerCase()]);
+const processImportSafe = async () => { importPreview.value=null;
                     if(backupBusy.value)return alert('已有匯入或還原作業進行中。');
                     if (currentUser.value && !cloudReady.value) {
                         alert('雲端資料尚未載入完成，請稍後再匯入。');
@@ -2140,9 +2143,6 @@ watch(events, stopReplay, { deep: true });
                             (parsed && Array.isArray(parsed.events) ? parsed.events : null);
                         if (!data) { alert('請貼上 JSON 行程陣列，或含 events 陣列的物件。'); return; }
                         if (!data.length) { alert('沒有可匯入的行程；原資料不變。'); return; }
-                        if (!data.every(d => d && typeof d === 'object' && !Array.isArray(d))) {
-                            alert('JSON 行程項目必須是物件。'); return;
-                        }
                         const formatDate = raw => {
                             const s = String(raw || '').trim();
                             let value = s;
@@ -2153,15 +2153,9 @@ watch(events, stopReplay, { deep: true });
                             const d = new Date(value + 'T12:00:00');
                             return !Number.isNaN(d.getTime()) && d.toLocaleDateString('sv-SE') === value ? value : null;
                         };
-                        const invalid = data.findIndex(d =>
-                            !formatDate(d.date ?? d['日期']) ||
-                            !String(d.title ?? d['活動名稱'] ?? '').trim() ||
-                            !String(d.artist ?? d['歌手'] ?? '').trim());
-                        if (invalid !== -1) {
-                            alert('第 ' + (invalid + 1) + ' 筆行程的日期或活動名稱不正確，已取消整批匯入。');
-                            return;
-                        }
-                        const incoming = data.map(d => {
+                        const invalid=[];const valid=[];
+data.forEach((d,i)=>{const reasons=[];if(!d||typeof d!=='object'||Array.isArray(d)){invalid.push({row:i+1,reason:'行程必須是物件'});return;}if(!formatDate(d.date??d['日期']))reasons.push('日期錯誤');if(!String(d.title??d['活動名稱']??'').trim())reasons.push('缺少活動名稱');if(!String(d.artist??d['歌手']??'').trim())reasons.push('缺少藝人');if(Array.isArray(d.expenses)&&d.expenses.some(e=>!e||typeof e!=='object'||!Number.isFinite(Number(e.amount??e['金額']??0))||Number(e.amount??e['金額']??0)<0))reasons.push('支出格式錯誤');if(reasons.length)invalid.push({row:i+1,reason:reasons.join('、'),title:String(d.title??d['活動名稱']??'')});else valid.push({d,row:i+1});});
+const incoming = valid.map(({d,row}) => {
                             const expenses = Array.isArray(d.expenses)
                                 ? d.expenses.map(e => ({item:e.item || e['項目'] || '未分類',
                                     amount:Number(e.amount ?? e['金額'] ?? 0)}))
@@ -2171,7 +2165,7 @@ watch(events, stopReplay, { deep: true });
                                     return Number.isFinite(amount) && amount > 0 ? [{item:'門票',amount}] : [];
                                   })();
                             return {
-                                id: Date.now() + Math.random(),
+                                row, id: Date.now() + Math.random(),
                                 title: String(d.title ?? d['活動名稱']).trim(),
                                 artist: String(d.artist ?? d['歌手'] ?? '').trim(),
                                 date: formatDate(d.date ?? d['日期']),
@@ -2189,30 +2183,17 @@ watch(events, stopReplay, { deep: true });
                                 sticker: d.sticker || ''
                             };
                         });
-                        const keyOf = e => [e.date, String(e.title || '').trim().toLowerCase(), String(e.artist || '').trim().toLowerCase()].join('|');
-                        const seen = new Set(events.value.map(keyOf));
-                        const additions = incoming.filter(e => {
-                            const key = keyOf(e);
-                            if (seen.has(key)) return false;
-                            seen.add(key); return true;
-                        });
-                        const duplicates = incoming.length - additions.length;
-                        if (!additions.length) { alert('全部 ' + duplicates + ' 筆均為重複行程，原資料未修改。'); return; }
-                        if (!confirm('匯入預覽：\n新增 ' + additions.length + ' 筆\n略過重複 ' + duplicates + ' 筆\n原有 ' + events.value.length + ' 筆保留不變。\n確定新增？')) return;
-                        const merged=[...events.value,...additions];
-                        backupBusy.value=true;
-                        try{await testStorage.commit({idolGuestEvents:JSON.stringify(merged)});}catch(error){alert('本機儲存失敗，已取消新增，原有資料保留。');return;}finally{backupBusy.value=false;}
-                        events.value = merged;
-                        importJson.value = '';
-                        showImportModal.value = false;
-                        alert('已匯入 ' + additions.length + ' 筆行程，略過 ' + duplicates + ' 筆重複行程。');
-                    } catch (error) {
+                        const seen=new Set(events.value.map(importKey));const additions=[],duplicates=[];
+for(const e of incoming){const key=importKey(e);if(seen.has(key))duplicates.push(e);else{seen.add(key);additions.push(e);}}
+importPreview.value={additions,duplicates,invalid,originalCount:events.value.length};
+} catch (error) {
                         console.error('JSON 匯入失敗:', error);
                         alert(importMode.value === 'json' ? 'JSON 格式有誤，請檢查引號、逗號、括號。沒有修改資料。' : '表格格式有誤：' + (error.message || '請確認標題列及分隔格式') + '。沒有修改資料。');
                     }
                 };
 
-                // Base64 檔案上傳處理函數
+                const confirmImportPreview=async()=>{const p=importPreview.value;if(!p||p.invalid.length||!p.additions.length||backupBusy.value)return;const seen=new Set(events.value.map(importKey));if(p.additions.some(e=>seen.has(importKey(e)))){processImportSafe();return alert('原有行程已變更，請重新確認預覽。');}const merged=[...events.value,...p.additions.map(({row,...e})=>e)];backupBusy.value=true;try{await testStorage.commit({idolGuestEvents:JSON.stringify(merged)});events.value=merged;importJson.value='';showImportModal.value=false;alert('已匯入 '+p.additions.length+' 筆行程，略過 '+p.duplicates.length+' 筆重複行程。');}catch(e){alert('本機儲存失敗，原有資料保留。');}finally{backupBusy.value=false;}};
+// Base64 檔案上傳處理函數
                 const imageUploadBusy=ref(false);
 let imageUploadToken=0;
 const handleFileUpload=async(event,type)=>{
@@ -2429,7 +2410,7 @@ const generateShareImageLegacy = () => {
                   
                     cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, presetColors, 
               
-                    openModal, editEvent, previewEvent,previewPrivacy,openEventPreview,closeEventPreview,normalizedArtists, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
+                    openModal, editEvent, previewEvent,previewPrivacy,openEventPreview,closeEventPreview,normalizedArtists, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, importPreview,confirmImportPreview, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
                     calculateTotal, 
                     addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms, artistCards,datedArtists,undatedArtists,showUndatedArtists,undatedArtistQuery,filteredUndatedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,
