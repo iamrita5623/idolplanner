@@ -1084,6 +1084,7 @@ watch(activeTab, (newTab) => {
                 };
 
 
+                const fandomMessageChoices=new Map();
                 const fandomMessageStatic = (fandom) => {
                     const diffDays = calculateFandomDays(fandom.date);
                     const name = fandom.name;
@@ -1120,7 +1121,9 @@ watch(activeTab, (newTab) => {
                         `謝謝當初決定入坑的自己，才能累積和 ${name} 有關的 [DAYS] 天回憶。✨`,
                         `第 [DAYS] 天，願喜歡 ${name} 這件事繼續帶來剛剛好的快樂。🌙`
                     ];
-                    const randomIndex = Math.floor(Math.random() * messages.length);
+                    const key=JSON.stringify([fandom.name,fandom.date]);
+                    if(!fandomMessageChoices.has(key))fandomMessageChoices.set(key,Math.floor(Math.random()*messages.length));
+                    const randomIndex=fandomMessageChoices.get(key);
                     const messageTemplate = messages[randomIndex];
                     return {
                         message: messageTemplate.replace(/\[DAYS\]/g, diffDays), 
