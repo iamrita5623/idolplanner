@@ -538,6 +538,12 @@ const defaultFandomForm = {
                     useUrl: false
                 };
                 const fandomForm = ref({...defaultFandomForm});
+const fandomRelated=computed(()=>{const index=new Map();for(const e of events.value){for(const name of normalizedArtists(e)){const k=name.trim().toLowerCase();if(!index.has(k))index.set(k,[]);index.get(k).push(e);}}for(const rows of index.values())rows.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));return index;});
+const fandomEvents=fan=>fandomRelated.value.get(String(fan.name||'').trim().toLowerCase())||[];
+const fandomEventYear=ref('ALL');const fandomEventYears=fan=>[...new Set(fandomEvents(fan).map(e=>String(e.date||'').slice(0,4)).filter(y=>/^\\d{4}$/.test(y)))].sort().reverse();
+const fandomOpen=ref(null);const toggleFandomEvents=i=>{fandomOpen.value=fandomOpen.value===i?null:i;fandomEventYear.value='ALL';};
+const fandomVisibleEvents=fan=>fandomEvents(fan).filter(e=>fandomEventYear.value==='ALL'||String(e.date||'').startsWith(fandomEventYear.value));
+watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                 // --- END FANDOM STATES ---
 
                 const changelogContent = ref([ 
@@ -2417,7 +2423,7 @@ const generateShareImageLegacy = () => {
                     openModal, editEvent, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
                     calculateTotal, 
-                    addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms,
+                    addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms, fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,
                     getEventColor, emotionalSummary, recapCities, recapHomeCity, recapHomeDraft, recapHomeCoords, geoResults,geoBusy,geoMessage,geoMode,clearGeo,clearHomeDraft,searchGeo,saveHomePoint,clearHomePoint,venueEdit,openVenueEdit,selectVenueGeo,saveVenueEdit, recapKnownCities, recapFarthestCity, recapTopVenue, recapMonths, recapMonthMax, recapMonthOpen, recapMonthDetails, recapDistanceDetails, recapPalette, availableYears, searchCoordinates, windowVenueMatches, chooseVenueSuggestion, isSearching, searchError, mappedEventsCount, missingCoordsCount,
     
                     downloadBackup, restoreBackup, idolNagging, showCalendarOptions, addToiCal, addToGoogleCalendar, showTicket, getTicketPrice, updateAppTitle,
