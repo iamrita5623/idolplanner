@@ -159,7 +159,9 @@ const checkUserAndFetchData = async () => {
 const isInitializing = ref(true);
 const cloudReady = ref(false);
 const loadError = ref(false); // 🌟 開機防護：剛開機時禁止自動上傳覆蓋
-                const selectedMapYear = ref('ALL');
+                const selectedMapYear = ref('ALL'), selectedMapArtist=ref('ALL'),selectedMapCategory=ref('ALL');
+const mapArtists=computed(()=>[...new Set(events.value.flatMap(normalizedArtists))].sort((a,b)=>a.localeCompare(b,'zh-Hant')));
+const mapFilteredEvents=computed(()=>events.value.filter(e=>(selectedMapYear.value==='ALL'||String(e.date||'').startsWith(selectedMapYear.value))&&(selectedMapArtist.value==='ALL'||normalizedArtists(e).includes(selectedMapArtist.value))&&(selectedMapCategory.value==='ALL'||categoryFor(e)===selectedMapCategory.value)));
                 const activeTab = ref('home');
                 const viewMode = ref('upcoming');
                 const themeColor = ref(testStorage.getItem('idolTheme') || '#27243B'); 
@@ -302,15 +304,13 @@ const calculateKm = window.IdolPlannerMap.calculateKm;
 // 新增：根據年份計算過濾後的點位數量
 const filteredMapEventsCount = computed(() => {
     // 1. 先根據年度過濾資料
-    const target = selectedMapYear.value === 'ALL' 
-        ? events.value 
-        : events.value.filter(e => e.date && e.date.startsWith(selectedMapYear.value));
+    const target = mapFilteredEvents.value;
 
     // 2. 建立一個 Set 來儲存唯一的經緯度組合字串
     const uniqueLocations = new Set();
     
     target.forEach(e => {
-        if (e.lat && e.lng) {
+        if (validVenueCoords(e)) {
             // 將經緯度組合成字串作為 key，例如 "25.05_121.53"
             uniqueLocations.add(`${e.lat}_${e.lng}`);
         }
@@ -335,7 +335,7 @@ const favoriteVenues=ref(cleanFavoriteVenues(JSON.parse(testStorage.getItem('ido
 watch(favoriteVenues,v=>testStorage.setItem('idolFavoriteVenues',JSON.stringify(v)),{deep:true});
 const showVenueList=ref(false),venueListMode=ref('visited'),venueListQuery=ref(''),mergeVenueKeys=ref([]),mergeTargetKey=ref('');
 const allVenueGroups=computed(()=>{const groups=new Map();for(const e of events.value){if(!venueName(e))continue;const key=venueKey(e);if(!groups.has(key))groups.set(key,{key,location:venueName(e),lat:e.lat,lng:e.lng,events:[]});groups.get(key).events.push(e);}return [...groups.values()].sort((a,b)=>b.events.length-a.events.length||a.location.localeCompare(b.location));});
-const mapVenueGroups=computed(()=>allVenueGroups.value.map(g=>({...g,events:g.events.filter(e=>selectedMapYear.value==='ALL'||String(e.date||'').startsWith(selectedMapYear.value))})).filter(g=>g.events.length));
+const mapVenueGroups=computed(()=>allVenueGroups.value.map(g=>({...g,events:g.events.filter(e=>mapFilteredEvents.value.includes(e))})).filter(g=>g.events.length));
 const visibleVenueGroups=computed(()=>{const rows=venueListMode.value==='favorites'?favoriteVenues.value.map(g=>({...g,key:venueKey(g),events:allVenueGroups.value.find(x=>x.key===venueKey(g))?.events||[]})):venueListMode.value==='merge'?allVenueGroups.value:mapVenueGroups.value;const q=venueListQuery.value.trim().toLowerCase();return rows.filter(g=>!q||g.location.toLowerCase().includes(q));});
 const resetVenueSelection=()=>{mergeVenueKeys.value=[];mergeTargetKey.value='';};
 watch([venueListQuery,venueListMode,showVenueList],resetVenueSelection,{flush:'sync'});
@@ -348,8 +348,8 @@ const useFavoriteVenue=g=>{form.value.location=g.location;form.value.lat=g.lat;f
 const venueMergeUndo=ref(null);
 const undoVenueMerge=()=>{const u=venueMergeUndo.value;if(!u)return;const same=(a,b)=>a&&b&&a.location===b.location&&a.lat===b.lat&&a.lng===b.lng;const changed=u.after.some(b=>!same(events.value.find(e=>e.id===b.id),b));const favChanged=JSON.stringify(favoriteVenues.value)!==JSON.stringify(u.favoritesAfter);if(changed||favChanged){alert('合併後已有場館或收藏異動，為避免覆蓋新資料，無法自動復原。');return;}if(!confirm('復原最近一次場館合併？其他行程內容不會變更。'))return;for(const b of u.before){const e=events.value.find(x=>x.id===b.id);e.location=b.location;e.lat=b.lat;e.lng=b.lng;}favoriteVenues.value=u.favoritesBefore;venueMergeUndo.value=null;resetVenueSelection();};
 const mergeSelectedVenues=()=>{const groups=selectedMergeVenues.value;const target=groups.find(g=>g.key===mergeTargetKey.value);if(groups.length<2||!target||!validVenueCoords(target)){alert('請選擇至少兩個場館及有座標的保留場館');return;}if(!confirm('將 '+groups.filter(g=>g.key!==target.key).map(g=>g.location).join('、')+' 合併至 '+target.location+'？將更新所選場館在所有年度的行程地點及座標。'))return;const keys=new Set(groups.map(g=>g.key));const before=events.value.filter(e=>keys.has(venueKey(e))).map(e=>({id:e.id,location:e.location,lat:e.lat,lng:e.lng}));const favoritesBefore=JSON.parse(JSON.stringify(favoriteVenues.value));for(const e of events.value)if(keys.has(venueKey(e))){e.location=target.location;e.lat=Number(target.lat);e.lng=Number(target.lng);}if(favoriteVenues.value.some(g=>keys.has(venueKey(g)))){favoriteVenues.value=favoriteVenues.value.filter(g=>!keys.has(venueKey(g)));favoriteVenues.value.push({location:target.location,lat:Number(target.lat),lng:Number(target.lng)});}venueMergeUndo.value={before,after:before.map(b=>{const e=events.value.find(x=>x.id===b.id);return {id:b.id,location:e.location,lat:e.lat,lng:e.lng};}),favoritesBefore,favoritesAfter:JSON.parse(JSON.stringify(favoriteVenues.value))};mergeVenueKeys.value=[];mergeTargetKey.value='';};
-const distanceForYear = selected => {
-    const rows = events.value.filter(e => selected === 'ALL' || String(e.date || '').startsWith(String(selected)));
+const distanceForYear = (selected,source=events.value) => {
+    const rows = source.filter(e => selected === 'ALL' || String(e.date || '').startsWith(String(selected)));
     const valid = e => Number.isFinite(Number(e.lat)) && Number.isFinite(Number(e.lng)) && e.lat !== null && e.lng !== null && e.lat !== '' && e.lng !== '';
     const missing = rows.filter(e => !valid(e)).length;
     const homeKey = recapNormalizeCity(recapHomeCity.value);
@@ -375,7 +375,7 @@ const distanceForYear = selected => {
     }
     return { km: Math.round(distance), missing, homeMissing: false };
 };
-const mapDistanceDetails = computed(()=>distanceForYear(selectedMapYear.value));
+const mapDistanceDetails = computed(()=>distanceForYear(selectedMapYear.value,mapFilteredEvents.value));
 
 const totalDistance = computed(() => mapDistanceDetails.value.km);
 
@@ -918,7 +918,7 @@ watch(yearlyBudget, (value) => {
     syncToCloud();
 });
 // 新增此段落：監聽地圖年份篩選
-watch(selectedMapYear, () => {
+watch([selectedMapYear,selectedMapArtist,selectedMapCategory], () => {
     if (activeTab.value === 'map') {
         nextTick(() => { initMap(true); });
     }
@@ -1509,7 +1509,7 @@ const idolNagging = computed(() => {
 });
 
                 const mappedEventsCount = computed(() => events.value.filter(e => e.lat && e.lng).length);
-                const missingCoordsCount = computed(() => events.value.length - mappedEventsCount.value);
+                const missingCoordsCount = computed(() => mapFilteredEvents.value.filter(e=>!validVenueCoords(e)).length);
                 const { calculateTotal, getTicketPrice } = window.IdolPlannerEvents;
                 const addExpenseItem = (n) => form.value.expenses.push({ item: n, amount: '' });
                 const removeExpenseItem = (i) => form.value.expenses.splice(i, 1);
@@ -1678,12 +1678,10 @@ const initMap = (preserveView = false) => {
     markers = [];
 
     // 根據選定年度過濾
-    const baseEvents = selectedMapYear.value === 'ALL' 
-        ? events.value 
-        : events.value.filter(e => e.date && e.date.startsWith(selectedMapYear.value));
+    const baseEvents = mapFilteredEvents.value;
 
     const sortedEvents = [...baseEvents]
-        .filter(e => e.lat && e.lng)
+        .filter(validVenueCoords)
         .sort((a, b) => new Date(a.date) - new Date(b.date));
 
     if (sortedEvents.length === 0) return;
@@ -1735,9 +1733,8 @@ const replayIndex = ref(-1);
 const replayEvent = ref(null);
 let replayTimer = null;
 let replayMarker = null;
-const replayStops = computed(() => events.value
-    .filter(e => (selectedMapYear.value === 'ALL' || String(e.date || '').startsWith(String(selectedMapYear.value)))
-        && e.lat !== null && e.lng !== null && e.lat !== '' && e.lng !== ''
+const replayStops = computed(() => mapFilteredEvents.value
+    .filter(e => e.lat !== null && e.lng !== null && e.lat !== '' && e.lng !== ''
         && Number.isFinite(Number(e.lat)) && Number.isFinite(Number(e.lng))
         && Math.abs(Number(e.lat)) <= 90 && Math.abs(Number(e.lng)) <= 180)
     .slice().sort((a,b) => String(a.date || '').localeCompare(String(b.date || ''))
@@ -1834,7 +1831,7 @@ const openReplayEvent = () => {
     L.popup({ maxWidth: 280, autoPan: true, keepInView: true, className: 'event-map-popup' })
         .setLatLng([Number(event.lat), Number(event.lng)]).setContent(html).openOn(map);
 };
-watch(selectedMapYear, stopReplay);
+watch([selectedMapYear,selectedMapArtist,selectedMapCategory], stopReplay);
 watch(activeTab, tab => { if (tab !== 'map') stopReplay(); });
 watch(events, stopReplay, { deep: true });
 
@@ -2409,7 +2406,7 @@ const generateShareImageLegacy = () => {
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomColor, suggestedArtistColor, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats,
                     handleFileUpload, imageUploadBusy, storageStatus, storageError, retryStorage, 
-replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, venueMergeUndo, undoVenueMerge, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, expenseEdit, saveExpenseEdit, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
+replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, selectedMapArtist, selectedMapCategory, mapArtists, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, venueMergeUndo, undoVenueMerge, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, expenseEdit, saveExpenseEdit, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
 
                 };
             }
