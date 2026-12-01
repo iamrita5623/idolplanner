@@ -129,7 +129,12 @@
 #app .theme-soft-action:hover,#app .theme-soft-hover:hover {background:color-mix(in srgb,var(--primary-color) 15%,white);}
 #app .theme-hover:hover {color:color-mix(in srgb,var(--primary-color) 65%,#172033);}
 #app .theme-soft-action:focus-visible,#app .theme-soft-hover:focus-visible,#app .theme-hover:focus-visible {outline:2px solid color-mix(in srgb,var(--primary-color) 65%,#172033);outline-offset:2px;}
-</style></head>
+</style><style>
+#map-container .leaflet-top.leaflet-left:has(.leaflet-control-zoom){top:auto;bottom:88px;left:auto;right:12px}
+#map-container .leaflet-control-zoom{margin:0 0 8px 0!important}
+#app .map-filter-select{height:36px!important;min-height:36px!important;box-sizing:border-box}
+</style>
+</head>
 <body class="text-slate-700 antialiased selection:bg-primary selection:text-white flex flex-col">
 
     <button onclick="forceReset()" id="rescue-btn"
@@ -583,10 +588,10 @@
 
             <div v-show="activeTab === 'map'" class="map-tab-panel w-full h-full relative">
                 <div id="map-container" class="w-full h-full bg-slate-200"></div>
-<div class="absolute top-3 left-3 right-3 z-30 bg-white/95 backdrop-blur-sm p-2.5 rounded-xl shadow-lg border border-slate-100 space-y-2">
+<div class="absolute top-3 left-3 right-3 z-30 bg-white/95 backdrop-blur-sm p-2 rounded-xl shadow-lg border border-slate-100 space-y-1.5">
 <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5"><i class="ph ph-map-trifold text-primary"></i> 追星足跡</h3><button @click="showVenueList=true;venueListMode='visited'" class="text-xs text-slate-600 bg-slate-100 rounded-lg px-2 min-h-[32px]"><i class="ph ph-list"></i> 地點清單</button></div>
-<div class="grid grid-cols-3 gap-1.5"><select v-model="selectedMapYear" aria-label="地圖年度篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px]"><option value="ALL">全部年度</option><option v-for="year in availableYears" :key="year" :value="year">{{year}} 年</option></select><select v-model="selectedMapArtist" aria-label="地圖藝人篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px]"><option value="ALL">全部藝人</option><option v-for="a in mapArtists" :key="a" :value="a">{{a}}</option></select><select v-model="selectedMapCategory" aria-label="地圖活動類型篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px]"><option value="ALL">全部類型</option><option v-for="t in activityTypes" :key="t.value" :value="t.value">{{t.label}}</option></select></div>
-<div class="flex justify-between items-center gap-2 text-xs"><div class="min-w-0 text-slate-600">已踏足 {{filteredMapEventsCount}} 個活動地點<span v-if="missingCoordsCount" class="text-orange-500 block">{{missingCoordsCount}} 筆待定位</span></div><div class="text-right shrink-0"><div class="font-bold text-sm" :style="{color:themeColor}">{{totalDistance===null?'—':totalDistance}} <span v-if="totalDistance!==null" class="text-xs font-normal">km</span></div><div class="text-[10px] text-slate-500">篩選行程來回里程</div></div></div><p v-if="mapDistanceDetails.homeMissing" class="text-xs text-orange-500">請至設定填寫出發城市</p><p v-else-if="mapDistanceDetails.missing>0" class="text-xs text-orange-500">{{mapDistanceDetails.missing}} 筆未定位，未計入里程</p></div>
+<div class="grid grid-cols-3 gap-1.5"><select v-model="selectedMapYear" aria-label="地圖年度篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px] map-filter-select"><option value="ALL">全部年度</option><option v-for="year in availableYears" :key="year" :value="year">{{year}} 年</option></select><select v-model="selectedMapArtist" aria-label="地圖藝人篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px] map-filter-select"><option value="ALL">全部藝人</option><option v-for="a in mapArtists" :key="a" :value="a">{{a}}</option></select><select v-model="selectedMapCategory" aria-label="地圖活動類型篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px] map-filter-select"><option value="ALL">全部類型</option><option v-for="t in activityTypes" :key="t.value" :value="t.value">{{t.label}}</option></select></div>
+<div class="flex justify-between items-center gap-2 text-xs"><div class="min-w-0 text-slate-600">已踏足 {{filteredMapEventsCount}} 個活動地點<span v-if="missingCoordsCount" class="text-orange-500 block">{{missingCoordsCount}} 筆待定位</span></div><div class="text-right shrink-0"><div class="font-bold text-sm" :style="{color:themeColor}">{{totalDistance===null?'—':Number(totalDistance).toLocaleString('zh-TW')}} <span v-if="totalDistance!==null" class="text-xs font-normal">km</span></div><div class="text-[10px] text-slate-500">追星里程</div></div></div><p v-if="mapDistanceDetails.homeMissing" class="text-xs text-orange-500">請至設定填寫出發城市</p><p v-else-if="mapDistanceDetails.missing>0" class="text-xs text-orange-500">{{mapDistanceDetails.missing}} 筆未定位，未計入里程</p></div>
 <div v-if="showVenueList" class="absolute inset-0 z-[1000] bg-black/20 flex items-end" @click.self="showVenueList=false">
 <div class="venue-list-sheet bg-white rounded-t-2xl w-full max-h-[75%] flex flex-col shadow-xl min-w-0 overflow-hidden">
 <div class="p-3 border-b flex items-center justify-between"><h3 class="text-sm font-bold">地點清單</h3><button @click="showVenueList=false" aria-label="關閉地點清單" class="w-10 h-10 rounded-full bg-slate-100 shrink-0"><i class="ph ph-x"></i></button></div>
@@ -604,24 +609,24 @@
 </div></div>
 <!-- 年度足跡：極簡播放列，不遮住地圖 -->
 <div v-show="!showSettingsModal" class="map-replay-controls absolute bottom-3 left-3 right-3 z-[500] pointer-events-none">
-  <div class="pointer-events-auto flex items-center gap-2 bg-white/95 backdrop-blur rounded-full shadow-md border border-slate-100 px-3 py-2 min-h-[44px]">
+  <div class="pointer-events-auto flex items-center gap-2 bg-white/95 backdrop-blur rounded-full shadow-md border border-slate-100 px-2 py-1 min-h-[40px]">
     <div class="flex items-center gap-1 shrink-0" :style="{ color: themeColor }">
       <button type="button" @click="previousReplayStop" :disabled="!replayStops.length || replayIndex <= 0"
-        class="w-9 h-9 flex items-center justify-center rounded-full disabled:opacity-30" aria-label="上一站" title="上一站"><i class="ph ph-skip-back text-lg"></i></button>
+        class="w-8 h-8 flex items-center justify-center rounded-full disabled:opacity-30" aria-label="上一站" title="上一站"><i class="ph ph-skip-back text-lg"></i></button>
       <button type="button" @click="replayPlaying ? pauseReplay() : startReplay()" :disabled="!replayStops.length"
         :style="{ backgroundColor: themeColor, color: isThemeColorLight ? '#263238' : '#fff' }"
-        class="w-10 h-10 flex items-center justify-center rounded-full disabled:opacity-30" :aria-label="replayPlaying ? '暫停' : '播放或繼續'" :title="replayPlaying ? '暫停' : '播放或繼續'">
+        class="w-9 h-9 flex items-center justify-center rounded-full disabled:opacity-30" :aria-label="replayPlaying ? '暫停' : '播放或繼續'" :title="replayPlaying ? '暫停' : '播放或繼續'">
         <i :class="replayPlaying ? 'ph ph-pause text-lg' : 'ph ph-play text-lg'"></i>
       </button>
       <button type="button" @click="nextReplayStop" :disabled="!replayStops.length || replayIndex >= replayStops.length - 1"
-        class="w-9 h-9 flex items-center justify-center rounded-full disabled:opacity-30" aria-label="下一站" title="下一站"><i class="ph ph-skip-forward text-lg"></i></button>
+        class="w-8 h-8 flex items-center justify-center rounded-full disabled:opacity-30" aria-label="下一站" title="下一站"><i class="ph ph-skip-forward text-lg"></i></button>
     </div>
     <div class="h-6 w-px bg-slate-200 shrink-0"></div>
     <button v-if="replayEvent" type="button" @click="openReplayEvent" class="flex-1 min-w-0 text-left" title="查看行程詳情">
       <div class="text-[10px] text-slate-500">第 {{ replayIndex + 1 }}/{{ replayStops.length }} 站 · {{ replayPlaying ? '播放中' : (replayPaused ? '已暫停' : '已結束') }}</div>
       <div class="text-xs text-slate-800 font-semibold truncate">{{ replayEvent.title || '未命名活動' }}</div>
     </button>
-    <div v-else class="flex-1 min-w-0 text-xs text-slate-600 truncate">{{ replayStops.length ? '年度足跡 · ' + replayStops.length + ' 站' : '此年度沒有可定位活動' }}</div>
+    <div v-else class="flex-1 min-w-0 text-xs text-slate-600 truncate">{{ replayStops.length ? (selectedMapYear==='ALL'?'追星足跡':'年度足跡') + ' · ' + replayStops.length + ' 站' : '目前沒有可定位活動' }}</div>
   </div>
 </div>
    </div> <div v-if="activeTab === 'stats'" class="compact-page space-y-6 p-5 pb-32">
