@@ -961,6 +961,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
             </div>
         </transition>
 
+<div v-if="showChecklistSettings" class="fixed inset-0 z-[9999] bg-black/40 flex items-center justify-center" @click.self="showChecklistSettings=false"><div class="bg-white rounded-2xl w-[90%] max-w-sm max-h-[80vh] flex flex-col shadow-xl"><div class="p-3 border-b flex justify-between items-center"><h3 class="text-sm font-bold">常用必帶項目</h3><button type="button" @click="showChecklistSettings=false"><i class="ph ph-x"></i></button></div><div class="p-3 space-y-2 overflow-y-auto"><div v-for="(item,i) in checklistDraft" :key="i" class="flex gap-2 items-center"><input v-model="checklistDraft[i]" class="flex-1 min-w-0 bg-slate-50 rounded-lg p-2 text-xs" placeholder="項目名稱"><button type="button" @click="checklistDraft.splice(i,1)" class="p-2 text-slate-500"><i class="ph ph-trash"></i></button></div><button type="button" @click="checklistDraft.push('')" class="w-full border border-dashed rounded-lg p-2 text-xs">＋ 新增項目</button><button type="button" @click="restoreChecklistDefaults" class="text-xs text-slate-500 underline">補回預設項目</button><p class="text-[10px] text-slate-500">只影響之後加入的常用項目，不會刪除既有行程清單。</p></div><div class="p-3 border-t flex gap-2"><button type="button" @click="showChecklistSettings=false" class="flex-1 text-xs">取消</button><button type="button" @click="saveChecklistSettings" class="flex-1 rounded-lg p-2 text-xs text-white" :style="{backgroundColor:themeColor}">儲存</button></div></div></div>
 <div v-if="showExpenseManager" class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40" @click.self="showExpenseManager=false">
 <div class="bg-white rounded-2xl w-[92%] max-w-sm max-h-[85vh] flex flex-col shadow-xl">
 <div class="flex justify-between items-center p-4 border-b"><h3 class="font-bold text-sm">費用分類管理</h3><button @click="showExpenseManager=false"><i class="ph ph-x"></i></button></div>
@@ -1270,7 +1271,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
  
                 
                         <div>
-                            <div class="flex justify-between items-center mb-2"><label class="block text-sm font-medium text-slate-700">必帶清單 ✅</label><button @click="addDefaultChecklist" class="text-xs text-primary hover:underline" :style="{color: themeColor}">加入常用項目</button></div>
+                            <div class="flex justify-between items-center mb-2"><label class="block text-sm font-medium text-slate-700">必帶清單 ✅</label><div class="flex items-center gap-3"><button type="button" @click="openChecklistSettings" class="text-xs text-slate-500" aria-label="設定常用項目"><i class="ph ph-gear"></i> 設定</button><button type="button" @click="addDefaultChecklist" class="text-xs" :style="{color:themeColor}">加入常用項目</button></div></div>
                  
    
                             <div class="space-y-2 mb-2"><div v-for="(item, index) in form.checklist" :key="index" class="flex gap-2 items-center"><input v-model="item.text" type="text" placeholder="項目" class="flex-1 bg-slate-50 border-none rounded-lg p-2 text-sm"><button @click="removeChecklistItem(index)" class="text-slate-400 hover:text-red-500 p-1"><i class="ph ph-x"></i></button></div></div>
@@ -1404,7 +1405,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=15"></script>
+<script src="./js/app-222-test.js?v=16"></script>
     
 </body>
 </html>
