@@ -352,8 +352,7 @@ const distanceForYear = (selected,source=events.value) => {
     const rows = source.filter(e => selected === 'ALL' || String(e.date || '').startsWith(String(selected)));
     const valid = e => Number.isFinite(Number(e.lat)) && Number.isFinite(Number(e.lng)) && e.lat !== null && e.lng !== null && e.lat !== '' && e.lng !== '';
     const missing = rows.filter(e => !valid(e)).length;
-    const homeKey = recapNormalizeCity(recapHomeCity.value);
-    const home = recapCityCoordinates[homeKey];
+    const home = recapHomeCoords.value;
     if (!home) return { km: null, missing, homeMissing: true };
     const years = new Map();
     for (const event of rows) {
@@ -1293,14 +1292,26 @@ const recapCities = computed(() => {
   return [...recognized];
 });
 const recapHomeCity = ref(testStorage.getItem('idolRecapHomeCity') || '');
-watch(recapHomeCity, city => testStorage.setItem('idolRecapHomeCity', city));
+const readHomePoint=raw=>{try{const x=typeof raw==='string'?JSON.parse(raw):raw;return x&&typeof x.location==='string'&&x.location.trim()&&validVenueCoords(x)?{location:x.location.trim(),lat:Number(x.lat),lng:Number(x.lng)}:null}catch{return null}};
+const recapHomePoint=ref(readHomePoint(testStorage.getItem('idolRecapHomePoint')));
+const recapHomeDraft=ref(recapHomeCity.value);
+const recapHomeCoords=computed(()=>recapHomePoint.value?.location===recapHomeCity.value?[recapHomePoint.value.lat,recapHomePoint.value.lng]:recapCityCoordinates[recapNormalizeCity(recapHomeCity.value)]);
+const geoResults=ref([]),geoBusy=ref(false),geoMessage=ref(''),geoMode=ref('home'),venueEdit=ref(null);
+let geoRequest=0;
+const clearGeo=()=>{geoRequest++;geoResults.value=[];geoMessage.value='';geoBusy.value=false;};
+const searchGeo=async(mode)=>{clearGeo();geoMode.value=mode;const q=String(mode==='home'?recapHomeDraft.value:venueEdit.value?.location||'').trim();if(!q){geoMessage.value='請輸入地點名稱';return;}const id=geoRequest;geoBusy.value=true;try{const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=zh-TW,zh,en&q='+encodeURIComponent(q));if(!res.ok)throw Error('搜尋服務暫時無法使用');const data=await res.json();if(id!==geoRequest)return;geoResults.value=data.map(x=>({location:String(x.display_name||q),lat:Number(x.lat),lng:Number(x.lon)})).filter(validVenueCoords);if(!geoResults.value.length)geoMessage.value='找不到地點，請修改名稱';}catch(e){if(id===geoRequest)geoMessage.value='搜尋失敗，原有設定保留';}finally{if(id===geoRequest)geoBusy.value=false;}};
+const saveHomePoint=async(point)=>{const name=String(recapHomeDraft.value||'').trim();if(!name)return;const x=point?{location:name,lat:point.lat,lng:point.lng}:null;if(!x&&!recapNormalizeCity(name)){geoMessage.value='請先搜尋並確認地點';return;}try{await testStorage.commit({idolRecapHomeCity:name,idolRecapHomePoint:JSON.stringify(x)});recapHomeCity.value=name;recapHomePoint.value=x;clearGeo();}catch{geoMessage.value='儲存失敗，原有設定保留';}};
+const clearHomePoint=async()=>{try{await testStorage.commit({idolRecapHomeCity:'',idolRecapHomePoint:'null'});recapHomeCity.value='';recapHomePoint.value=null;recapHomeDraft.value='';clearGeo();}catch{geoMessage.value='儲存失敗';}};
+const openVenueEdit=g=>{clearGeo();geoMode.value='venue';venueEdit.value={key:g?venueKey(g):null,location:g?.location||'',lat:g?.lat??'',lng:g?.lng??''};};
+const selectVenueGeo=g=>{if(!venueEdit.value)return;venueEdit.value.lat=g.lat;venueEdit.value.lng=g.lng;clearGeo();};
+const saveVenueEdit=()=>{const d=venueEdit.value;if(!d||!String(d.location).trim()||!validVenueCoords(d)){geoMessage.value='請確認名稱及有效座標';return;}const v={location:d.location.trim(),lat:Number(d.lat),lng:Number(d.lng)};if(d.key){const rows=events.value.filter(e=>venueKey(e)===d.key);if(rows.length&&!confirm('同步更新此場館所有年度的 '+rows.length+' 筆行程？'))return;for(const e of rows)Object.assign(e,v);favoriteVenues.value=favoriteVenues.value.map(g=>venueKey(g)===d.key?v:g);}else favoriteVenues.value=[...favoriteVenues.value,v];favoriteVenues.value=[...new Map(favoriteVenues.value.map(g=>[venueKey(g),g])).values()];venueEdit.value=null;clearGeo();if(activeTab.value==='map')nextTick(()=>initMap(true));};
 const recapCityCoordinates = window.IdolPlannerRecap.cityCoordinates;
 const recapCityAliases = window.IdolPlannerRecap.cityAliases;
 const recapKnownCities = Object.keys(recapCityCoordinates);
 const recapNormalizeCity = input => { const value=String(input||'').trim(); if(!value) return ''; const alias=Object.keys(recapCityAliases).find(k=>k.toLowerCase()===value.toLowerCase()); const normalized=alias?recapCityAliases[alias]:value.replace(/臺/g,'台'); return Object.keys(recapCityCoordinates).find(k=>k.toLowerCase()===normalized.toLowerCase()) || ''; };
 // Compare actual saved event coordinates first; the city list is only a fallback for older events.
 const recapFarthestCity = computed(() => {
-  const home = recapCityCoordinates[recapNormalizeCity(recapHomeCity.value)];
+  const home = recapHomeCoords.value;
   if (!home) return null;
   const rows = events.value.filter(e => selectedYear.value === 'ALL' || String(e.date || '').startsWith(String(selectedYear.value)));
   const cityNames = [...Object.keys(recapCityAliases), ...Object.keys(recapCityCoordinates)].sort((a,b) => b.length-a.length);
@@ -1897,6 +1908,7 @@ watch(events, stopReplay, { deep: true });
                                 expenseCategories: expenseCategories.value.map(x=>({...x})),
                                 commonChecklist: [...commonChecklist.value],
                                 favoriteVenues: favoriteVenues.value.map(x=>({...x})),
+                                recapHomeCity:recapHomeCity.value,recapHomePoint:recapHomePoint.value,
                                 activityCategories: JSON.parse(JSON.stringify(activityCategoryMap.value)),
                                 confirmedSeries: JSON.parse(JSON.stringify(confirmedSeries.value)),
                                 rejectedSeries: JSON.parse(JSON.stringify(rejectedSeries.value))
@@ -1965,6 +1977,7 @@ watch(events, stopReplay, { deep: true });
                                 next.appTitle = typeof restoreData.customTitle === 'string' ? restoreData.customTitle : customTitle.value;
                                 next.idolTheme = typeof restoreData.themeColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(restoreData.themeColor) ? restoreData.themeColor : themeColor.value;
                                 next.idolFavoriteVenues = JSON.stringify(restoreData.favoriteVenues ? cleanFavoriteVenues(restoreData.favoriteVenues) : favoriteVenues.value);
+                                next.idolRecapHomeCity=typeof restoreData.recapHomeCity==='string'?restoreData.recapHomeCity:recapHomeCity.value;next.idolRecapHomePoint=JSON.stringify(typeof restoreData.recapHomeCity==='string'?readHomePoint(restoreData.recapHomePoint):recapHomePoint.value);
                                 next.idolCommonChecklist = JSON.stringify(cleanChecklistItems(restoreData.commonChecklist ?? commonChecklist.value));
                                 next.idolExpenseCategories = JSON.stringify(restoreData.expenseCategories ? cleanExpenseCategories(restoreData.expenseCategories) : expenseCategories.value);
                                 next.idolExpenseRules = JSON.stringify(validMap(restoreData.expenseRules) ? restoreData.expenseRules : expenseRules.value);
@@ -1983,7 +1996,7 @@ watch(events, stopReplay, { deep: true });
                                 yearlyBudgets.value = JSON.parse(next.idolYearlyBudgets);
                                 expenseCategories.value = cleanExpenseCategories(JSON.parse(next.idolExpenseCategories));
                                 commonChecklist.value = cleanChecklistItems(JSON.parse(next.idolCommonChecklist));
-                                favoriteVenues.value = cleanFavoriteVenues(JSON.parse(next.idolFavoriteVenues));
+                                favoriteVenues.value = cleanFavoriteVenues(JSON.parse(next.idolFavoriteVenues));recapHomeCity.value=next.idolRecapHomeCity;recapHomeDraft.value=recapHomeCity.value;recapHomePoint.value=readHomePoint(next.idolRecapHomePoint);
                                 expenseRules.value = cleanExpenseRules(JSON.parse(next.idolExpenseRules));
                             }
                             showSettingsModal.value = false;
@@ -2400,7 +2413,7 @@ const generateShareImageLegacy = () => {
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
                     calculateTotal, 
                     addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms,
-                    getEventColor, emotionalSummary, recapCities, recapHomeCity, recapKnownCities, recapFarthestCity, recapTopVenue, recapMonths, recapMonthMax, recapMonthOpen, recapMonthDetails, recapDistanceDetails, recapPalette, availableYears, searchCoordinates, windowVenueMatches, chooseVenueSuggestion, isSearching, searchError, mappedEventsCount, missingCoordsCount,
+                    getEventColor, emotionalSummary, recapCities, recapHomeCity, recapHomeDraft, recapHomeCoords, geoResults,geoBusy,geoMessage,geoMode,clearGeo,searchGeo,saveHomePoint,clearHomePoint,venueEdit,openVenueEdit,selectVenueGeo,saveVenueEdit, recapKnownCities, recapFarthestCity, recapTopVenue, recapMonths, recapMonthMax, recapMonthOpen, recapMonthDetails, recapDistanceDetails, recapPalette, availableYears, searchCoordinates, windowVenueMatches, chooseVenueSuggestion, isSearching, searchError, mappedEventsCount, missingCoordsCount,
     
                     downloadBackup, restoreBackup, idolNagging, showCalendarOptions, addToiCal, addToGoogleCalendar, showTicket, getTicketPrice, updateAppTitle,
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomColor, suggestedArtistColor, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
