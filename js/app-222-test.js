@@ -539,6 +539,13 @@ const defaultFandomForm = {
                 };
                 const fandomForm = ref({...defaultFandomForm});
 const fandomRelated=computed(()=>{const index=new Map();for(const e of events.value){for(const name of normalizedArtists(e)){const k=name.trim().toLowerCase();if(!index.has(k))index.set(k,[]);index.get(k).push(e);}}for(const rows of index.values())rows.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));return index;});
+const artistKey=n=>String(n||'').trim().toLowerCase();
+const artistCards=computed(()=>{const rows=fandoms.value.map((fan,index)=>({fan,index,key:'saved:'+index}));const seen=new Set(rows.map(x=>artistKey(x.fan.name)));for(const e of events.value)for(const name of normalizedArtists(e)){const k=artistKey(name);if(!seen.has(k)){seen.add(k);rows.push({fan:{...defaultFandomForm,name},index:null,key:'auto:'+k});}}return rows;});
+const datedArtists=computed(()=>artistCards.value.filter(x=>x.fan.date).sort((a,b)=>String(a.fan.date).localeCompare(String(b.fan.date))||a.fan.name.localeCompare(b.fan.name)));
+const undatedArtists=computed(()=>artistCards.value.filter(x=>!x.fan.date).sort((a,b)=>a.fan.name.localeCompare(b.fan.name,'zh-Hant')));
+const showUndatedArtists=ref(false);
+const visibleArtistCards=computed(()=>[...datedArtists.value,...(showUndatedArtists.value?undatedArtists.value:[])]);
+watch(activeTab,()=>{showUndatedArtists.value=false;fandomOpen.value=null;});
 const fandomEvents=fan=>fandomRelated.value.get(String(fan.name||'').trim().toLowerCase())||[];
 const fandomEventYear=ref('ALL');const fandomEventYears=fan=>[...new Set(fandomEvents(fan).map(e=>String(e.date||'').slice(0,4)).filter(y=>/^[0-9]{4}$/.test(y)))].sort((a,b)=>Number(b)-Number(a));
 const fandomOpen=ref(null);const toggleFandomEvents=i=>{fandomOpen.value=fandomOpen.value===i?null:i;fandomEventYear.value='ALL';};
@@ -610,7 +617,7 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                 const openFandomModal = () => {
                     isFandomEditing.value = false;
                     editFandomIndex.value = null;
-                    fandomForm.value = {...defaultFandomForm, date: new Date().toLocaleDateString('sv-SE'), useUrl: false};
+                    fandomForm.value = {...defaultFandomForm, date: '', useUrl: false};
                     showFandomModal.value = true;
                 };
                 const editFandom = (fandom, index) => {
@@ -646,9 +653,7 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                     if (!fandomForm.value.name.trim()) {
                         return alert('錯誤：偶像名稱不能為空！');
                     }
-                    if (!fandomForm.value.date) {
-                         return alert('錯誤：入坑日期不能為空！');
-                    }
+                    
 
                     if (!validateDate(fandomForm.value.date)) {
                         return alert('錯誤：入坑日期格式無效！請使用 YYYY-MM-DD 格式。');
@@ -661,6 +666,7 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                     }
 
                     const fandomToSave = JSON.parse(JSON.stringify(fandomForm.value));
+ fandomToSave.name=fandomToSave.name.trim();if(fandoms.value.some((f,i)=>i!==editFandomIndex.value&&artistKey(f.name)===artistKey(fandomToSave.name)))return alert('此藝人已有設定，請編輯原有資料。');
                     if(fandomToSave.supportColor&&!validFandomColor(fandomToSave.supportColor)){alert('請輸入有效的 HEX 色碼，例如 #63B3B0');return;}
                     delete fandomToSave.useUrl;
 
@@ -670,11 +676,12 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                         fandoms.value.push(fandomToSave);
                     }
                     saveFandoms();
+                    fandomOpen.value=null;
                     closeFandomModal();
                 };
 
                 const removeFandom = (index) => {
-                    if (confirm('確定要刪除這個入坑紀念日嗎？此操作無法恢復。')) {
+                    if (confirm('確定刪除此藝人的個人設定？相關行程會保留。')) {
                         fandoms.value.splice(index, 1);
                         saveFandoms();
                     }
@@ -2428,7 +2435,7 @@ const generateShareImageLegacy = () => {
                     openModal, editEvent, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
                     calculateTotal, 
-                    addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms, fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,
+                    addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms, artistCards,datedArtists,undatedArtists,showUndatedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,
                     getEventColor, emotionalSummary, recapCities, recapHomeCity, recapHomeDraft, recapHomeCoords, geoResults,geoBusy,geoMessage,geoMode,clearGeo,clearHomeDraft,searchGeo,saveHomePoint,clearHomePoint,venueEdit,openVenueEdit,selectVenueGeo,saveVenueEdit, recapKnownCities, recapFarthestCity, recapTopVenue, recapMonths, recapMonthMax, recapMonthOpen, recapMonthDetails, recapDistanceDetails, recapPalette, availableYears, searchCoordinates, windowVenueMatches, chooseVenueSuggestion, isSearching, searchError, mappedEventsCount, missingCoordsCount,
     
                     downloadBackup, restoreBackup, idolNagging, showCalendarOptions, addToiCal, addToGoogleCalendar, showTicket, getTicketPrice, updateAppTitle,
