@@ -1135,7 +1135,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                             <div><label class="block text-sm font-medium text-slate-500 mb-1">偶像名稱 <span class="text-red-500">*</span></label><input v-model="fandomForm.name" type="text" placeholder="SHINee" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
                             
  
-                            <div><label class="block text-sm font-medium text-slate-500 mb-1">入坑日期 <span class="text-red-500">*</span></label><input v-model="fandomForm.date" type="text" @change="fandomForm.date = fandomForm.date.replace(/\//g, '-')" placeholder="YYYY-MM-DD (2018-05-25)" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">入坑日期 <span class="text-red-500">*</span></label><input v-model="fandomForm.date" type="date" aria-label="入坑日期" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 min-w-0"></div>
                             
                      
                         <div class="space-y-1"><label class="block text-xs font-medium text-slate-500">專屬應援色（選填）</label><div class="flex items-center gap-2"><input type="color" :value="fandomColor(fandomForm)" @input="fandomForm.supportColor=$event.target.value" aria-label="自訂應援色" class="w-9 h-9 rounded-lg border border-slate-200 p-0 cursor-pointer"><input v-model.trim="fandomForm.supportColor" maxlength="7" placeholder="沿用全域主題色" class="flex-1 min-w-0 bg-slate-50 rounded-lg p-2 text-xs"><button type="button" @click="fandomForm.supportColor=''" class="text-[10px] text-slate-500 underline shrink-0">恢復主題色</button></div></div><div><label class="block text-xs font-medium text-slate-500 mb-1">藝人備註（選填）</label><textarea v-model="fandomForm.note" rows="3" placeholder="喜歡的歌曲、成員、應援資訊或其他備忘" class="w-full bg-slate-50 rounded-xl p-2 text-sm resize-y"></textarea></div><div><label class="block text-sm font-medium text-slate-500 mb-1">代表貼紙 (Emoji)</label><input v-model="fandomForm.sticker" type="text" placeholder="✨" maxlength="3" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 text-xl text-center"></div>
@@ -1170,10 +1170,10 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                             <hr class="border-slate-100 my-2">
 
     
-                            <div><label class="block text-sm font-medium text-slate-500 mb-1">生日 (YYYY-MM-DD, 選填)</label><input v-model="fandomForm.birthday" type="text" @change="fandomForm.birthday = fandomForm.birthday.replace(/\//g, '-')" placeholder="1991-09-23" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">生日（選填）</label><input v-model="fandomForm.birthday" type="date" aria-label="生日" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 min-w-0"></div>
                             
                           
-                            <div><label class="block text-sm font-medium text-slate-500 mb-1">出道日 (YYYY-MM-DD, 選填)</label><input v-model="fandomForm.debutDate" type="text" @change="fandomForm.debutDate = fandomForm.debutDate.replace(/\//g, '-')" placeholder="2008-05-25" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">出道日（選填）</label><input v-model="fandomForm.debutDate" type="date" aria-label="出道日" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 min-w-0"></div>
 
                         </div>
           
