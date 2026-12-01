@@ -1575,7 +1575,12 @@ const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>St
                     showModal.value = true;
                 };
 
-                const editEvent = (evt) => {
+                const previewEvent=ref(null);
+const previewPrivacy=ref(true);
+const openEventPreview=evt=>{if(!evt)return;previewPrivacy.value=true;previewEvent.value=JSON.parse(JSON.stringify(evt));};
+const closeEventPreview=()=>{previewEvent.value=null;};
+const editEvent = (evt) => {
+                    if(activeTab.value!=='home'){openEventPreview(evt);return;}
                     isEditing.value = true;
                     form.value = { 
                         ...defaultForm, 
@@ -1851,19 +1856,7 @@ const jumpReplayStop = (index) => {
 };
 const previousReplayStop = () => jumpReplayStop(replayIndex.value - 1);
 const nextReplayStop = () => jumpReplayStop(replayIndex.value < 0 ? 0 : replayIndex.value + 1);
-const openReplayEvent = () => {
-    const event = replayEvent.value;
-    if (!event) return;
-    if (!map) return;
-    const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
-    const html = '<div style="min-width:170px;max-width:250px;">'
-        + '<b style="color:' + getEventColor(event) + '">' + escapeText(event.artist) + '</b><br>'
-        + '<small>' + escapeText(event.title) + '</small><br>'
-        + '<small style="color:#666">📅 ' + escapeText(event.date) + '</small>'
-        + (event.location ? '<br><small style="color:#666">📍 ' + escapeText(event.location) + '</small>' : '')
-        + '</div>';
-    L.popup({ maxWidth: 280, autoPan: true, keepInView: true, className: 'event-map-popup' })
-        .setLatLng([Number(event.lat), Number(event.lng)]).setContent(html).openOn(map);
+const openReplayEvent = () => {openEventPreview(replayEvent.value);
 };
 watch([selectedMapYear,selectedMapArtist,selectedMapCategory], stopReplay);
 watch(activeTab, tab => { if (tab !== 'map') stopReplay(); });
@@ -2432,7 +2425,7 @@ const generateShareImageLegacy = () => {
                   
                     cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, presetColors, 
               
-                    openModal, editEvent, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
+                    openModal, editEvent, previewEvent,previewPrivacy,openEventPreview,closeEventPreview,normalizedArtists, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
                     calculateTotal, 
                     addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms, artistCards,datedArtists,undatedArtists,showUndatedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,
