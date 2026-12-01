@@ -625,12 +625,12 @@
 <div class="venue-list-sheet bg-white rounded-t-2xl w-full max-h-[75%] flex flex-col shadow-xl min-w-0 overflow-hidden">
 <div class="p-3 border-b flex items-center justify-between"><h3 class="text-sm font-bold">地點清單</h3><button @click="showVenueList=false" aria-label="關閉地點清單" class="w-10 h-10 rounded-full bg-slate-100 shrink-0"><i class="ph ph-x"></i></button></div>
 <div class="p-3 flex gap-1 shrink-0"><button v-for="m in [{id:'visited',label:'活動地點'},{id:'favorites',label:'收藏場館'},{id:'merge',label:'合併場館'}]" :key="m.id" @click="venueListMode=m.id" class="flex-1 min-w-0 rounded-lg text-xs p-2 bg-slate-50" :style="venueListMode===m.id?{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}:{}">{{m.label}}</button></div>
-<input v-model="venueListQuery" placeholder="搜尋地點" class="mx-3 mb-2 bg-slate-100 rounded-lg p-2 text-sm shrink-0" aria-label="搜尋地點">
+<button v-if="venueListMode==='favorites'" @click="openVenueEdit(null)" class="mx-3 mb-2 rounded-lg bg-slate-100 p-2 text-xs">＋ 新增收藏場館</button><div v-if="venueEdit" class="mx-3 mb-2 p-2 border rounded-lg space-y-2 overflow-y-auto max-h-[35vh]"><input v-model="venueEdit.location" @input="clearGeo()" placeholder="場館名稱" class="w-full bg-slate-100 rounded p-2 text-sm"><button @click="searchGeo('venue')" :disabled="geoBusy" class="text-xs p-2 bg-slate-100 rounded">搜尋座標</button><div v-if="geoMode==='venue'"><button v-for="g in geoResults" :key="g.location+g.lat" @click="selectVenueGeo(g)" class="block text-left text-xs p-2 border-b w-full">{{g.location}}</button><p class="text-xs">{{geoMessage}}</p></div><div class="flex gap-2"><input v-model="venueEdit.lat" type="number" step="any" placeholder="緯度" class="w-1/2 bg-slate-100 p-2 text-xs rounded"><input v-model="venueEdit.lng" type="number" step="any" placeholder="經度" class="w-1/2 bg-slate-100 p-2 text-xs rounded"></div><div class="flex gap-2"><button @click="venueEdit=null;clearGeo()" class="flex-1 text-xs p-2">取消</button><button @click="saveVenueEdit" class="flex-1 text-xs p-2 rounded-lg bg-slate-100">確認儲存</button></div></div><input v-model="venueListQuery" placeholder="搜尋地點" class="mx-3 mb-2 bg-slate-100 rounded-lg p-2 text-sm shrink-0" aria-label="搜尋地點">
 <p v-if="venueListMode==='merge'" class="px-3 pb-2 text-[10px] text-slate-500">合併適用所有年度。變更搜尋會清除勾選，請確認為同一場館。</p>
 <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 pb-3 space-y-2">
 <p v-if="!visibleVenueGroups.length" class="text-xs text-slate-400 py-3">沒有符合的場館</p>
 <div v-for="g in visibleVenueGroups" :key="g.key" class="border-b border-slate-100 pb-2">
-<div class="flex gap-2 items-center"><input v-if="venueListMode==='merge'" type="checkbox" v-model="mergeVenueKeys" :value="g.key"><button class="flex-1 text-left min-w-0" @click="focusVenue(g)" :disabled="!validVenueCoords(g)"><div class="text-sm font-medium break-words">{{g.location}}</div><div class="text-[10px] text-slate-500">{{g.events.length}} 場 · {{validVenueCoords(g)?(venueListMode==='merge'?Number(g.lat).toFixed(4)+', '+Number(g.lng).toFixed(4):'已定位'):'待定位'}}</div></button><button type="button" v-if="validVenueCoords(g)" @click.stop="toggleFavoriteVenue(g)" class="shrink-0 min-w-[40px] min-h-[40px] text-xl" :style="{color:themeColor}" :aria-pressed="isFavoriteVenue(g)" :aria-label="isFavoriteVenue(g)?'取消收藏':'收藏場館'">{{isFavoriteVenue(g)?'★':'☆'}}</button></div>
+<div class="flex gap-2 items-center"><input v-if="venueListMode==='merge'" type="checkbox" v-model="mergeVenueKeys" :value="g.key"><button class="flex-1 text-left min-w-0" @click="focusVenue(g)" :disabled="!validVenueCoords(g)"><div class="text-sm font-medium break-words">{{g.location}}</div><div class="text-[10px] text-slate-500">{{g.events.length}} 場 · {{validVenueCoords(g)?(venueListMode==='merge'?Number(g.lat).toFixed(4)+', '+Number(g.lng).toFixed(4):'已定位'):'待定位'}}</div></button><button v-if="venueListMode!=='merge'" @click="openVenueEdit(g)" aria-label="編輯場館" class="w-10 h-10 shrink-0"><i class="ph ph-pencil-simple"></i></button><button type="button" v-if="validVenueCoords(g)" @click.stop="toggleFavoriteVenue(g)" class="shrink-0 min-w-[40px] min-h-[40px] text-xl" :style="{color:themeColor}" :aria-pressed="isFavoriteVenue(g)" :aria-label="isFavoriteVenue(g)?'取消收藏':'收藏場館'">{{isFavoriteVenue(g)?'★':'☆'}}</button></div>
 <label v-if="venueListMode==='merge'&&mergeVenueKeys.includes(g.key)&&validVenueCoords(g)" class="text-[10px] flex gap-1 mt-1"><input type="radio" v-model="mergeTargetKey" :value="g.key">保留此場館</label>
 <details v-if="g.events.length&&venueListMode!=='merge'" class="text-xs text-slate-500 mt-1"><summary class="py-1 cursor-pointer">查看活動</summary><button v-for="e in g.events" :key="e.id" @click="editEvent(e)" class="block w-full text-left py-2 truncate" :title="e.title">{{e.date}} · {{e.title}}</button></details>
 </div></div>
@@ -1060,10 +1060,10 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 
                 <div class="border-b border-slate-100 pb-4">
                     <label for="recap-home-city" class="block text-xs font-medium text-slate-500 mb-2">年度回顧出發城市</label>
-                    <input id="recap-home-city" v-model.trim="recapHomeCity" list="recap-home-cities" placeholder="例如：台北、首爾、東京"
+                    <input id="recap-home-city" v-model.trim="recapHomeDraft" @input="clearGeo()" list="recap-home-cities" placeholder="例如：台北、首爾、東京"
                            class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
                     <datalist id="recap-home-cities"><option v-for="city in recapKnownCities" :key="city" :value="city"></option></datalist>
-                    <p class="text-[10px] text-slate-400 mt-2 italic">※ 出發城市只儲存在此裝置；優先依活動座標計算直線距離，無座標時才用已知城市中心估算。</p>
+                    <div class="flex gap-2 mt-2"><button @click="searchGeo('home')" :disabled="geoBusy" class="flex-1 rounded-lg bg-slate-100 p-2 text-xs">搜尋地點</button><button @click="saveHomePoint(null)" class="flex-1 rounded-lg bg-slate-100 p-2 text-xs">使用預設城市</button><button @click="clearHomePoint" class="text-xs p-2">清除</button></div><div v-if="geoMode==='home'" class="space-y-1"><p class="text-xs text-slate-500">{{geoMessage}}</p><button v-for="g in geoResults" :key="g.location+g.lat" @click="saveHomePoint(g)" class="block w-full text-left text-xs border rounded-lg p-2">{{g.location}} · 確認</button></div><p class="text-xs text-slate-500 mt-2">目前：{{recapHomeCoords?recapHomeCity:'尚未設定有效出發地點'}}</p>
                 </div>
 
                 <div class="border-b border-slate-100 pb-4">
@@ -1428,7 +1428,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=36"></script>
+<script src="./js/app-222-test.js?v=37"></script>
     
 </body>
 </html>
