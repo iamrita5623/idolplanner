@@ -474,7 +474,7 @@
                                         <span class="text-2xl italic rotate-6">{{ fan.sticker }}</span>
                                     </h3>
     
-                                    <p class="text-xs text-slate-500 mt-1">入坑日: {{ fan.date }}</p>
+                                    <p class="text-xs text-slate-500 mt-1">入坑日: {{ fan.date }}</p><details v-if="fan.note" class="mt-2 text-xs text-slate-600"><summary class="cursor-pointer">藝人備註</summary><p class="mt-1 whitespace-pre-wrap break-words">{{fan.note}}</p></details>
                                 </div>
                               
                                 <div class="flex gap-2 shrink-0">
@@ -1138,7 +1138,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                             <div><label class="block text-sm font-medium text-slate-500 mb-1">入坑日期 <span class="text-red-500">*</span></label><input v-model="fandomForm.date" type="text" @change="fandomForm.date = fandomForm.date.replace(/\//g, '-')" placeholder="YYYY-MM-DD (2018-05-25)" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
                             
                      
-                        <div><label class="block text-sm font-medium text-slate-500 mb-1">代表貼紙 (Emoji)</label><input v-model="fandomForm.sticker" type="text" placeholder="✨" maxlength="3" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 text-xl text-center"></div>
+                        <div><label class="block text-xs font-medium text-slate-500 mb-1">藝人備註（選填）</label><textarea v-model="fandomForm.note" rows="3" placeholder="喜歡的歌曲、成員、應援資訊或其他備忘" class="w-full bg-slate-50 rounded-xl p-2 text-sm resize-y"></textarea></div><div><label class="block text-sm font-medium text-slate-500 mb-1">代表貼紙 (Emoji)</label><input v-model="fandomForm.sticker" type="text" placeholder="✨" maxlength="3" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 text-xl text-center"></div>
 
                             <div>
                                 <label class="block text-sm font-medium text-slate-500 mb-1">封面圖片 (選填)</label>
@@ -1405,7 +1405,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=16"></script>
+<script src="./js/app-222-test.js?v=17"></script>
     
 </body>
 </html>
