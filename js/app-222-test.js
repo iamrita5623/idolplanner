@@ -1581,7 +1581,7 @@ const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>St
 
                 const previewEvent=ref(null);
 const previewPrivacy=ref(true);
-const openEventPreview=evt=>{if(!evt)return;previewPrivacy.value=true;previewEvent.value=JSON.parse(JSON.stringify(evt));};
+const openEventPreview=evt=>{if(!evt)return;previewPrivacy.value=activeTab.value==='stats'?isStatsPrivacy.value:true;previewEvent.value=JSON.parse(JSON.stringify(evt));};
 const closeEventPreview=()=>{previewEvent.value=null;};
 const editEvent = (evt) => {
                     if(activeTab.value!=='home'){openEventPreview(evt);return;}
