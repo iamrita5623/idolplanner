@@ -137,7 +137,8 @@
     </button>
 
     <div id="boot-error" hidden style="padding:20px;color:#991b1b;background:white;position:fixed;inset:0;z-index:99999"></div><div id="app" v-cloak :style="cssVars" class="h-full flex flex-col relative w-full">
-        <!-- 啟動時遮住暫時的 0 筆畫面，避免誤認資料被清空 -->
+        <div v-if="storageStatus==='error'" role="alert" class="shrink-0 bg-amber-50 text-amber-900 px-3 py-2 text-xs flex items-center gap-2"><div class="flex-1">{{storageError}}，請先備份，勿重新整理。</div><button type="button" @click="retryStorage" class="underline shrink-0">重試</button><button type="button" @click="downloadBackup" class="underline shrink-0">備份</button></div>
+<!-- 啟動時遮住暫時的 0 筆畫面，避免誤認資料被清空 -->
         <div v-if="isInitializing || loadError" class="absolute inset-0 z-[100] bg-slate-50 flex flex-col items-center justify-center px-8 text-center" role="status" aria-live="polite">
             <template v-if="isInitializing">
                 <div class="w-12 h-12 rounded-full border-4 border-slate-200 animate-spin mb-5" style="border-top-color: #27243B" aria-hidden="true"></div>
@@ -1426,7 +1427,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=34"></script>
+<script src="./js/app-222-test.js?v=35"></script>
     
 </body>
 </html>
