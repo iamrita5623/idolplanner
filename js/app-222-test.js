@@ -514,7 +514,11 @@ watch(rejectedSeries,map=>{testStorage.setItem('idolRejectedSeries',JSON.stringi
                 const fandoms = ref(JSON.parse(testStorage.getItem('fandomFandoms') || '[]'));
                 const currentFandomIndex = ref(0);
                 
-                const defaultFandomForm = {
+                const validFandomColor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+const fandomColor=f=>validFandomColor(f?.supportColor)?f.supportColor:themeColor.value;
+const suggestedArtistColor=computed(()=>{const names=normalizedArtists(form.value);if(names.length!==1)return '';const matches=fandoms.value.filter(f=>String(f.name||'').trim().toLowerCase()===names[0].trim().toLowerCase()&&validFandomColor(f.supportColor));const colors=[...new Set(matches.map(f=>f.supportColor.toLowerCase()))];return colors.length===1?colors[0]:'';});
+const defaultFandomForm = {
+                    supportColor: '',
                     note: '',
                     name: '',
                     date: '', 
@@ -642,6 +646,7 @@ watch(rejectedSeries,map=>{testStorage.setItem('idolRejectedSeries',JSON.stringi
                     }
 
                     const fandomToSave = JSON.parse(JSON.stringify(fandomForm.value));
+                    if(fandomToSave.supportColor&&!validFandomColor(fandomToSave.supportColor)){alert('請輸入有效的 HEX 色碼，例如 #63B3B0');return;}
                     delete fandomToSave.useUrl;
 
                     if(isFandomEditing.value && editFandomIndex.value !== null) {
@@ -2382,7 +2387,7 @@ const generateShareImageLegacy = () => {
                     getEventColor, emotionalSummary, recapCities, recapHomeCity, recapKnownCities, recapFarthestCity, recapTopVenue, recapMonths, recapMonthMax, recapMonthOpen, recapMonthDetails, recapDistanceDetails, recapPalette, availableYears, searchCoordinates, windowVenueMatches, chooseVenueSuggestion, isSearching, searchError, mappedEventsCount, missingCoordsCount,
     
                     downloadBackup, restoreBackup, idolNagging, showCalendarOptions, addToiCal, addToGoogleCalendar, showTicket, getTicketPrice, updateAppTitle,
-                    isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
+                    isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomColor, suggestedArtistColor, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats,
                     handleFileUpload, 
 replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
