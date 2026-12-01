@@ -1021,7 +1021,9 @@ watch(activeTab, (newTab) => {
                     
                     return `${years} 年又 ${diffDays} 天`;
                 };
-                const getBirthdayCongrats = (name) => {
+                const anniversaryMessageChoices=new Map();
+const stableAnniversaryMessage=(kind,name,messages)=>{const key=JSON.stringify([kind,name]);if(!anniversaryMessageChoices.has(key))anniversaryMessageChoices.set(key,Math.floor(Math.random()*messages.length));return messages[anniversaryMessageChoices.get(key)];};
+const getBirthdayCongrats = (name) => {
                     const messages = [
                         `🎂 今天是 ${name} 的生日！願你比誰都幸福！✨`,
                         `🌟 Happy Birthday, ${name}！你是最閃亮的星！💖`,
@@ -1049,7 +1051,7 @@ watch(activeTab, (newTab) => {
                         `📸 ${name} 的生日又到啦！今天就用喜歡的照片和回憶慶祝吧！`,
                         `🎵 願 ${name} 新的一歲有喜歡的音樂、舞台和滿滿的好心情！`,
                     ];
-                    return messages[Math.floor(Math.random() * messages.length)];
+                    return stableAnniversaryMessage('birthday',name,messages);
                 };
 
                 const getDebutCongrats = (name) => {
@@ -1080,7 +1082,7 @@ watch(activeTab, (newTab) => {
                         `🌷 ${name} 出道週年快樂！一路走來的每一步，都值得好好紀念。`,
                         `🎧 謝謝 ${name} 帶來那麼多好作品，期待下一次精彩的演出！`,
                     ];
-                    return messages[Math.floor(Math.random() * messages.length)];
+                    return stableAnniversaryMessage('debut',name,messages);
                 };
 
 
