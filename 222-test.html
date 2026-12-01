@@ -1418,7 +1418,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                 </div>
 
                 <p v-if="importMode === 'table'" class="text-xs text-slate-500 mb-2">請直接從 Excel 或 Google 試算表複製含標題列的儲存格（日期,歌手,活動名稱,地點,金額），或貼上以逗號分隔的 CSV；手動輸入空格或頓號不算表格分隔符號。</p><textarea v-model="importJson" class="w-full h-40 bg-slate-50 border rounded-xl p-3 text-xs font-mono mb-4 leading-relaxed" :placeholder="importMode === 'table' ? '日期,歌手,活動名稱,地點,金額\n2026-11-22,BTS, BTS WORLD TOUR ’ARIRANG’,高雄國家體育場,5000' : importMode === 'file' ? '支援 CSV、TSV、TXT、JSON；Excel 請先另存 CSV' : 'JSON 範例：\n[\n  { &quot;日期&quot;: &quot;2026-11-22&quot;, &quot;歌手&quot;: &quot;BTS&quot;, &quot;活動名稱&quot;: &quot;BTS WORLD TOUR ’ARIRANG’&quot;, &quot;地點&quot;: &quot;高雄國家體育場&quot;, &quot;expenses&quot;: [{&quot;項目&quot;: &quot;門票&quot;, &quot;金額&quot;: 5000}] }\n]'"></textarea>
-                <div class="flex gap-2"><button @click="showImportModal = false" class="flex-1 py-2 text-slate-500">取消</button><button @click="processImport" :style="{ backgroundColor: themeColor }" class="flex-1 text-white py-2 rounded-lg font-bold shadow-sm">預覽並匯入</button></div>
+                <div v-if="importPreview" class="space-y-2 mb-3 text-xs"><div class="grid grid-cols-3 gap-2 text-center"><div class="bg-slate-50 rounded-lg p-2">新增<br><b>{{importPreview.additions.length}}</b></div><div class="bg-slate-50 rounded-lg p-2">重複<br><b>{{importPreview.duplicates.length}}</b></div><div class="bg-slate-50 rounded-lg p-2">錯誤<br><b>{{importPreview.invalid.length}}</b></div></div><p>原有 {{importPreview.originalCount}} 筆行程保留不變。</p><div class="max-h-48 overflow-y-auto space-y-2"><details v-for="group in [{label:'新增行程',rows:importPreview.additions},{label:'略過重複',rows:importPreview.duplicates},{label:'格式錯誤',rows:importPreview.invalid}]" :key="group.label" :open="group.label!=='略過重複'" v-show="group.rows.length"><summary class="font-medium py-1">{{group.label}}（{{group.rows.length}}）</summary><div v-for="e in group.rows" :key="e.row" class="border-b border-slate-100 py-2 break-words">第 {{e.row}} 筆 · {{e.title}}<p class="text-slate-500">{{e.reason||[e.date,e.artist,e.location].filter(Boolean).join(' · ')}}</p></div></details></div><p v-if="importPreview.invalid.length" class="text-red-600">請修正錯誤後重新預覽，整批尚未匯入。</p></div><div class="flex gap-2"><button @click="showImportModal=false" :disabled="backupBusy" class="flex-1 py-2 text-slate-500">取消</button><button v-if="!importPreview" @click="processImport" :style="{backgroundColor:themeColor}" class="flex-1 text-white py-2 rounded-lg font-bold">預覽</button><button v-else @click="confirmImportPreview" :disabled="backupBusy||importPreview.invalid.length>0||!importPreview.additions.length" :style="{backgroundColor:themeColor}" class="flex-1 text-white py-2 rounded-lg font-bold disabled:opacity-40">確認匯入</button></div>
             </div>
         </div>
 
@@ -1428,7 +1428,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=49"></script>
+<script src="./js/app-222-test.js?v=50"></script>
     
 </body>
 </html>
