@@ -489,7 +489,7 @@
            </div>
                 
                 <div v-if="artistCards.length > 0" class="space-y-4">
-                    <p v-if="datedArtists.length" class="text-xs text-slate-500">最愛藝人（{{datedArtists.length}}）</p><template v-for="entry in visibleArtistCards" :key="entry.key"><button v-if="entry.key===undatedArtists[0]?.key" type="button" @click="showUndatedArtists=false;fandomOpen=null" class="w-full flex items-center justify-between text-sm p-3 bg-white rounded-xl border border-slate-100">其他藝人（{{undatedArtists.length}}）<i class="ph ph-caret-up"></i></button><div v-for="fan in [entry.fan]" :key="entry.key" class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+                    <p v-if="datedArtists.length" class="text-xs text-slate-500">最愛藝人（{{datedArtists.length}}）</p><template v-for="entry in visibleArtistCards" :key="entry.key"><div v-if="entry.header" class="space-y-2"><button type="button" @click="showUndatedArtists=false;fandomOpen=null" class="w-full flex items-center justify-between text-sm p-3 bg-white rounded-xl border border-slate-100">其他藝人（{{undatedArtists.length}}）<i class="ph ph-caret-up"></i></button><div class="relative flex items-center"><i class="ph ph-magnifying-glass absolute left-3 text-slate-400 pointer-events-none"></i><input v-model="undatedArtistQuery" type="search" aria-label="搜尋其他藝人" placeholder="搜尋藝人名稱..." class="w-full bg-slate-100 rounded-xl py-2 pl-9 pr-10 text-sm min-h-[40px]"><button v-if="undatedArtistQuery" type="button" @click="undatedArtistQuery=''" aria-label="清除搜尋" class="absolute right-1 w-9 h-9 text-slate-500"><i class="ph ph-x-circle"></i></button></div><p v-if="!filteredUndatedArtists.length" class="text-xs text-slate-400 py-2 text-center">找不到符合的藝人</p></div><div v-for="fan in (entry.header?[]:[entry.fan])" :key="entry.key" class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
                        
  
                         <div class="relative rounded-xl border border-slate-100 shadow-sm overflow-hidden flex flex-col">
@@ -1428,7 +1428,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=48"></script>
+<script src="./js/app-222-test.js?v=49"></script>
     
 </body>
 </html>
