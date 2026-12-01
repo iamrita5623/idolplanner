@@ -123,6 +123,11 @@
 .editor-scroll .expense-editor-row > div.relative > span {font-size:14px;line-height:20px;}
 .editor-scroll .expense-editor-row > div.relative > select {font-size:16px;}
 .editor-scroll .expense-editor-row > button {height:40px;display:flex;align-items:center;justify-content:center;}
+</style><style>
+#app .theme-soft-action {color:#334155;background:#f1f5f9;border-color:#e2e8f0;color:color-mix(in srgb,var(--primary-color) 55%,#172033);background:color-mix(in srgb,var(--primary-color) 9%,white);border-color:color-mix(in srgb,var(--primary-color) 20%,white);}
+#app .theme-soft-action:hover,#app .theme-soft-hover:hover {background:color-mix(in srgb,var(--primary-color) 15%,white);}
+#app .theme-hover:hover {color:color-mix(in srgb,var(--primary-color) 65%,#172033);}
+#app .theme-soft-action:focus-visible,#app .theme-soft-hover:focus-visible,#app .theme-hover:focus-visible {outline:2px solid color-mix(in srgb,var(--primary-color) 65%,#172033);outline-offset:2px;}
 </style></head>
 <body class="text-slate-700 antialiased selection:bg-primary selection:text-white flex flex-col">
 
@@ -398,7 +403,7 @@
                                     <div class="flex gap-3 items-center">
        
                                         <div class="flex gap-2">
-                                            <button @click.stop="editEvent(event)" class="text-slate-400 hover:text-blue-500"><i class="ph ph-pencil-simple text-lg"></i></button>
+                                            <button @click.stop="editEvent(event)" class="text-slate-400 theme-hover"><i class="ph ph-pencil-simple text-lg"></i></button>
      
            
                                             <button @click.stop="deleteEvent(event.id)" class="text-slate-400 hover:text-red-500"><i class="ph ph-trash text-lg"></i></button>
@@ -505,7 +510,7 @@
                                 </div>
                               
                                 <div class="flex gap-2 shrink-0">
-                                    <button @click="editFandom(fan, index)" class="text-slate-400 hover:text-blue-500 p-1"><i class="ph ph-pencil-simple text-lg"></i></button>
+                                    <button @click="editFandom(fan, index)" class="text-slate-400 theme-hover p-1"><i class="ph ph-pencil-simple text-lg"></i></button>
                                     <button @click="removeFandom(index)" class="text-slate-400 hover:text-red-500 p-1"><i class="ph ph-trash text-lg"></i></button>
         
                                 </div>
@@ -938,7 +943,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                     <h3 class="font-bold text-lg mb-4 text-slate-800">選擇日曆類型</h3>
    
                     <div class="space-y-3">
-                        <button @click="addToiCal()" class="w-full py-3 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl font-medium flex items-center justify-center gap-2 transition-colors">
+                        <button @click="addToiCal()" class="w-full py-3 theme-soft-action rounded-xl font-medium flex items-center justify-center gap-2 transition-colors">
                             <i class="ph ph-apple-logo text-xl"></i> Apple/Outlook/其他日曆 (.ics)
             
                         </button>
@@ -1276,11 +1281,11 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                        
                             </div>
                             <div><label class="block text-sm font-medium text-slate-500 mb-1">座位 (印在票根上)</label><input v-model="form.seat" type="text" placeholder="例如: 搖滾A區 1號" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
-                            <div><label class="block text-sm font-medium text-slate-500 mb-1">地點</label><div class="flex gap-2"><div class="relative flex-1"><i class="ph ph-map-pin absolute left-3 top-3.5 text-slate-400"></i><input v-model="form.location" type="text" placeholder="地點" class="w-full bg-slate-50 border-none rounded-xl p-3 pl-10 focus:ring-2 focus:ring-primary/50 text-slate-800"></div><button @click="searchCoordinates" class="bg-blue-50 text-blue-600 px-3 rounded-xl border border-blue-100 hover:bg-blue-100 flex items-center justify-center shrink-0"><i class="ph ph-crosshair text-lg"></i></button></div></div>
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">地點</label><div class="flex gap-2"><div class="relative flex-1"><i class="ph ph-map-pin absolute left-3 top-3.5 text-slate-400"></i><input v-model="form.location" type="text" placeholder="地點" class="w-full bg-slate-50 border-none rounded-xl p-3 pl-10 focus:ring-2 focus:ring-primary/50 text-slate-800"></div><button @click="searchCoordinates" class="theme-soft-action px-3 rounded-xl border flex items-center justify-center shrink-0"><i class="ph ph-crosshair text-lg"></i></button></div></div>
                             <div class="flex items-center gap-2 mt-1"><select v-if="favoriteVenues.length" class="flex-1 min-w-0 bg-slate-50 rounded p-1 text-xs" value="" @change="useFavoriteVenue(favoriteVenues[Number($event.target.value)]);$event.target.value=''"><option value="" disabled>我的收藏場館</option><option v-for="(g,i) in favoriteVenues" :key="i" :value="i">{{g.location}}</option></select><button type="button" v-if="form.location&&validVenueCoords(form)" @click.stop="toggleFavoriteVenue(form)" class="text-xs py-2" :style="{color:isFavoriteVenue(form)?themeColor:undefined}" :aria-pressed="isFavoriteVenue(form)">{{isFavoriteVenue(form)?'★ 已收藏（取消）':'☆ 收藏場館'}}</button></div><div v-if="(form.location || '').trim() && windowVenueMatches(form.location).length" class="mt-2 rounded-xl border border-slate-200 bg-white p-2">
                                 <p class="text-xs text-slate-500 px-2 pb-1">常見場館搜尋建議 · 最多 5 筆</p>
                                 <button v-for="venue in windowVenueMatches(form.location)" :key="venue.country + venue.label" type="button"
-                                    class="block w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-blue-50"
+                                    class="block w-full rounded-lg px-2 py-2 text-left text-xs theme-soft-hover"
                                     @click="chooseVenueSuggestion(venue)">
                                     <span class="font-semibold text-slate-800">{{ venue.label }}</span>
                                     <span class="text-slate-400 ml-1">· {{ venue.country }}</span>
