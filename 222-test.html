@@ -920,7 +920,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                              
   
                                     <div class="text-[10px] text-slate-400 uppercase">TICKET PRICE</div>
-                                    <div class="font-bold">{{isEventPrivacy?'***':'$'+formatMoney(getTicketPrice(ticketEvent.expenses))}}</div>
+                                    <div class="font-bold">${{ formatMoney(getTicketPrice(ticketEvent.expenses)) }}</div>
                                 </div>
                 
     
