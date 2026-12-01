@@ -2160,35 +2160,31 @@ watch(events, stopReplay, { deep: true });
                 };
 
                 // Base64 檔案上傳處理函數
-                const handleFileUpload = (event, type) => {
-                    const file = event.target.files[0];
-                    if (!file) return;
-
-                    // 檢查檔案大小，限制在 1MB (1024 * 1024 bytes)
-                    if (file.size > 1024 * 1024) {
-                        alert('檔案大小超過 1MB 限制，請選擇更小的圖片。');
-                        event.target.value = ''; 
-                        if (type === 'event') form.value.coverUrl = '';
-                        else if (type === 'fandom') fandomForm.value.coverUrl = '';
-                        return;
-                    }
-
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const base64String = e.target.result;
-                        if (type === 'event') {
-                            form.value.coverUrl = base64String;
-                        } else if (type === 'fandom') {
-                            fandomForm.value.coverUrl = base64String;
-                        }
-                    };
-                    reader.onerror = (error) => {
-                        console.error("FileReader 錯誤:", error);
-                        alert('讀取圖片失敗，請重試。');
-                    };
-                    
-                    reader.readAsDataURL(file);
-                };
+                const imageUploadBusy=ref(false);
+let imageUploadToken=0;
+const handleFileUpload=async(event,type)=>{
+ const input=event.target,file=input.files?.[0];if(!file)return;
+ input.value='';
+ if(file.size>20*1024*1024){alert('圖片超過 20 MB，請先縮小後再試。原圖片保留。');return;}
+ const target=type==='event'?form:fandomForm,original=target.value,oldCover=original.coverUrl,token=++imageUploadToken;
+ imageUploadBusy.value=true;
+ let url='';
+ try{
+  url=URL.createObjectURL(file);
+  const img=new Image();
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('無法解碼圖片'));img.src=url;});
+  const ratio=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('無法處理圖片');
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  let data=canvas.toDataURL('image/jpeg',0.85);
+  for(let q=0.75;data.length>900000&&q>=0.35;q-=0.1)data=canvas.toDataURL('image/jpeg',q);
+  while(data.length>900000&&Math.max(canvas.width,canvas.height)>320){const w=Math.max(1,Math.round(canvas.width*0.75)),h=Math.max(1,Math.round(canvas.height*0.75));canvas.width=w;canvas.height=h;ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);data=canvas.toDataURL('image/jpeg',0.65);}
+  if(data.length>900000||!data.startsWith('data:image/jpeg'))throw new Error('圖片壓縮失敗');
+  if(token===imageUploadToken&&target.value===original&&original.coverUrl===oldCover&&!original.useUrl)original.coverUrl=data;
+ }catch(error){if(token===imageUploadToken)alert('圖片處理失敗，請改用 JPG 或 PNG 後重試。原圖片保留。');}
+ finally{if(url)URL.revokeObjectURL(url);if(token===imageUploadToken)imageUploadBusy.value=false;}
+};
                 
                 const { formatMoney, getDay, getMonth, getDaysDiff } = window.IdolPlannerEvents;
 
@@ -2389,7 +2385,7 @@ const generateShareImageLegacy = () => {
                     downloadBackup, restoreBackup, idolNagging, showCalendarOptions, addToiCal, addToGoogleCalendar, showTicket, getTicketPrice, updateAppTitle,
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomColor, suggestedArtistColor, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats,
-                    handleFileUpload, 
+                    handleFileUpload, imageUploadBusy, 
 replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
 
                 };
