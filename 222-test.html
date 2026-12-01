@@ -19,6 +19,7 @@
     <meta property="og:description" content="追星族必備！紀錄所有偶像活動、演唱會門票支出、地圖足跡，不再錯過任何一個重要瞬間。">
     <meta property="og:type" content="website">
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
 <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
     
@@ -1060,10 +1061,10 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 
                 <div class="border-b border-slate-100 pb-4">
                     <label for="recap-home-city" class="block text-xs font-medium text-slate-500 mb-2">年度回顧出發城市</label>
-                    <input id="recap-home-city" v-model.trim="recapHomeDraft" @input="clearGeo()" list="recap-home-cities" placeholder="例如：台北、首爾、東京"
-                           class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
-                    <datalist id="recap-home-cities"><option v-for="city in recapKnownCities" :key="city" :value="city"></option></datalist>
-                    <div class="flex gap-2 mt-2"><button @click="searchGeo('home')" :disabled="geoBusy" class="flex-1 rounded-lg bg-slate-100 p-2 text-xs">搜尋地點</button><button @click="saveHomePoint(null)" class="flex-1 rounded-lg bg-slate-100 p-2 text-xs">使用預設城市</button><button @click="clearHomePoint" class="text-xs p-2">清除</button></div><div v-if="geoMode==='home'" class="space-y-1"><p class="text-xs text-slate-500">{{geoMessage}}</p><button v-for="g in geoResults" :key="g.location+g.lat" @click="saveHomePoint(g)" class="block w-full text-left text-xs border rounded-lg p-2">{{g.location}} · 確認</button></div><p class="text-xs text-slate-500 mt-2">目前：{{recapHomeCoords?recapHomeCity:'尚未設定有效出發地點'}}</p>
+                    <div class="relative"><input id="recap-home-city" v-model="recapHomeDraft" @input="clearGeo()" autocomplete="off" autocorrect="off" placeholder="例如：台北、首爾、東京"
+                           class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 pr-10 text-sm text-slate-800 text-left focus:ring-primary/50"><button v-if="recapHomeDraft" @click="clearHomeDraft" type="button" aria-label="清空輸入" class="absolute right-0 top-0 h-full w-10 text-slate-500"><i class="ph ph-x-circle"></i></button></div>
+                    
+                    <div class="flex gap-2 mt-2"><button @click="searchGeo('home')" :disabled="geoBusy" class="flex-1 rounded-lg bg-slate-100 p-2 text-xs">搜尋地點</button><button @click="saveHomePoint(null)" class="flex-1 rounded-lg bg-slate-100 p-2 text-xs">使用預設城市</button><button @click="clearHomePoint" class="text-xs p-2">取消設定</button></div><div v-if="geoMode==='home'" class="space-y-1"><p class="text-xs text-slate-500">{{geoMessage}}</p><button v-for="g in geoResults" :key="g.location+g.lat" @click="saveHomePoint(g)" class="block w-full text-left text-xs border rounded-lg p-2">{{g.location}} · 確認</button></div><p class="text-xs text-slate-500 mt-2">目前：{{recapHomeCoords?recapHomeCity:'尚未設定有效出發地點'}}</p>
                 </div>
 
                 <div class="border-b border-slate-100 pb-4">
@@ -1428,7 +1429,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=37"></script>
+<script src="./js/app-222-test.js?v=38"></script>
     
 </body>
 </html>
