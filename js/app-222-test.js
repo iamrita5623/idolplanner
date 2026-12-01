@@ -540,7 +540,7 @@ const defaultFandomForm = {
                 const fandomForm = ref({...defaultFandomForm});
 const fandomRelated=computed(()=>{const index=new Map();for(const e of events.value){for(const name of normalizedArtists(e)){const k=name.trim().toLowerCase();if(!index.has(k))index.set(k,[]);index.get(k).push(e);}}for(const rows of index.values())rows.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));return index;});
 const fandomEvents=fan=>fandomRelated.value.get(String(fan.name||'').trim().toLowerCase())||[];
-const fandomEventYear=ref('ALL');const fandomEventYears=fan=>[...new Set(fandomEvents(fan).map(e=>String(e.date||'').slice(0,4)).filter(y=>/^\\d{4}$/.test(y)))].sort().reverse();
+const fandomEventYear=ref('ALL');const fandomEventYears=fan=>[...new Set(fandomEvents(fan).map(e=>String(e.date||'').slice(0,4)).filter(y=>/^[0-9]{4}$/.test(y)))].sort((a,b)=>Number(b)-Number(a));
 const fandomOpen=ref(null);const toggleFandomEvents=i=>{fandomOpen.value=fandomOpen.value===i?null:i;fandomEventYear.value='ALL';};
 const fandomVisibleEvents=fan=>fandomEvents(fan).filter(e=>fandomEventYear.value==='ALL'||String(e.date||'').startsWith(fandomEventYear.value));
 watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
