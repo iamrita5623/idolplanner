@@ -103,6 +103,20 @@
 .editor-scroll input:not([type=color]):not([type=checkbox]):not([type=radio]),.editor-scroll textarea,.editor-scroll select{max-width:100%}
 .editor-scroll input[type=date],.editor-scroll input[type=time]{min-width:0;width:100%;max-width:100%;-webkit-min-logical-width:0}
 .editor-scroll img{max-width:100%}
+</style><style>
+.settings-modal-panel {padding:0!important;width:min(24rem,calc(100vw - 24px))!important;}
+.settings-heading {padding:14px 16px 10px;}
+.settings-heading h3 {font-size:17px;line-height:1.4;}
+.settings-scroll {min-height:0;overflow-x:hidden;padding:0 16px 16px;}
+.settings-sections > div {padding-top:0;padding-bottom:12px;border-bottom:1px solid #e2e8f0;border-top:0;}
+.settings-sections > hr {display:none;}
+.settings-sections > div > p:first-child,.settings-sections > div > label:first-child {font-size:13px;font-weight:600;text-align:left;color:#475569;}
+.settings-sections input:not([type=color]):not([type=file]),.settings-sections select {min-height:40px;font-size:14px;text-align:left;}
+.settings-sections .grid.grid-cols-4 {gap:10px;justify-items:center;}
+.settings-sections .grid.grid-cols-4 > button {width:36px;height:36px;}
+.settings-sections > div:last-child {text-align:center;border:0;padding-bottom:0;}
+.editor-scroll input.p-3.pl-10 {padding-left:40px;}
+.editor-scroll .relative > i.absolute.left-3 {top:50%;transform:translateY(-50%);pointer-events:none;}
 </style></head>
 <body class="text-slate-700 antialiased selection:bg-primary selection:text-white flex flex-col">
 
@@ -987,7 +1001,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <div class="settings-modal-panel bg-white rounded-2xl shadow-2xl w-80 flex flex-col max-h-[85vh] overflow-hidden">
         
         <!-- 標題列 -->
-        <div class="flex justify-between items-center p-6 pb-4 shrink-0">
+        <div class="settings-heading flex justify-between items-center shrink-0">
             <h3 class="font-bold text-lg text-slate-700">系統與主題設定 ⚙️</h3>
             <button @click="showSettingsModal = false" class="bg-slate-100 p-2 rounded-full text-slate-500 hover:bg-slate-200 transition-colors">
                 <i class="ph ph-x"></i>
@@ -995,8 +1009,8 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
         </div>
 
         <!-- 內容捲動容器 -->
-        <div class="flex-1 overflow-y-auto px-6 pr-6 pb-6 custom-popup-scroll">
-            <div class="space-y-6 text-center">
+        <div class="settings-scroll flex-1 overflow-y-auto custom-popup-scroll">
+            <div class="settings-sections space-y-3 text-left">
 
 <!-- 👤 雲端同步帳號（單一乾淨登入區塊） -->
 <div class="border-b border-slate-100 pb-4">
@@ -1018,7 +1032,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
         </template>
         <template v-else>
             <div class="flex flex-col gap-2 w-full max-w-xs mx-auto">
-                <input v-model="loginEmail" type="email" placeholder="輸入 Email" class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 text-center focus:ring-2 focus:ring-primary/50">
+                <input v-model="loginEmail" type="email" placeholder="輸入 Email" class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 text-left focus:ring-2 focus:ring-primary/50">
                 <button disabled aria-disabled="true" :style="{ backgroundColor: themeColor, color: isThemeColorLight ? '#1f2937' : '#ffffff' }" class="text-xs px-4 py-2 rounded-xl font-bold shadow-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5">
                     <i class="ph ph-envelope-simple text-sm"></i> 測試版不提供雲端登入
                 </button>
@@ -1030,13 +1044,13 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                 <div class="border-b border-slate-100 pb-4">
                     <p class="text-xs font-medium text-slate-500 mb-2">App 標題</p>
                     <input type="text" v-model="customTitle" @change="updateAppTitle" placeholder="追星日記 ✨"
-                         class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-center focus:ring-primary/50">
+                         class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
                 </div>
 
                 <div class="border-b border-slate-100 pb-4">
                     <label for="recap-home-city" class="block text-xs font-medium text-slate-500 mb-2">年度回顧出發城市</label>
                     <input id="recap-home-city" v-model.trim="recapHomeCity" list="recap-home-cities" placeholder="例如：台北、首爾、東京"
-                           class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-center focus:ring-primary/50">
+                           class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
                     <datalist id="recap-home-cities"><option v-for="city in recapKnownCities" :key="city" :value="city"></option></datalist>
                     <p class="text-[10px] text-slate-400 mt-2 italic">※ 出發城市只儲存在此裝置；優先依活動座標計算直線距離，無座標時才用已知城市中心估算。</p>
                 </div>
@@ -1044,12 +1058,12 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                 <div class="border-b border-slate-100 pb-4">
                     <p class="text-xs font-medium text-slate-500 mb-2">年度追星預算 (TWD)</p><select v-model="budgetEditYear" class="w-full bg-slate-100 rounded-lg p-2 text-xs mb-2"><option v-for="year in availableYears" :key="year" :value="year">{{year}} 年</option></select>
                     <input type="number" v-model.number="budgetEditValue" min="0" placeholder="設定預算"
-                           class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-center focus:ring-primary/50">
+                           class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
                     <p class="text-[10px] text-slate-400 mt-2 italic">※ 設定後，首頁會提醒你是否花太多錢囉！</p>
                 </div>
 
                 <div>
-                    <button @click="openExpenseManager" class="w-full text-left text-xs border-b border-slate-100 pb-3 mb-3"><i class="ph ph-tag"></i> 費用分類管理 <i class="ph ph-caret-right float-right"></i></button><p class="text-xs text-slate-500 mb-2">全域主題色</p>
+                    <button @click="openExpenseManager" class="w-full text-left text-sm font-medium text-slate-700 border-b border-slate-100 pb-3 mb-3"><i class="ph ph-tag"></i> 費用分類管理 <i class="ph ph-caret-right float-right"></i></button><p class="text-xs font-medium text-slate-500 mb-2">全域主題色</p>
                     <div class="grid grid-cols-4 gap-3 mb-3">
                         <button v-for="color in presetColors" :key="color" @click="setTheme(color)" :title="({ '#27243B': 'App 圖示色', '#63B3B0': '薄荷綠', '#C5F442': 'NCT Neo 綠', '#C9A1FF': 'aespa 紫' })[color]" :aria-label="({ '#27243B': 'App 圖示色', '#63B3B0': '薄荷綠', '#C5F442': 'NCT Neo 綠', '#C9A1FF': 'aespa 紫' })[color]" 
                                 class="w-full aspect-square rounded-full shadow-sm transition-transform hover:scale-110 border-2" 
@@ -1064,7 +1078,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 
 
                 <div class="border-t border-slate-100 pt-4 text-left">
-                    <button @click="showActivityCategories = !showActivityCategories" class="w-full flex justify-between items-center text-sm font-bold text-slate-700">
+                    <button @click="showActivityCategories = !showActivityCategories" class="w-full flex justify-between items-center text-sm font-medium text-slate-700">
                         <span>活動分類管理</span><span class="text-xs text-slate-400">{{ activityCategoryPending }} 筆待確認 {{ showActivityCategories ? '▲' : '▼' }}</span>
                     </button>
                     <div v-if="showActivityCategories" class="mt-3 space-y-3">
@@ -1103,7 +1117,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                 <hr class="border-slate-100">
 
                 <div>
-                    <p class="text-xs text-slate-500 mb-2">資料備份與轉移</p>
+                    <p class="text-xs font-medium text-slate-500 mb-2">資料備份與轉移</p>
                     <div class="flex flex-col gap-2">
                         <button @click="downloadBackup" class="w-full py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium flex items-center justify-center gap-2 hover:bg-slate-200">
                             <i class="ph ph-download-simple text-lg"></i> 下載完整備份 JSON
