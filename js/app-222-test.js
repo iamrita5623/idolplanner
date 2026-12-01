@@ -544,7 +544,11 @@ const artistCards=computed(()=>{const rows=fandoms.value.map((fan,index)=>({fan,
 const datedArtists=computed(()=>artistCards.value.filter(x=>x.fan.date).sort((a,b)=>String(a.fan.date).localeCompare(String(b.fan.date))||a.fan.name.localeCompare(b.fan.name)));
 const undatedArtists=computed(()=>artistCards.value.filter(x=>!x.fan.date).sort((a,b)=>a.fan.name.localeCompare(b.fan.name,'zh-Hant')));
 const showUndatedArtists=ref(false);
-const visibleArtistCards=computed(()=>[...datedArtists.value,...(showUndatedArtists.value?undatedArtists.value:[])]);
+const undatedArtistQuery=ref('');
+const filteredUndatedArtists=computed(()=>undatedArtists.value.filter(x=>artistKey(x.fan.name).includes(artistKey(undatedArtistQuery.value))));
+const visibleArtistCards=computed(()=>[...datedArtists.value,...(showUndatedArtists.value?[{key:'undated-header',header:true},...filteredUndatedArtists.value]:[])]);
+watch(showUndatedArtists,v=>{if(!v)undatedArtistQuery.value='';});
+watch(undatedArtistQuery,()=>{fandomOpen.value=null;});
 watch(activeTab,()=>{showUndatedArtists.value=false;fandomOpen.value=null;});
 const fandomEvents=fan=>fandomRelated.value.get(String(fan.name||'').trim().toLowerCase())||[];
 const fandomEventYear=ref('ALL');const fandomEventYears=fan=>[...new Set(fandomEvents(fan).map(e=>String(e.date||'').slice(0,4)).filter(y=>/^[0-9]{4}$/.test(y)))].sort((a,b)=>Number(b)-Number(a));
@@ -2428,7 +2432,7 @@ const generateShareImageLegacy = () => {
                     openModal, editEvent, previewEvent,previewPrivacy,openEventPreview,closeEventPreview,normalizedArtists, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
                     calculateTotal, 
-                    addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms, artistCards,datedArtists,undatedArtists,showUndatedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,
+                    addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms, artistCards,datedArtists,undatedArtists,showUndatedArtists,undatedArtistQuery,filteredUndatedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,
                     getEventColor, emotionalSummary, recapCities, recapHomeCity, recapHomeDraft, recapHomeCoords, geoResults,geoBusy,geoMessage,geoMode,clearGeo,clearHomeDraft,searchGeo,saveHomePoint,clearHomePoint,venueEdit,openVenueEdit,selectVenueGeo,saveVenueEdit, recapKnownCities, recapFarthestCity, recapTopVenue, recapMonths, recapMonthMax, recapMonthOpen, recapMonthDetails, recapDistanceDetails, recapPalette, availableYears, searchCoordinates, windowVenueMatches, chooseVenueSuggestion, isSearching, searchError, mappedEventsCount, missingCoordsCount,
     
                     downloadBackup, restoreBackup, idolNagging, showCalendarOptions, addToiCal, addToGoogleCalendar, showTicket, getTicketPrice, updateAppTitle,
