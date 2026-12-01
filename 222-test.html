@@ -583,57 +583,22 @@
 
             <div v-show="activeTab === 'map'" class="map-tab-panel w-full h-full relative">
                 <div id="map-container" class="w-full h-full bg-slate-200"></div>
-<div class="absolute top-4 left-4 right-4 z-30 bg-white/90 backdrop-blur-sm p-3 rounded-2xl shadow-lg border border-slate-100">
-    <div class="flex justify-between items-start">
-        <div class="flex flex-col gap-1.5 flex-1 min-w-0">
-            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                <i class="ph ph-map-trifold text-primary"></i> 追星足跡 <button @click="showVenueList=true;venueListMode='visited'" class="text-[10px] font-normal text-slate-500 ml-1"><i class="ph ph-list"></i> 地點清單</button>
-            </h3>
-            
-            <div class="flex items-center gap-2">
-                <div class="relative shrink-0">
-                    <select v-model="selectedMapYear" 
-                            class="appearance-none bg-slate-100 border-none text-slate-700 py-1 px-2 pr-6 rounded-lg text-[10px] font-bold focus:ring-1 focus:ring-primary">
-                        <option value="ALL">全部年度</option>
-                        <option v-for="year in availableYears" :key="year" :value="year">{{ year }} 年</option>
-                    </select>
-                    <i class="ph ph-caret-down absolute right-1.5 top-1.5 text-[8px] pointer-events-none opacity-50"></i>
-                </div>
-                
-<div class="truncate text-[10px] text-slate-500">
-    已踏足 {{ filteredMapEventsCount }} 個活動地點
-                    <span v-if="missingCoordsCount > 0" class="text-orange-500">
-                        ({{ missingCoordsCount }} 待定位)
-                    </span>
-                </div>
-            </div>
-<div class="flex gap-1 min-w-0"><select v-model="selectedMapArtist" aria-label="地圖藝人篩選" class="min-w-0 flex-1 bg-slate-100 rounded-lg text-[10px] p-1"><option value="ALL">全部藝人</option><option v-for="a in mapArtists" :key="a" :value="a">{{a}}</option></select><select v-model="selectedMapCategory" aria-label="地圖活動類型篩選" class="min-w-0 flex-1 bg-slate-100 rounded-lg text-[10px] p-1"><option value="ALL">全部類型</option><option v-for="t in activityTypes" :key="t.value" :value="t.value">{{t.label}}</option></select></div>
-        </div>
-
-        <div class="text-right shrink-0 border-l border-slate-100 pl-3 ml-1">
-            <div class="text-lg font-bold leading-none" :style="{ color: themeColor }">
-                {{ totalDistance === null ? "—" : totalDistance }} <span v-if="totalDistance !== null" class="text-[10px] font-normal text-slate-400">km</span>
-            </div>
-            <div class="text-[9px] text-slate-400 font-medium mt-1">篩選行程來回里程</div>
-            <div v-if="mapDistanceDetails.homeMissing" class="text-[9px] text-orange-500 mt-1">請至設定填寫出發城市</div>
-            <div v-else-if="mapDistanceDetails.missing > 0" class="text-[9px] text-orange-500 mt-1">{{ mapDistanceDetails.missing }} 筆未定位，未計入</div>
-        </div>
-    </div>
-</div>
-
-
+<div class="absolute top-3 left-3 right-3 z-30 bg-white/95 backdrop-blur-sm p-2.5 rounded-xl shadow-lg border border-slate-100 space-y-2">
+<div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5"><i class="ph ph-map-trifold text-primary"></i> 追星足跡</h3><button @click="showVenueList=true;venueListMode='visited'" class="text-xs text-slate-600 bg-slate-100 rounded-lg px-2 min-h-[32px]"><i class="ph ph-list"></i> 地點清單</button></div>
+<div class="grid grid-cols-3 gap-1.5"><select v-model="selectedMapYear" aria-label="地圖年度篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px]"><option value="ALL">全部年度</option><option v-for="year in availableYears" :key="year" :value="year">{{year}} 年</option></select><select v-model="selectedMapArtist" aria-label="地圖藝人篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px]"><option value="ALL">全部藝人</option><option v-for="a in mapArtists" :key="a" :value="a">{{a}}</option></select><select v-model="selectedMapCategory" aria-label="地圖活動類型篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px]"><option value="ALL">全部類型</option><option v-for="t in activityTypes" :key="t.value" :value="t.value">{{t.label}}</option></select></div>
+<div class="flex justify-between items-center gap-2 text-xs"><div class="min-w-0 text-slate-600">已踏足 {{filteredMapEventsCount}} 個活動地點<span v-if="missingCoordsCount" class="text-orange-500 block">{{missingCoordsCount}} 筆待定位</span></div><div class="text-right shrink-0"><div class="font-bold text-sm" :style="{color:themeColor}">{{totalDistance===null?'—':totalDistance}} <span v-if="totalDistance!==null" class="text-xs font-normal">km</span></div><div class="text-[10px] text-slate-500">篩選行程來回里程</div></div></div><p v-if="mapDistanceDetails.homeMissing" class="text-xs text-orange-500">請至設定填寫出發城市</p><p v-else-if="mapDistanceDetails.missing>0" class="text-xs text-orange-500">{{mapDistanceDetails.missing}} 筆未定位，未計入里程</p></div>
 <div v-if="showVenueList" class="absolute inset-0 z-[1000] bg-black/20 flex items-end" @click.self="showVenueList=false">
 <div class="venue-list-sheet bg-white rounded-t-2xl w-full max-h-[75%] flex flex-col shadow-xl min-w-0 overflow-hidden">
 <div class="p-3 border-b flex items-center justify-between"><h3 class="text-sm font-bold">地點清單</h3><button @click="showVenueList=false" aria-label="關閉地點清單" class="w-10 h-10 rounded-full bg-slate-100 shrink-0"><i class="ph ph-x"></i></button></div>
-<div class="p-3 flex gap-1 shrink-0"><button v-for="m in [{id:'visited',label:'活動地點'},{id:'favorites',label:'收藏場館'},{id:'merge',label:'合併場館'}]" :key="m.id" @click="venueListMode=m.id" class="flex-1 min-w-0 rounded-lg text-xs p-2 bg-slate-50" :style="venueListMode===m.id?{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}:{}">{{m.label}}</button></div>
-<button v-if="venueListMode==='favorites'" @click="openVenueEdit(null)" class="mx-3 mb-2 rounded-lg bg-slate-100 p-2 text-xs">＋ 新增收藏場館</button><div v-if="venueEdit" class="mx-3 mb-2 p-2 border rounded-lg space-y-2 overflow-y-auto max-h-[35vh]"><input v-model="venueEdit.location" @input="clearGeo()" placeholder="場館名稱" class="w-full bg-slate-100 rounded p-2 text-sm"><button @click="searchGeo('venue')" :disabled="geoBusy" class="text-xs p-2 bg-slate-100 rounded">搜尋座標</button><div v-if="geoMode==='venue'"><button v-for="g in geoResults" :key="g.location+g.lat" @click="selectVenueGeo(g)" class="block text-left text-xs p-2 border-b w-full">{{g.location}}</button><p class="text-xs">{{geoMessage}}</p></div><div class="flex gap-2"><input v-model="venueEdit.lat" type="number" step="any" placeholder="緯度" class="w-1/2 bg-slate-100 p-2 text-xs rounded"><input v-model="venueEdit.lng" type="number" step="any" placeholder="經度" class="w-1/2 bg-slate-100 p-2 text-xs rounded"></div><div class="flex gap-2"><button @click="venueEdit=null;clearGeo()" class="flex-1 text-xs p-2">取消</button><button @click="saveVenueEdit" class="flex-1 text-xs p-2 rounded-lg bg-slate-100">確認儲存</button></div></div><input v-model="venueListQuery" placeholder="搜尋地點" class="mx-3 mb-2 bg-slate-100 rounded-lg p-2 text-sm shrink-0" aria-label="搜尋地點">
+<div class="px-3 py-2 flex gap-1 shrink-0"><button v-for="m in [{id:'visited',label:'活動地點'},{id:'favorites',label:'收藏場館'},{id:'merge',label:'合併場館'}]" :key="m.id" @click="venueListMode=m.id" class="flex-1 min-w-0 rounded-lg text-xs p-2 min-h-[36px] bg-slate-50" :style="venueListMode===m.id?{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}:{}">{{m.label}}</button></div>
+<button v-if="venueListMode==='favorites'" @click="openVenueEdit(null)" class="mx-3 mb-2 rounded-lg bg-slate-100 p-2 text-xs">＋ 新增收藏場館</button><div v-if="venueEdit" class="mx-3 mb-2 p-2 border rounded-lg space-y-2 overflow-y-auto max-h-[35vh]"><input v-model="venueEdit.location" @input="clearGeo()" placeholder="場館名稱" class="w-full bg-slate-100 rounded p-2 text-sm"><button @click="searchGeo('venue')" :disabled="geoBusy" class="text-xs p-2 bg-slate-100 rounded">搜尋座標</button><div v-if="geoMode==='venue'"><button v-for="g in geoResults" :key="g.location+g.lat" @click="selectVenueGeo(g)" class="block text-left text-xs p-2 border-b w-full">{{g.location}}</button><p class="text-xs">{{geoMessage}}</p></div><div class="flex gap-2"><input v-model="venueEdit.lat" type="number" step="any" placeholder="緯度" class="w-1/2 bg-slate-100 p-2 text-xs rounded"><input v-model="venueEdit.lng" type="number" step="any" placeholder="經度" class="w-1/2 bg-slate-100 p-2 text-xs rounded"></div><div class="flex gap-2"><button @click="venueEdit=null;clearGeo()" class="flex-1 text-xs p-2">取消</button><button @click="saveVenueEdit" class="flex-1 text-xs p-2 rounded-lg bg-slate-100">確認儲存</button></div></div><input v-model="venueListQuery" placeholder="搜尋地點" class="mx-3 mb-2 bg-slate-100 rounded-lg p-2 text-sm min-h-[40px] shrink-0" aria-label="搜尋地點">
 <p v-if="venueListMode==='merge'" class="px-3 pb-2 text-[10px] text-slate-500">合併適用所有年度。變更搜尋會清除勾選，請確認為同一場館。</p>
 <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 pb-3 space-y-2">
 <p v-if="!visibleVenueGroups.length" class="text-xs text-slate-400 py-3">沒有符合的場館</p>
 <div v-for="g in visibleVenueGroups" :key="g.key" class="border-b border-slate-100 pb-2">
 <div class="flex gap-2 items-center"><input v-if="venueListMode==='merge'" type="checkbox" v-model="mergeVenueKeys" :value="g.key"><button class="flex-1 text-left min-w-0" @click="focusVenue(g)" :disabled="!validVenueCoords(g)"><div class="text-sm font-medium break-words">{{g.location}}</div><div class="text-[10px] text-slate-500">{{g.events.length}} 場 · {{validVenueCoords(g)?(venueListMode==='merge'?Number(g.lat).toFixed(4)+', '+Number(g.lng).toFixed(4):'已定位'):'待定位'}}</div></button><button v-if="venueListMode!=='merge'" @click="openVenueEdit(g)" aria-label="編輯場館" class="w-10 h-10 shrink-0"><i class="ph ph-pencil-simple"></i></button><button type="button" v-if="validVenueCoords(g)" @click.stop="toggleFavoriteVenue(g)" class="shrink-0 min-w-[40px] min-h-[40px] text-xl" :style="{color:themeColor}" :aria-pressed="isFavoriteVenue(g)" :aria-label="isFavoriteVenue(g)?'取消收藏':'收藏場館'">{{isFavoriteVenue(g)?'★':'☆'}}</button></div>
 <label v-if="venueListMode==='merge'&&mergeVenueKeys.includes(g.key)&&validVenueCoords(g)" class="text-[10px] flex gap-1 mt-1"><input type="radio" v-model="mergeTargetKey" :value="g.key">保留此場館</label>
-<details v-if="g.events.length&&venueListMode!=='merge'" class="text-xs text-slate-500 mt-1"><summary class="py-1 cursor-pointer">查看活動</summary><button v-for="e in g.events" :key="e.id" @click="openEventPreview(e)" class="block w-full text-left py-2 truncate" :title="e.title">{{e.date}} · {{e.title}}</button></details>
+<details v-if="g.events.length&&venueListMode!=='merge'" class="text-xs text-slate-500 mt-1"><summary class="py-1 cursor-pointer">查看活動</summary><button v-for="e in g.events" :key="e.id" @click="openEventPreview(e)" class="block w-full text-left py-2 min-h-[36px] truncate" :title="e.title">{{e.date}} · {{e.title}}</button></details>
 </div></div>
 <div v-if="venueListMode==='merge'" class="p-3 border-t shrink-0"><button v-if="venueMergeUndo" type="button" @click="undoVenueMerge" class="w-full text-xs border rounded-lg p-2 mb-2" :style="{color:themeColor}"><i class="ph ph-arrow-counter-clockwise"></i> 復原最近一次合併（{{venueMergeUndo.before.length}} 筆行程）</button><div v-if="selectedMergeVenues.length" class="text-[10px] text-slate-500 mb-2 break-words">已選：{{selectedMergeVenues.map(g=>g.location).join("、")}}</div><button @click="mergeSelectedVenues" :disabled="selectedMergeVenues.length<2||!selectedMergeVenues.some(g=>g.key===mergeTargetKey)" class="w-full rounded-lg p-2 text-xs text-white disabled:opacity-40" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}">確認合併 {{selectedMergeVenues.length}} 個場館</button></div>
 </div></div>
@@ -652,7 +617,7 @@
         class="w-9 h-9 flex items-center justify-center rounded-full disabled:opacity-30" aria-label="下一站" title="下一站"><i class="ph ph-skip-forward text-lg"></i></button>
     </div>
     <div class="h-6 w-px bg-slate-200 shrink-0"></div>
-    <button v-if="replayEvent" type="button" @click="openReplayEvent" class="flex-1 min-w-0 text-left" title="點擊顯示地圖活動小字卡">
+    <button v-if="replayEvent" type="button" @click="openReplayEvent" class="flex-1 min-w-0 text-left" title="查看行程詳情">
       <div class="text-[10px] text-slate-500">第 {{ replayIndex + 1 }}/{{ replayStops.length }} 站 · {{ replayPlaying ? '播放中' : (replayPaused ? '已暫停' : '已結束') }}</div>
       <div class="text-xs text-slate-800 font-semibold truncate">{{ replayEvent.title || '未命名活動' }}</div>
     </button>
