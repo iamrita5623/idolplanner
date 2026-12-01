@@ -1298,8 +1298,10 @@ const recapHomeDraft=ref(recapHomeCity.value);
 const recapHomeCoords=computed(()=>recapHomePoint.value?.location===recapHomeCity.value?[recapHomePoint.value.lat,recapHomePoint.value.lng]:recapCityCoordinates[recapNormalizeCity(recapHomeCity.value)]);
 const geoResults=ref([]),geoBusy=ref(false),geoMessage=ref(''),geoMode=ref('home'),venueEdit=ref(null);
 let geoRequest=0;
-const clearGeo=()=>{geoRequest++;geoResults.value=[];geoMessage.value='';geoBusy.value=false;};
-const searchGeo=async(mode)=>{clearGeo();geoMode.value=mode;const q=String(mode==='home'?recapHomeDraft.value:venueEdit.value?.location||'').trim();if(!q){geoMessage.value='請輸入地點名稱';return;}const id=geoRequest;geoBusy.value=true;try{const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=zh-TW,zh,en&q='+encodeURIComponent(q));if(!res.ok)throw Error('搜尋服務暫時無法使用');const data=await res.json();if(id!==geoRequest)return;geoResults.value=data.map(x=>({location:String(x.display_name||q),lat:Number(x.lat),lng:Number(x.lon)})).filter(validVenueCoords);if(!geoResults.value.length)geoMessage.value='找不到地點，請修改名稱';}catch(e){if(id===geoRequest)geoMessage.value='搜尋失敗，原有設定保留';}finally{if(id===geoRequest)geoBusy.value=false;}};
+const clearGeo=()=>{geoRequest++;if(geoResults.value.length)geoResults.value=[];if(geoMessage.value)geoMessage.value='';if(geoBusy.value)geoBusy.value=false;};
+const clearHomeDraft=()=>{recapHomeDraft.value='';clearGeo();};
+const traditionalGeoName=value=>{const str=String(value||'');return window.OpenCC?.Converter?window.OpenCC.Converter({from:'cn',to:'tw'})(str):str;};
+const searchGeo=async(mode)=>{clearGeo();geoMode.value=mode;const q=String(mode==='home'?recapHomeDraft.value:venueEdit.value?.location||'').trim();if(!q){geoMessage.value='請輸入地點名稱';return;}const id=geoRequest;geoBusy.value=true;try{const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=zh-TW,zh-Hant,ja,ko,en&q='+encodeURIComponent(q));if(!res.ok)throw Error('搜尋服務暫時無法使用');const data=await res.json();if(id!==geoRequest)return;geoResults.value=data.map(x=>({location:traditionalGeoName(x.display_name||q),lat:Number(x.lat),lng:Number(x.lon)})).filter(validVenueCoords);if(!geoResults.value.length)geoMessage.value='找不到地點，請修改名稱';}catch(e){if(id===geoRequest)geoMessage.value='搜尋失敗，原有設定保留';}finally{if(id===geoRequest)geoBusy.value=false;}};
 const saveHomePoint=async(point)=>{const name=String(recapHomeDraft.value||'').trim();if(!name)return;const x=point?{location:name,lat:point.lat,lng:point.lng}:null;if(!x&&!recapNormalizeCity(name)){geoMessage.value='請先搜尋並確認地點';return;}try{await testStorage.commit({idolRecapHomeCity:name,idolRecapHomePoint:JSON.stringify(x)});recapHomeCity.value=name;recapHomePoint.value=x;clearGeo();}catch{geoMessage.value='儲存失敗，原有設定保留';}};
 const clearHomePoint=async()=>{try{await testStorage.commit({idolRecapHomeCity:'',idolRecapHomePoint:'null'});recapHomeCity.value='';recapHomePoint.value=null;recapHomeDraft.value='';clearGeo();}catch{geoMessage.value='儲存失敗';}};
 const openVenueEdit=g=>{clearGeo();geoMode.value='venue';venueEdit.value={key:g?venueKey(g):null,location:g?.location||'',lat:g?.lat??'',lng:g?.lng??''};};
@@ -1644,7 +1646,7 @@ const searchCoordinates = async () => {
             headers: {
                // 隨機化 User-Agent 讓伺服器認為是不同請求
                'User-Agent': `IdolDiary/${Math.random().toString(36).substring(7)}`,
-               'Accept-Language': 'zh-TW,zh;q=0.9'
+               'Accept-Language': 'zh-TW,zh-Hant;q=0.9,ja;q=0.7,ko;q=0.7,en;q=0.6'
             }
         });
 
@@ -2413,7 +2415,7 @@ const generateShareImageLegacy = () => {
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
                     calculateTotal, 
                     addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms,
-                    getEventColor, emotionalSummary, recapCities, recapHomeCity, recapHomeDraft, recapHomeCoords, geoResults,geoBusy,geoMessage,geoMode,clearGeo,searchGeo,saveHomePoint,clearHomePoint,venueEdit,openVenueEdit,selectVenueGeo,saveVenueEdit, recapKnownCities, recapFarthestCity, recapTopVenue, recapMonths, recapMonthMax, recapMonthOpen, recapMonthDetails, recapDistanceDetails, recapPalette, availableYears, searchCoordinates, windowVenueMatches, chooseVenueSuggestion, isSearching, searchError, mappedEventsCount, missingCoordsCount,
+                    getEventColor, emotionalSummary, recapCities, recapHomeCity, recapHomeDraft, recapHomeCoords, geoResults,geoBusy,geoMessage,geoMode,clearGeo,clearHomeDraft,searchGeo,saveHomePoint,clearHomePoint,venueEdit,openVenueEdit,selectVenueGeo,saveVenueEdit, recapKnownCities, recapFarthestCity, recapTopVenue, recapMonths, recapMonthMax, recapMonthOpen, recapMonthDetails, recapDistanceDetails, recapPalette, availableYears, searchCoordinates, windowVenueMatches, chooseVenueSuggestion, isSearching, searchError, mappedEventsCount, missingCoordsCount,
     
                     downloadBackup, restoreBackup, idolNagging, showCalendarOptions, addToiCal, addToGoogleCalendar, showTicket, getTicketPrice, updateAppTitle,
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomColor, suggestedArtistColor, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
