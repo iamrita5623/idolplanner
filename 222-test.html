@@ -1062,7 +1062,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                 <div class="border-b border-slate-100 pb-4">
                     <label for="recap-home-city" class="block text-xs font-medium text-slate-500 mb-2">年度回顧出發城市</label>
                     <div class="flex items-center gap-2"><div class="relative flex-1 min-w-0"><input id="recap-home-city" v-model="recapHomeDraft" @input="clearGeo()" autocomplete="off" autocorrect="off" placeholder="例如：台北、首爾、東京"
-                           class="w-full bg-slate-100 border border-slate-200 rounded-lg h-10 px-2 pr-10 text-sm text-slate-800 text-left focus:ring-primary/50"><button v-if="recapHomeDraft" @click="clearHomeDraft" type="button" aria-label="清空輸入" class="absolute right-0 top-0 h-full w-10 text-slate-500"><i class="ph ph-x-circle"></i></button></div><button type="button" @click="searchGeo('home')" :disabled="geoBusy" class="shrink-0 h-10 px-3 rounded-lg bg-slate-100 text-xs font-medium">{{geoBusy?'搜尋中':'搜尋'}}</button></div><div v-if="geoMode==='home'" class="space-y-1"><p class="text-xs text-slate-500">{{geoMessage}}</p><button v-for="g in geoResults" :key="g.location+g.lat" @click="saveHomePoint(g)" class="block w-full text-left text-xs border rounded-lg p-2">{{g.location}} · 確認</button></div><div class="flex items-center gap-2 mt-2"><p class="flex-1 min-w-0 text-xs text-slate-500 break-words">目前：{{recapHomeCoords?recapHomeCity:'尚未設定有效出發地點'}}</p><button v-if="recapHomeCity" type="button" @click="clearHomePoint" class="shrink-0 text-xs text-slate-500 py-1">取消設定</button></div>
+                           class="w-full bg-slate-100 border border-slate-200 rounded-lg h-10 px-2 pr-10 text-sm text-slate-800 text-left focus:ring-primary/50"><button v-if="recapHomeDraft" @click="clearHomeDraft" type="button" aria-label="清空輸入" class="absolute right-0 top-0 h-full w-10 text-slate-500"><i class="ph ph-x-circle"></i></button></div><button type="button" @click="searchGeo('home')" :disabled="geoBusy" class="shrink-0 h-10 px-3 rounded-lg bg-slate-100 text-xs font-medium">{{geoBusy?'搜尋中':'搜尋'}}</button></div><div v-if="geoMode==='home'" class="space-y-1"><p class="text-xs text-slate-500">{{geoMessage}}</p><button v-for="g in geoResults" :key="g.location+g.lat" @click="saveHomePoint(g)" class="block w-full text-left text-xs border rounded-lg p-2"><span class="flex items-center gap-2"><span class="flex-1 min-w-0">{{g.location}}</span><i class="ph ph-caret-right shrink-0"></i></span></button></div><div class="flex items-center gap-2 mt-2"><p class="flex-1 min-w-0 text-xs text-slate-500 break-words">目前：{{recapHomeCoords?recapHomeCity:'尚未設定有效出發地點'}}</p><button v-if="recapHomeCity" type="button" @click="clearHomePoint" class="shrink-0 text-xs text-slate-500 py-1">取消設定</button></div>
                 </div>
 
                 <div class="border-b border-slate-100 pb-4">
@@ -1427,7 +1427,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=41"></script>
+<script src="./js/app-222-test.js?v=42"></script>
     
 </body>
 </html>
