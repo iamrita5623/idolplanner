@@ -786,7 +786,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 <p class="text-[10px] text-slate-500 mb-2">點選分類查看明細 · {{(expenseCategoryStats[expenseCategoryStats.length-1]?.details?.length||0)}} 筆未分類</p>
 <div v-for="row in expenseCategoryStats" :key="row.label" class="mb-2">
 <button type="button" @click="expenseOpen=expenseOpen===row.label?'':row.label" class="w-full flex justify-between items-center text-xs text-slate-600 py-2 min-h-[36px]"><span>{{row.label}} · {{row.count}} 場</span><span>{{isStatsPrivacy ? '***' : 'NT$ '+formatMoney(row.amount)}} <i class="ph" :class="expenseOpen===row.label?'ph-caret-up':'ph-caret-down'"></i></span></button>
-<div v-if="!isStatsPrivacy" class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" :style="{backgroundColor:themeColor,width:Math.max(0,row.amount)/expenseBarBase*100+'%'}"></div></div>
+<div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" :style="{backgroundColor:themeColor,width:Math.max(0,row.amount)/expenseBarBase*100+'%'}"></div></div>
 <div v-if="expenseOpen===row.label" class="bg-slate-50 rounded-xl p-2 mt-2 space-y-2">
 <p v-if="!row.details.length" class="text-xs text-slate-400">沒有支出明細</p>
 <div v-for="d in [...row.details].sort((a,b)=>String(a.event.date||'').localeCompare(String(b.event.date||'')))" :key="d.event.id+'-'+d.index" class="border-b border-slate-200 pb-2 last:border-0">
