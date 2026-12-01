@@ -1917,9 +1917,12 @@ watch(events, stopReplay, { deep: true });
                         alert('備份匯出失敗，請勿清除瀏覽器資料。');
                     }
                 };
+                const backupBusy=ref(false);
                 const restoreBackup = (event) => {
                     const file = event.target.files && event.target.files[0];
                     if (!file) return;
+                    if(backupBusy.value){event.target.value='';return alert('已有匯入或還原作業進行中。');}
+                    backupBusy.value=true;
                     // 還原前必須先驗證格式；絕不把不認識的 JSON 當成空資料。
                     const reader = new FileReader();
                     reader.onload = async (e) => {
@@ -1936,7 +1939,10 @@ watch(events, stopReplay, { deep: true });
                                 return;
                             }
                             const restoreData = isLegacy ? { events: parsed } : parsed.data;
-                            if (!restoreData.events.every(item => item && typeof item === 'object')) {
+                            const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
+                            const validRows=(rows,check)=>rows.every(x=>record(x)&&check(x));
+                            const validEvent=x=>typeof x.title==='string'&&typeof x.date==='string'&&(!('expenses' in x)||Array.isArray(x.expenses)&&x.expenses.every(record))&&(!('checklist' in x)||Array.isArray(x.checklist)&&x.checklist.every(record));
+                            if (!validRows(restoreData.events,validEvent)||(isFull&&!validRows(restoreData.fandoms,()=>true))) {
                                 alert('行程資料格式異常，已取消還原。');
                                 return;
                             }
@@ -1959,7 +1965,7 @@ watch(events, stopReplay, { deep: true });
                                 next.idolFavoriteVenues = JSON.stringify(restoreData.favoriteVenues ? cleanFavoriteVenues(restoreData.favoriteVenues) : favoriteVenues.value);
                                 next.idolCommonChecklist = JSON.stringify(cleanChecklistItems(restoreData.commonChecklist ?? commonChecklist.value));
                                 next.idolExpenseCategories = JSON.stringify(restoreData.expenseCategories ? cleanExpenseCategories(restoreData.expenseCategories) : expenseCategories.value);
-                                next.idolExpenseRules = JSON.stringify(restoreData.expenseRules || expenseRules.value);
+                                next.idolExpenseRules = JSON.stringify(validMap(restoreData.expenseRules) ? restoreData.expenseRules : expenseRules.value);
                                 next.idolYearlyBudgets = JSON.stringify(restoreData.yearlyBudgets ? cleanBudgets(restoreData.yearlyBudgets) : yearlyBudgets.value);
                             }
                             try { await testStorage.commit(next); }
@@ -1984,10 +1990,10 @@ watch(events, stopReplay, { deep: true });
                             console.error('備份還原失敗:', error);
                             alert('備份還原發生錯誤，請保留原始備份並確認目前資料。');
                         } finally {
-                            event.target.value = '';
+                            event.target.value = '';backupBusy.value=false;
                         }
                     };
-                    reader.onerror = () => alert('檔案讀取失敗，沒有變更資料。');
+                    reader.onerror = reader.onabort = () => {backupBusy.value=false;event.target.value='';alert('檔案讀取失敗，沒有變更資料。');};
                     reader.readAsText(file);
                 };
 
@@ -2078,7 +2084,8 @@ watch(events, stopReplay, { deep: true });
                         headers.forEach((h,i) => { row[h] = values[i] || ''; }); return row;
                     });
                 };
-                const processImportSafe = () => {
+                const processImportSafe = async () => {
+                    if(backupBusy.value)return alert('已有匯入或還原作業進行中。');
                     if (currentUser.value && !cloudReady.value) {
                         alert('雲端資料尚未載入完成，請稍後再匯入。');
                         return;
@@ -2157,7 +2164,10 @@ watch(events, stopReplay, { deep: true });
                         const duplicates = incoming.length - additions.length;
                         if (!additions.length) { alert('全部 ' + duplicates + ' 筆均為重複行程，原資料未修改。'); return; }
                         if (!confirm('匯入預覽：\n新增 ' + additions.length + ' 筆\n略過重複 ' + duplicates + ' 筆\n原有 ' + events.value.length + ' 筆保留不變。\n確定新增？')) return;
-                        events.value = [...events.value, ...additions];
+                        const merged=[...events.value,...additions];
+                        backupBusy.value=true;
+                        try{await testStorage.commit({idolGuestEvents:JSON.stringify(merged)});}catch(error){alert('本機儲存失敗，已取消新增，原有資料保留。');return;}finally{backupBusy.value=false;}
+                        events.value = merged;
                         importJson.value = '';
                         showImportModal.value = false;
                         alert('已匯入 ' + additions.length + ' 筆行程，略過 ' + duplicates + ' 筆重複行程。');
