@@ -12,16 +12,21 @@ const old=[];try{for(let i=0;i<window.localStorage.length;i++){const k=window.lo
 old.push(['__migrated','1']);await persist(old);for(const [k,v] of old)cache.set(k,v);
 }
 }catch(e){alert('測試版資料庫無法開啟，為避免覆寫資料已停止載入。'+(e.message||e));return;}
-let queue=Promise.resolve();
-let warned=false;
-const enqueue=changes=>{const job=queue.then(()=>persist(changes));queue=job.catch(()=>{});return job;};
+const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
+const storageStatus=ref('saved'),storageError=ref('');
+const pending=new Map();
+let queue=Promise.resolve(),jobs=0;
+const enqueue=changes=>{jobs++;storageStatus.value='saving';const job=queue.then(()=>persist(changes));queue=job.catch(()=>{});return job.finally(()=>{jobs--;});};
+const refreshStatus=()=>{storageStatus.value=pending.size?'error':jobs?'saving':'saved';if(!pending.size)storageError.value='';};
+const writeChanges=changes=>{for(const [k,v] of changes)pending.set(k,v);return enqueue(changes).then(()=>{for(const [k,v] of changes)if(pending.get(k)===v)pending.delete(k);refreshStatus();},e=>{storageError.value=e?.name==='QuotaExceededError'?'本機儲存空間不足':'本機寫入失敗';refreshStatus();console.error(e);throw e;});};
+const retryStorage=async()=>{if(jobs||!pending.size)return;try{await writeChanges([...pending]);}catch(e){}};
+window.addEventListener('beforeunload',e=>{if(pending.size||jobs){e.preventDefault();e.returnValue='';}});
 const testStorage=Object.freeze({
 getItem:k=>cache.has(k)?cache.get(k):null,
-setItem:(k,v)=>{v=String(v);if(cache.get(k)===v)return;cache.set(k,v);enqueue([[k,v]]).catch(e=>{console.error(e);if(!warned){warned=true;alert('測試版本機儲存失敗，請先下載完整備份，勿重新整理。');}});},
-removeItem:k=>{cache.delete(k);enqueue([[k,null]]).catch(e=>console.error(e));},
-commit:async values=>{const changes=Object.entries(values);await enqueue(changes);for(const [k,v] of changes)cache.set(k,v);}
+setItem:(k,v)=>{v=String(v);if(cache.get(k)===v&&!pending.has(k))return;cache.set(k,v);writeChanges([[k,v]]).catch(()=>{});},
+removeItem:k=>{cache.delete(k);writeChanges([[k,null]]).catch(()=>{});},
+commit:async values=>{const changes=Object.entries(values);try{await enqueue(changes);for(const [k,v] of changes){cache.set(k,v);pending.delete(k);}refreshStatus();}catch(e){refreshStatus();throw e;}}
 });
-const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
         createApp({
             setup() {
 
@@ -2403,7 +2408,7 @@ const generateShareImageLegacy = () => {
                     downloadBackup, restoreBackup, idolNagging, showCalendarOptions, addToiCal, addToGoogleCalendar, showTicket, getTicketPrice, updateAppTitle,
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomColor, suggestedArtistColor, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats,
-                    handleFileUpload, imageUploadBusy, 
+                    handleFileUpload, imageUploadBusy, storageStatus, storageError, retryStorage, 
 replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, venueMergeUndo, undoVenueMerge, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, expenseEdit, saveExpenseEdit, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
 
                 };
