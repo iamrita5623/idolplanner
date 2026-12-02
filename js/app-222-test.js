@@ -2125,6 +2125,7 @@ const addToGoogleCalendar=()=>{
                                 activityCategoryMap.value = JSON.parse(next.idolActivityCategories);
                                 confirmedSeries.value = JSON.parse(next.idolConfirmedSeries);
                                 rejectedSeries.value = JSON.parse(next.idolRejectedSeries);
+                                pruneActivityMetadata();
                                 customTitle.value = next.appTitle;
                                 themeColor.value = next.idolTheme;
                                 yearlyBudgets.value = JSON.parse(next.idolYearlyBudgets);
@@ -2132,6 +2133,8 @@ const addToGoogleCalendar=()=>{
                                 commonChecklist.value = cleanChecklistItems(JSON.parse(next.idolCommonChecklist));
                                 favoriteVenues.value = cleanFavoriteVenues(JSON.parse(next.idolFavoriteVenues));recapHomeCity.value=next.idolRecapHomeCity;recapHomeDraft.value=recapHomeCity.value;recapHomePoint.value=readHomePoint(next.idolRecapHomePoint);
                                 expenseRules.value = cleanExpenseRules(JSON.parse(next.idolExpenseRules));
+                            } else {
+                                pruneActivityMetadata();
                             }
                             showSettingsModal.value = false;
                             alert('已還原 '+restoreData.events.length+' 筆行程，並儲存至測試版本機。未上傳雲端。');
