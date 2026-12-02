@@ -1713,20 +1713,6 @@ const stopReplay = () => {
     replayEvent.value = null;
     clearReplayMarker();
 };
-const replayPopupHtml = stop => {
-    const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
-    const sameLocation = replayStops.value.filter(e =>
-        Number(e.lat).toFixed(4) === Number(stop.lat).toFixed(4) &&
-        Number(e.lng).toFixed(4) === Number(stop.lng).toFixed(4));
-    let popup = '<div style="min-width:210px;max-width:280px;"><div style="max-height:min(24dvh,190px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;">';
-    [...sameLocation].reverse().forEach(ev => {
-        popup += '<div style="border-bottom:1px dashed #eee;margin-bottom:5px;padding-bottom:5px;">'
-            + '<b style="color:' + getEventColor(ev) + '">' + escapeText(ev.artist) + '</b><br>'
-            + '<small>' + escapeText(ev.title) + '</small><br>'
-            + '<small style="color:#666">📅 ' + escapeText(ev.date) + '</small></div>';
-    });
-    return popup + '</div></div>';
-};
 const showReplayStop = (index, focus=true) => {
     const stop = replayStops.value[index];
     if (!stop || !map) { stopReplay(); return; }
@@ -1738,14 +1724,10 @@ const showReplayStop = (index, focus=true) => {
         radius: 13, color: '#fff', weight: 4, fillColor: getEventColor(stop),
         fillOpacity: 1, interactive: false
     }).addTo(map);
-    replayMarker.bindPopup(replayPopupHtml(stop), { maxWidth: 320, autoPan: false, className: 'event-map-popup', offset: [0, -9] });
     if (focus) {
         const zoom = Math.max(map.getZoom(), 15);
         const target = map.project(L.latLng(coords), zoom).add([0, -65]);
         map.flyTo(map.unproject(target, zoom), zoom, { duration: 0.65 });
-        setTimeout(() => { if (replayMarker && replayEvent.value===stop) replayMarker.openPopup(); }, 550);
-    } else {
-        replayMarker.openPopup();
     }
 };
 const replaySameYear = (a,b) => /^\d{4}-/.test(String(a?.date||'')) && String(a.date).slice(0,4) === String(b?.date||'').slice(0,4);
@@ -1758,7 +1740,6 @@ const animateReplayTravel = (from,to,done) => {
         replayTimer=setTimeout(done,720);
         return;
     }
-    if (replayMarker) replayMarker.closePopup();
     const bounds=L.latLngBounds([start,end]);
     map.fitBounds(bounds,{padding:[70,70],maxZoom:8,animate:true,duration:0.55});
     replayTimer=setTimeout(() => {
@@ -1770,7 +1751,7 @@ const animateReplayTravel = (from,to,done) => {
 const advanceReplay = () => {
     if (!replayPlaying.value) return;
     const next = replayIndex.value + 1;
-    if (next >= replayStops.value.length) { replayPlaying.value = false; clearReplayTimer(); clearReplayPlane(); return; }
+    if (next >= replayStops.value.length) { replayPlaying.value = false; replayPaused.value = false; clearReplayTimer(); return; }
     const previous = replayIndex.value >= 0 ? replayStops.value[replayIndex.value] : null;
     const arrive = () => {
         if (!replayPlaying.value) return;
