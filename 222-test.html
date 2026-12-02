@@ -591,6 +591,20 @@
 
             <div v-show="activeTab === 'map'" class="map-tab-panel w-full h-full relative">
                 <div id="map-container" class="w-full h-full bg-slate-200"></div>
+<div v-if="mapCorrectionVenue" class="absolute left-3 right-3 bottom-16 z-[700] bg-white/95 backdrop-blur rounded-xl shadow-lg border border-slate-100 p-3 space-y-2">
+  <div class="flex items-start gap-2">
+    <i class="ph ph-crosshair text-lg shrink-0" :style="{color:themeColor}"></i>
+    <div class="min-w-0 flex-1">
+      <div class="text-sm font-bold truncate">校正位置：{{mapCorrectionVenue.location}}</div>
+      <div class="text-[10px] text-slate-500">拖曳標記或直接點地圖指定新位置；尚未按儲存前不會修改資料。</div>
+    </div>
+  </div>
+  <div v-if="mapCorrectionCoords" class="text-[10px] text-slate-500">{{mapCorrectionCoords[0].toFixed(6)}}，{{mapCorrectionCoords[1].toFixed(6)}}</div>
+  <div class="flex gap-2">
+    <button type="button" @click="cancelMapCorrection" class="flex-1 rounded-lg bg-slate-100 py-2 text-xs">取消</button>
+    <button type="button" @click="saveMapCorrection" class="flex-1 rounded-lg py-2 text-xs font-bold" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'#fff'}">儲存位置</button>
+  </div>
+</div>
 <div class="absolute top-3 left-3 right-3 z-30 bg-white/95 backdrop-blur-sm p-2 rounded-xl shadow-lg border border-slate-100 space-y-1.5">
 <div class="flex items-center gap-2">
 <button type="button" @click="mapSummaryExpanded=!mapSummaryExpanded" class="flex-1 min-w-0 text-left flex items-center gap-2" :aria-expanded="mapSummaryExpanded">
@@ -617,7 +631,7 @@
 <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 pb-3 space-y-2">
 <p v-if="!visibleVenueGroups.length" class="text-xs text-slate-400 py-3">沒有符合的場館</p>
 <div v-for="g in visibleVenueGroups" :key="g.key" class="border-b border-slate-100 pb-2">
-<div class="flex gap-2 items-center"><input v-if="venueListMode==='merge'" type="checkbox" v-model="mergeVenueKeys" :value="g.key"><button class="flex-1 text-left min-w-0" @click="focusVenue(g)" :disabled="!validVenueCoords(g)"><div class="text-sm font-medium break-words">{{g.location}}</div><div class="text-[10px] text-slate-500">{{g.events.length}} 場 · {{validVenueCoords(g)?(venueListMode==='merge'?Number(g.lat).toFixed(4)+', '+Number(g.lng).toFixed(4):'已定位'):'待定位'}}</div></button><button v-if="venueListMode!=='merge'" @click="openVenueEdit(g)" aria-label="編輯場館" class="w-10 h-10 shrink-0"><i class="ph ph-pencil-simple"></i></button><button type="button" v-if="validVenueCoords(g)" @click.stop="toggleFavoriteVenue(g)" class="shrink-0 min-w-[40px] min-h-[40px] text-xl" :style="{color:themeColor}" :aria-pressed="isFavoriteVenue(g)" :aria-label="isFavoriteVenue(g)?'取消收藏':'收藏場館'">{{isFavoriteVenue(g)?'★':'☆'}}</button></div>
+<div class="flex gap-2 items-center"><input v-if="venueListMode==='merge'" type="checkbox" v-model="mergeVenueKeys" :value="g.key"><button class="flex-1 text-left min-w-0" @click="focusVenue(g)" :disabled="!validVenueCoords(g)"><div class="text-sm font-medium break-words">{{g.location}}</div><div class="text-[10px] text-slate-500">{{g.events.length}} 場 · {{validVenueCoords(g)?(venueListMode==='merge'?Number(g.lat).toFixed(4)+', '+Number(g.lng).toFixed(4):'已定位'):'待定位'}}</div></button><button v-if="venueListMode!=='merge'&&validVenueCoords(g)" @click="startMapCorrection(g)" aria-label="地圖校正位置" class="w-10 h-10 shrink-0"><i class="ph ph-crosshair"></i></button><button v-if="venueListMode!=='merge'" @click="openVenueEdit(g)" aria-label="編輯場館" class="w-10 h-10 shrink-0"><i class="ph ph-pencil-simple"></i></button><button type="button" v-if="validVenueCoords(g)" @click.stop="toggleFavoriteVenue(g)" class="shrink-0 min-w-[40px] min-h-[40px] text-xl" :style="{color:themeColor}" :aria-pressed="isFavoriteVenue(g)" :aria-label="isFavoriteVenue(g)?'取消收藏':'收藏場館'">{{isFavoriteVenue(g)?'★':'☆'}}</button></div>
 <label v-if="venueListMode==='merge'&&mergeVenueKeys.includes(g.key)&&validVenueCoords(g)" class="text-[10px] flex gap-1 mt-1"><input type="radio" v-model="mergeTargetKey" :value="g.key">保留此場館</label>
 <details v-if="g.events.length&&venueListMode!=='merge'" class="text-xs text-slate-500 mt-1"><summary class="py-1 cursor-pointer">查看活動</summary><button v-for="e in g.events" :key="e.id" @click="openEventPreview(e)" class="block w-full text-left py-2 min-h-[36px] truncate" :title="e.title">{{e.date}} · {{e.title}}</button></details>
 </div></div>
@@ -1414,7 +1428,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=84"></script>
+<script src="./js/app-222-test.js?v=85"></script>
     
 </body>
 </html>
