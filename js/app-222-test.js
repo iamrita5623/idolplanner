@@ -1872,39 +1872,37 @@ watch(events, stopReplay, { deep: true });
                     showCalendarModal.value = true;
                 };
 
-                const addToiCal = () => {
-                    showCalendarModal.value = false;
-                    const event = calendarEvent.value;
-                    if (!event) return;
-                    
-                    const { title, date, time, location, artist } = event;
-                    const startDateTime = new Date(`${date}T${time}`).toISOString().replace(/-|:|\.\d+/g, "");
-                    const endDateTime = new Date(new Date(`${date}T${time}`).getTime() + 3*60*60*1000).toISOString().replace(/-|:|\.\d+/g, "");
-                    const icsContent = `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:${title} - ${artist}\nDTSTART:${startDateTime}\nDTEND:${endDateTime}\nLOCATION:${location}\nDESCRIPTION:追星日記行程\nEND:VEVENT\nEND:VCALENDAR`;
-                    
-                    const blob = new Blob([icsContent], { type: 'text/calendar' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url; a.download = `${title}.ics`;
-                    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-                };
-                const addToGoogleCalendar = () => {
-                    showCalendarModal.value = false;
-                    const event = calendarEvent.value;
-                    if (!event) return;
-
-                    const { title, date, time, location, artist } = event;
-                    const start = date.replace(/-/g, '') + 'T' + time.replace(/:/g, '') + '00';
-                    const endDateObj = new Date(new Date(`${date}T${time}`).getTime() + 3*60*60*1000);
-                    const endHours = String(endDateObj.getHours()).padStart(2, '0');
-                    const endMinutes = String(endDateObj.getMinutes()).padStart(2, '0');
-                    const endSeconds = String(endDateObj.getSeconds()).padStart(2, '0');
-                    const end = endDateObj.toLocaleDateString('sv-SE').replace(/-/g, '') + 'T' + endHours + endMinutes + endSeconds;
-                    const gCalLink = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title + ' - ' + artist)}&dates=${start}/${end}&details=${encodeURIComponent('追星日記行程: ' + title)}&location=${encodeURIComponent(location)}&sf=true&output=xml`;
-                    
-                    window.open(gCalLink, '_blank');
-                };
-                // Ticket Logic
+                const calendarDates = event => {
+ const date=String(event.date||''),time=String(event.time||'').trim();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+ const day=new Date(date+'T00:00:00Z');
+ if(!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==date)return null;
+ const compact=d=>d.toISOString().slice(0,10).replace(/-/g,'');
+ if(!time)return {allDay:true,start:compact(day),end:compact(new Date(day.getTime()+86400000))};
+ if(!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(time))return null;
+ const start=new Date(date+'T'+time),end=new Date(start.getTime()+10800000);
+ if(!Number.isFinite(start.getTime()))return null;
+ const local=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('')+'T'+[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join('');
+ return {allDay:false,start:local(start),end:local(end)};
+};
+const icsEscape=v=>String(v??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+const addToiCal=()=>{
+ const event=calendarEvent.value;if(!event)return;
+ const dates=calendarDates(event);if(!dates)return alert('請確認活動日期及時間格式。');
+ showCalendarModal.value=false;
+ const suffix=dates.allDay?';VALUE=DATE':'';
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Idol Planner//Calendar//ZH','BEGIN:VEVENT','UID:'+Date.now()+'-'+Math.random().toString(36).slice(2)+'@idolplanner','DTSTAMP:'+new Date().toISOString().replace(/-|:|\.\d+/g,''),'SUMMARY:'+icsEscape([event.title,event.artist].filter(Boolean).join(' - ')),'DTSTART'+suffix+':'+dates.start,'DTEND'+suffix+':'+dates.end,'LOCATION:'+icsEscape(event.location),'DESCRIPTION:追星日記行程','END:VEVENT','END:VCALENDAR'];
+ const blob=new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=(event.title||'行程')+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+const addToGoogleCalendar=()=>{
+ const event=calendarEvent.value;if(!event)return;
+ const dates=calendarDates(event);if(!dates)return alert('請確認活動日期及時間格式。');
+ showCalendarModal.value=false;
+ const q=new URLSearchParams({action:'TEMPLATE',text:[event.title,event.artist].filter(Boolean).join(' - '),dates:dates.start+'/'+dates.end,details:'追星日記行程',location:event.location||''});
+ window.open('https://calendar.google.com/calendar/render?'+q.toString(),'_blank','noopener');
+};
+// Ticket Logic
                 const showTicket = (evt) => {
                     ticketEvent.value = evt;
                     showTicketModal.value = true;
