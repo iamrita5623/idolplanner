@@ -1765,7 +1765,9 @@ const initMap = (preserveView = false) => {
 
     const sortedEvents = [...baseEvents]
         .filter(validVenueCoords)
-        .sort((a, b) => new Date(a.date) - new Date(b.date));
+        .sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))
+            || String(a.time || '').localeCompare(String(b.time || ''))
+            || String(a.id || '').localeCompare(String(b.id || '')));
 
     if (sortedEvents.length === 0) return;
 
@@ -1798,8 +1800,15 @@ const initMap = (preserveView = false) => {
         markers.push(marker);
     });
 
-    if (pathCoords.length > 1) {
-        const polyline = L.polyline(pathCoords, { color: themeColor.value, weight: 3, opacity: 0.6, dashArray: '10, 15' }).addTo(map);
+    const routeGroups = new Map();
+    sortedEvents.forEach(e => {
+        const year = /^\d{4}-/.test(String(e.date || '')) ? String(e.date).slice(0,4) : '__undated__';
+        if (!routeGroups.has(year)) routeGroups.set(year, []);
+        routeGroups.get(year).push([Number(e.lat), Number(e.lng)]);
+    });
+    for (const coords of routeGroups.values()) {
+        if (coords.length <= 1) continue;
+        const polyline = L.polyline(coords, { color: themeColor.value, weight: 3, opacity: 0.6, dashArray: '10, 15' }).addTo(map);
         markers.push(polyline);
     }
     if (!preserveView && pathCoords.length > 0) map.fitBounds(pathCoords, { padding: [50, 50] });
@@ -1817,11 +1826,10 @@ const replayEvent = ref(null);
 let replayTimer = null;
 let replayMarker = null;
 const replayStops = computed(() => mapFilteredEvents.value
-    .filter(e => e.lat !== null && e.lng !== null && e.lat !== '' && e.lng !== ''
-        && Number.isFinite(Number(e.lat)) && Number.isFinite(Number(e.lng))
-        && Math.abs(Number(e.lat)) <= 90 && Math.abs(Number(e.lng)) <= 180)
+    .filter(validVenueCoords)
     .slice().sort((a,b) => String(a.date || '').localeCompare(String(b.date || ''))
-        || String(a.time || '').localeCompare(String(b.time || ''))));
+        || String(a.time || '').localeCompare(String(b.time || ''))
+        || String(a.id || '').localeCompare(String(b.id || ''))));
 const clearReplayTimer = () => { if (replayTimer !== null) clearTimeout(replayTimer); replayTimer = null; };
 const clearReplayMarker = () => { if (map && replayMarker) { replayMarker.closePopup(); map.removeLayer(replayMarker); } replayMarker = null; };
 const stopReplay = () => {
