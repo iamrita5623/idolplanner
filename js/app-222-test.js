@@ -1936,14 +1936,24 @@ const addToGoogleCalendar=()=>{
                                 '。\n還原後會取代測試版本機對應資料，不會同步到雲端。\n確定繼續嗎？';
                             if (!confirm(summary)) return;
                             const validMap = v => v && typeof v === 'object' && !Array.isArray(v);
+                            const restoredEvents = JSON.parse(JSON.stringify(restoreData.events));
+                            const restoredFandoms = isFull ? JSON.parse(JSON.stringify(restoreData.fandoms)) : null;
+                            const liveActivityKeys = new Set(restoredEvents.map(activityKey));
+                            const cleanRestoredMap = value => Object.fromEntries(Object.entries(validMap(value) ? value : {}).filter(([key]) => liveActivityKeys.has(key)));
+                            const restoredActivityCategories = isFull ? cleanRestoredMap(restoreData.activityCategories) : null;
+                            const restoredConfirmedSeries = isFull ? cleanRestoredMap(restoreData.confirmedSeries) : null;
+                            const restoredSeriesIds = new Set(Object.values(restoredConfirmedSeries || {}));
+                            const restoredRejectedSeries = isFull
+                                ? Object.fromEntries(Object.entries(validMap(restoreData.rejectedSeries) ? restoreData.rejectedSeries : {}).filter(([key]) => restoredSeriesIds.has(key)))
+                                : null;
                             const next = {
-                                idolGuestEvents: JSON.stringify(restoreData.events)
+                                idolGuestEvents: JSON.stringify(restoredEvents)
                             };
                             if (isFull) {
-                                next.fandomFandoms = JSON.stringify(restoreData.fandoms);
-                                next.idolActivityCategories = JSON.stringify(validMap(restoreData.activityCategories) ? restoreData.activityCategories : activityCategoryMap.value);
-                                next.idolConfirmedSeries = JSON.stringify(validMap(restoreData.confirmedSeries) ? restoreData.confirmedSeries : confirmedSeries.value);
-                                next.idolRejectedSeries = JSON.stringify(validMap(restoreData.rejectedSeries) ? restoreData.rejectedSeries : rejectedSeries.value);
+                                next.fandomFandoms = JSON.stringify(restoredFandoms);
+                                next.idolActivityCategories = JSON.stringify(restoredActivityCategories);
+                                next.idolConfirmedSeries = JSON.stringify(restoredConfirmedSeries);
+                                next.idolRejectedSeries = JSON.stringify(restoredRejectedSeries);
                                 next.appTitle = typeof restoreData.customTitle === 'string' ? restoreData.customTitle : customTitle.value;
                                 next.idolTheme = typeof restoreData.themeColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(restoreData.themeColor) ? restoreData.themeColor : themeColor.value;
                                 next.idolFavoriteVenues = JSON.stringify(restoreData.favoriteVenues ? cleanFavoriteVenues(restoreData.favoriteVenues) : favoriteVenues.value);
@@ -1955,13 +1965,12 @@ const addToGoogleCalendar=()=>{
                             }
                             try { await testStorage.commit(next); }
                             catch (storageError) { alert('IndexedDB 儲存失敗，已取消還原，原有資料保留。'+(storageError.message||storageError)); return; }
-                            events.value = restoreData.events;
+                            events.value = restoredEvents;
                             if (isFull) {
-                                fandoms.value = restoreData.fandoms;
-                                activityCategoryMap.value = JSON.parse(next.idolActivityCategories);
-                                confirmedSeries.value = JSON.parse(next.idolConfirmedSeries);
-                                rejectedSeries.value = JSON.parse(next.idolRejectedSeries);
-                                pruneActivityMetadata();
+                                fandoms.value = restoredFandoms;
+                                activityCategoryMap.value = restoredActivityCategories;
+                                confirmedSeries.value = restoredConfirmedSeries;
+                                rejectedSeries.value = restoredRejectedSeries;
                                 customTitle.value = next.appTitle;
                                 themeColor.value = next.idolTheme;
                                 yearlyBudgets.value = JSON.parse(next.idolYearlyBudgets);
@@ -1969,8 +1978,6 @@ const addToGoogleCalendar=()=>{
                                 commonChecklist.value = cleanChecklistItems(JSON.parse(next.idolCommonChecklist));
                                 favoriteVenues.value = cleanFavoriteVenues(JSON.parse(next.idolFavoriteVenues));recapHomeCity.value=next.idolRecapHomeCity;recapHomeDraft.value=recapHomeCity.value;recapHomePoint.value=readHomePoint(next.idolRecapHomePoint);
                                 expenseRules.value = cleanExpenseRules(JSON.parse(next.idolExpenseRules));
-                            } else {
-                                pruneActivityMetadata();
                             }
                             showSettingsModal.value = false;
                             alert('已還原 '+restoreData.events.length+' 筆行程，並儲存至測試版本機。未上傳雲端。');
@@ -2094,7 +2101,7 @@ importPreview.value={additions,duplicates,invalid,originalCount:events.value.len
                     }
                 };
 
-                const confirmImportPreview=async()=>{const p=importPreview.value;if(!p||p.invalid.length||!p.additions.length||backupBusy.value)return;const seen=new Set(events.value.map(importKey));if(p.additions.some(e=>seen.has(importKey(e)))){processImportSafe();return alert('原有行程已變更，請重新確認預覽。');}const merged=[...events.value,...p.additions.map(({row,...e})=>e)];backupBusy.value=true;try{await testStorage.commit({idolGuestEvents:JSON.stringify(merged)});events.value=merged;importJson.value='';showImportModal.value=false;alert('已匯入 '+p.additions.length+' 筆行程，略過 '+p.duplicates.length+' 筆重複行程。');}catch(e){alert('本機儲存失敗，原有資料保留。');}finally{backupBusy.value=false;}};
+                const confirmImportPreview=async()=>{const p=importPreview.value;if(!p||p.invalid.length||!p.additions.length||backupBusy.value)return;const seen=new Set(events.value.map(importKey));if(p.additions.some(e=>seen.has(importKey(e)))){processImportSafe();return alert('原有行程已變更，請重新確認預覽。');}const merged=[...events.value,...p.additions.map(({row,...e})=>e)];let serialized='';try{serialized=JSON.stringify(merged);JSON.parse(serialized);}catch(e){return alert('匯入資料無法完整序列化，原有資料未變更。');}backupBusy.value=true;try{await testStorage.commit({idolGuestEvents:serialized});events.value=JSON.parse(serialized);importJson.value='';showImportModal.value=false;alert('已匯入 '+p.additions.length+' 筆行程，略過 '+p.duplicates.length+' 筆重複行程。');}catch(e){alert('本機儲存失敗，原有資料保留。');}finally{backupBusy.value=false;}};
 // Base64 檔案上傳處理函數
                 const imageUploadBusy=ref(false);
 let imageUploadToken=0;
