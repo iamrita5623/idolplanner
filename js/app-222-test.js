@@ -312,7 +312,7 @@ const filteredMapEventsCount = computed(() => {
     target.forEach(e => {
         if (validVenueCoords(e)) {
             // 將經緯度組合成字串作為 key，例如 "25.05_121.53"
-            uniqueLocations.add(`${e.lat}_${e.lng}`);
+            uniqueLocations.add(`${Number(e.lat).toFixed(4)}_${Number(e.lng).toFixed(4)}`);
         }
     });
 
@@ -350,7 +350,7 @@ const undoVenueMerge=()=>{const u=venueMergeUndo.value;if(!u)return;const same=(
 const mergeSelectedVenues=()=>{const groups=selectedMergeVenues.value;const target=groups.find(g=>g.key===mergeTargetKey.value);if(groups.length<2||!target||!validVenueCoords(target)){alert('請選擇至少兩個場館及有座標的保留場館');return;}if(!confirm('將 '+groups.filter(g=>g.key!==target.key).map(g=>g.location).join('、')+' 合併至 '+target.location+'？將更新所選場館在所有年度的行程地點及座標。'))return;const keys=new Set(groups.map(g=>g.key));const before=events.value.filter(e=>keys.has(venueKey(e))).map(e=>({id:e.id,location:e.location,lat:e.lat,lng:e.lng}));const favoritesBefore=JSON.parse(JSON.stringify(favoriteVenues.value));for(const e of events.value)if(keys.has(venueKey(e))){e.location=target.location;e.lat=Number(target.lat);e.lng=Number(target.lng);}if(favoriteVenues.value.some(g=>keys.has(venueKey(g)))){favoriteVenues.value=favoriteVenues.value.filter(g=>!keys.has(venueKey(g)));favoriteVenues.value.push({location:target.location,lat:Number(target.lat),lng:Number(target.lng)});}venueMergeUndo.value={before,after:before.map(b=>{const e=events.value.find(x=>x.id===b.id);return {id:b.id,location:e.location,lat:e.lat,lng:e.lng};}),favoritesBefore,favoritesAfter:JSON.parse(JSON.stringify(favoriteVenues.value))};mergeVenueKeys.value=[];mergeTargetKey.value='';};
 const distanceForYear = (selected,source=events.value) => {
     const rows = source.filter(e => selected === 'ALL' || String(e.date || '').startsWith(String(selected)));
-    const valid = e => Number.isFinite(Number(e.lat)) && Number.isFinite(Number(e.lng)) && e.lat !== null && e.lng !== null && e.lat !== '' && e.lng !== '';
+    const valid = e => validVenueCoords(e);
     const missing = rows.filter(e => !valid(e)).length;
     const home = recapHomeCoords.value;
     if (!home) return { km: null, missing, homeMissing: true };
