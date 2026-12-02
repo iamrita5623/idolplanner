@@ -1627,7 +1627,7 @@ const searchCoordinates = async () => {
 
 const initMap = (preserveView = false) => {
     if (!map) {
-        map = L.map('map-container').setView([23.6978, 120.9605], 7);
+        map = L.map('map-container', { doubleClickZoom: false }).setView([23.6978, 120.9605], 7);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
     } else {
         map.invalidateSize();
