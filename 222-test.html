@@ -673,7 +673,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 
         <div class="flex-1 min-w-[45%] mb-2 pt-1 leading-tight text-[12px]">
             跨越
-            <div class="text-xl font-black my-0" :style="{ color: themeColor }">{{ totalDistance }}</div>
+            <div class="text-xl font-black my-0" :style="{ color: themeColor }">{{ recapDistanceDetails.km===null?'—':formatMoney(recapDistanceDetails.km) }}</div>
             公里的距離
         </div>
 
@@ -1399,7 +1399,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=63"></script>
+<script src="./js/app-222-test.js?v=64"></script>
     
 </body>
 </html>
