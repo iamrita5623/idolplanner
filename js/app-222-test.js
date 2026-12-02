@@ -159,7 +159,8 @@ const checkUserAndFetchData = async () => {
 const isInitializing = ref(true);
 const cloudReady = ref(false);
 const loadError = ref(false); // 🌟 開機防護：剛開機時禁止自動上傳覆蓋
-                const selectedMapYear = ref('ALL'), selectedMapArtist=ref('ALL'),selectedMapCategory=ref('ALL');
+                const selectedMapYear = ref(String(new Date().getFullYear())), selectedMapArtist=ref('ALL'),selectedMapCategory=ref('ALL');
+const mapSummaryExpanded = ref(false);
 const mapArtists=computed(()=>[...new Set(events.value.flatMap(normalizedArtists))].sort((a,b)=>a.localeCompare(b,'zh-Hant')));
 const mapFilteredEvents=computed(()=>events.value.filter(e=>(selectedMapYear.value==='ALL'||String(e.date||'').startsWith(selectedMapYear.value))&&(selectedMapArtist.value==='ALL'||normalizedArtists(e).includes(selectedMapArtist.value))&&(selectedMapCategory.value==='ALL'||categoryFor(e)===selectedMapCategory.value)));
                 const activeTab = ref('home');
@@ -1823,8 +1824,6 @@ const replayPlaying = ref(false);
 const replayPaused = ref(false);
 const replayIndex = ref(-1);
 const replayEvent = ref(null);
-const replayFlightEnabled = ref(testStorage.getItem('idolReplayFlightEnabled') === 'true');
-watch(replayFlightEnabled, value => testStorage.setItem('idolReplayFlightEnabled', value ? 'true' : 'false'));
 let replayTimer = null;
 let replayMarker = null;
 let replayPlaneMarker = null;
@@ -1851,21 +1850,7 @@ const stopReplay = () => {
     clearReplayMarker();
     clearReplayPlane();
 };
-const showReplayStop = (index) => {
-    const stop = replayStops.value[index];
-    if (!stop || !map) { stopReplay(); return; }
-    clearReplayMarker();
-    replayIndex.value = index;
-    replayEvent.value = stop;
-    const coords = [Number(stop.lat), Number(stop.lng)];
-    replayMarker = L.circleMarker(coords, {
-        radius: 13, color: '#fff', weight: 4, fillColor: getEventColor(stop),
-        fillOpacity: 1, interactive: false
-    }).addTo(map);
-    // 每站放大，將活動點留在畫面偏上方，為原有地圖字卡及底部控制列預留空間。
-    const zoom = Math.max(map.getZoom(), 16);
-    const target = map.project(L.latLng(coords), zoom).add([0, -65]);
-    const shiftedCenter = map.unproject(target, zoom);
+const replayPopupHtml = stop => {
     const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
     const sameLocation = replayStops.value.filter(e =>
         Number(e.lat).toFixed(4) === Number(stop.lat).toFixed(4) &&
@@ -1877,27 +1862,61 @@ const showReplayStop = (index) => {
             + '<small>' + escapeText(ev.title) + '</small><br>'
             + '<small style="color:#666">📅 ' + escapeText(ev.date) + '</small></div>';
     });
-    popup += '</div></div>';
-    replayMarker.bindPopup(popup, { maxWidth: 320, autoPan: false, className: 'event-map-popup', offset: [0, -9] });
-    map.flyTo(shiftedCenter, zoom, { duration: 0.7 });
-    replayMarker.openPopup();
+    return popup + '</div></div>';
+};
+const showReplayStop = (index, focus=true) => {
+    const stop = replayStops.value[index];
+    if (!stop || !map) { stopReplay(); return; }
+    clearReplayMarker();
+    replayIndex.value = index;
+    replayEvent.value = stop;
+    const coords = [Number(stop.lat), Number(stop.lng)];
+    replayMarker = L.circleMarker(coords, {
+        radius: 13, color: '#fff', weight: 4, fillColor: getEventColor(stop),
+        fillOpacity: 1, interactive: false
+    }).addTo(map);
+    replayMarker.bindPopup(replayPopupHtml(stop), { maxWidth: 320, autoPan: false, className: 'event-map-popup', offset: [0, -9] });
+    if (focus) {
+        const zoom = Math.max(map.getZoom(), 15);
+        const target = map.project(L.latLng(coords), zoom).add([0, -65]);
+        map.flyTo(map.unproject(target, zoom), zoom, { duration: 0.65 });
+        setTimeout(() => { if (replayMarker && replayEvent.value===stop) replayMarker.openPopup(); }, 550);
+    } else {
+        replayMarker.openPopup();
+    }
 };
 const replaySameYear = (a,b) => /^\d{4}-/.test(String(a?.date||'')) && String(a.date).slice(0,4) === String(b?.date||'').slice(0,4);
-const animateReplayFlight = (from,to,done) => {
-    if (!map || !replayFlightEnabled.value || !validVenueCoords(from) || !validVenueCoords(to) || !replaySameYear(from,to)) { done(); return; }
+const animateReplayTravel = (from,to,done) => {
+    if (!map || !validVenueCoords(from) || !validVenueCoords(to) || !replaySameYear(from,to)) { done(); return; }
     const start=[Number(from.lat),Number(from.lng)], end=[Number(to.lat),Number(to.lng)];
-    if (Math.abs(start[0]-end[0])<0.0001 && Math.abs(start[1]-end[1])<0.0001) { done(); return; }
+    const km=calculateKm(start[0],start[1],end[0],end[1]);
+    if (!Number.isFinite(km) || km < 40) {
+        map.flyTo(end, Math.max(map.getZoom(),14), {duration:0.7});
+        replayTimer=setTimeout(done,720);
+        return;
+    }
     clearReplayPlane();
-    const angle=Math.atan2(end[1]-start[1],end[0]-start[0])*180/Math.PI;
-    const icon=L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:'<div style="font-size:24px;line-height:28px;text-align:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25));transform:rotate('+angle+'deg)">✈️</div>'});
+    if (replayMarker) replayMarker.closePopup();
+    const bounds=L.latLngBounds([start,end]);
+    map.fitBounds(bounds,{padding:[70,70],maxZoom:8,animate:true,duration:0.55});
+    const bearing=Math.atan2(end[1]-start[1],end[0]-start[0])*180/Math.PI;
+    const icon=L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],html:'<div style="font-size:25px;line-height:30px;text-align:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28));transform:rotate('+bearing+'deg)">✈️</div>'});
     replayPlaneMarker=L.marker(start,{icon,interactive:false,zIndexOffset:1200}).addTo(map);
-    const duration=1200,startAt=performance.now();
+    const launch=performance.now()+420,duration=Math.min(2200,Math.max(1300,900+km*0.45));
     const step=now=>{
         if(!replayPlaying.value || !replayPlaneMarker){clearReplayPlane();return;}
-        const t=Math.min(1,(now-startAt)/duration), eased=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-        replayPlaneMarker.setLatLng([start[0]+(end[0]-start[0])*eased,start[1]+(end[1]-start[1])*eased]);
+        if(now<launch){replayPlaneFrame=requestAnimationFrame(step);return;}
+        const t=Math.min(1,(now-launch)/duration);
+        const eased=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+        const lat=start[0]+(end[0]-start[0])*eased, lng=start[1]+(end[1]-start[1])*eased;
+        replayPlaneMarker.setLatLng([lat,lng]);
+        if(t>0.12 && t<0.88) map.panTo([lat,lng],{animate:false});
         if(t<1) replayPlaneFrame=requestAnimationFrame(step);
-        else { clearReplayPlane(); done(); }
+        else {
+            clearReplayPlane();
+            map.flyTo(end, Math.max(map.getZoom(),15), {duration:0.65});
+            replayTimer=setTimeout(done,650);
+        }
     };
     replayPlaneFrame=requestAnimationFrame(step);
 };
@@ -1908,11 +1927,14 @@ const advanceReplay = () => {
     const previous = replayIndex.value >= 0 ? replayStops.value[replayIndex.value] : null;
     const arrive = () => {
         if (!replayPlaying.value) return;
-        showReplayStop(next);
-        replayTimer = setTimeout(advanceReplay, 2500);
+        showReplayStop(next, false);
+        replayTimer = setTimeout(advanceReplay, 2200);
     };
-    if (previous && replayFlightEnabled.value) animateReplayFlight(previous,replayStops.value[next],arrive);
-    else arrive();
+    if (previous) animateReplayTravel(previous,replayStops.value[next],arrive);
+    else {
+        showReplayStop(next,true);
+        replayTimer=setTimeout(advanceReplay,2200);
+    }
 };
 const pauseReplay = () => {
     if (!replayPlaying.value) return;
@@ -1927,7 +1949,7 @@ const startReplay = () => {
     if (replayPaused.value && replayIndex.value >= 0) {
         replayPaused.value = false;
         replayPlaying.value = true;
-        replayTimer = setTimeout(advanceReplay, 2500);
+        replayTimer = setTimeout(advanceReplay, 900);
         return;
     }
     stopReplay();
@@ -1942,12 +1964,11 @@ const jumpReplayStop = (index) => {
     replayPlaying.value = false;
     replayPaused.value = true;
     map.stop();
-    showReplayStop(index);
+    showReplayStop(index,true);
 };
 const previousReplayStop = () => jumpReplayStop(replayIndex.value - 1);
 const nextReplayStop = () => jumpReplayStop(replayIndex.value < 0 ? 0 : replayIndex.value + 1);
-const openReplayEvent = () => {openEventPreview(replayEvent.value);
-};
+const openReplayEvent = () => { if(replayEvent.value) openEventPreview(replayEvent.value); };
 watch([selectedMapYear,selectedMapArtist,selectedMapCategory], stopReplay);
 watch(activeTab, tab => { if (tab !== 'map') stopReplay(); });
 watch(events, stopReplay, { deep: true });
@@ -2505,7 +2526,7 @@ const generateShareImageLegacy = () => {
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomColor, suggestedArtistColor, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats,
                     handleFileUpload, imageUploadBusy, storageStatus, storageError, retryStorage, 
-replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, replayFlightEnabled, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, selectedMapArtist, selectedMapCategory, mapArtists, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, venueMergeUndo, undoVenueMerge, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, expenseEdit, saveExpenseEdit, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
+replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, mapSummaryExpanded, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, selectedMapArtist, selectedMapCategory, mapArtists, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, venueMergeUndo, undoVenueMerge, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, expenseEdit, saveExpenseEdit, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
 
                 };
             }
