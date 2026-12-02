@@ -222,7 +222,7 @@ const openImportModal = () => { showImportModal.value = true; };
                 };
                 const openSharePreview = () => { rerollRecapQuote(); shareError.value = ''; showShareModal.value = true; };
                 const shareDistanceAvailable = computed(() => events.value.filter(e => (selectedYear.value === 'ALL' || String(e.date || '').startsWith(String(selectedYear.value))) && e.lat != null && e.lng != null).length >= 2);
-                const shareDistanceLabel = computed(() => shareDistanceAvailable.value ? String(totalDistance.value) : '—'); 
+                const shareDistanceLabel = computed(() => shareDistanceAvailable.value ? String(distanceForYear(selectedYear.value,events.value).km ?? '—') : '—'); 
                 const showTicketModal = ref(false);
                 const showCalendarModal = ref(false); 
                 const showChangelogModal = ref(false); 
@@ -240,7 +240,7 @@ const openImportModal = () => { showImportModal.value = true; };
 const isStatsPrivacy = ref(true); 
 // 初始化預算，預設 50000
 const currentBudgetYear = ref(String(new Date().getFullYear()));
-const refreshBudgetYear = () => { const y=String(new Date().getFullYear()); if(y!==currentBudgetYear.value){if(selectedYear.value===currentBudgetYear.value)selectedYear.value=y;currentBudgetYear.value=y;} };
+const refreshBudgetYear = () => { const y=String(new Date().getFullYear()); if(y!==currentBudgetYear.value){const previous=currentBudgetYear.value;if(selectedYear.value===previous)selectedYear.value=y;if(selectedMapYear.value===previous)selectedMapYear.value=y;if(budgetEditYear.value===previous)budgetEditYear.value=y;currentBudgetYear.value=y;} };
 window.addEventListener('focus',refreshBudgetYear);
 document.addEventListener('visibilitychange',refreshBudgetYear);
 setInterval(refreshBudgetYear,60000);
@@ -653,6 +653,44 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                     return date instanceof Date && !isNaN(date);
                 };
 
+                const renameArtistEverywhere = (oldName,newName) => {
+                    const oldKey=artistKey(oldName), nextName=String(newName||'').trim();
+                    if(!oldKey||!nextName||oldKey===artistKey(nextName))return;
+                    const affected=[];
+                    for(const e of events.value){
+                        const beforeNames=normalizedArtists(e);
+                        if(!beforeNames.some(n=>artistKey(n)===oldKey))continue;
+                        const beforeKey=activityKey(e);
+                        affected.push({event:e,beforeKey,beforeCategory:activityCategoryMap.value[beforeKey],beforeSeries:confirmedSeries.value[beforeKey]});
+                        const afterNames=beforeNames.map(n=>artistKey(n)===oldKey?nextName:n).filter((n,i,a)=>a.findIndex(x=>artistKey(x)===artistKey(n))===i);
+                        e.artists=afterNames;
+                        e.artist=afterNames[0]||'';
+                    }
+                    if(!affected.length)return;
+                    const nextCategories={...activityCategoryMap.value};
+                    const nextConfirmed={...confirmedSeries.value};
+                    const nextRejected={...rejectedSeries.value};
+                    for(const row of affected){
+                        const afterKey=activityKey(row.event);
+                        if(row.beforeCategory!==undefined && nextCategories[afterKey]===undefined)nextCategories[afterKey]=row.beforeCategory;
+                        if(afterKey!==row.beforeKey)delete nextCategories[row.beforeKey];
+                        if(row.beforeSeries){
+                            let afterSeries=row.beforeSeries;
+                            try{
+                                const parsed=JSON.parse(row.beforeSeries);
+                                const names=normalizedArtists(row.event);
+                                if(Array.isArray(parsed)&&parsed.length===3)afterSeries=JSON.stringify([names.length>1?names.map(n=>n.toLocaleLowerCase()).sort().join('、'):String(row.event.artist||'').trim().toLocaleLowerCase(),parsed[1],parsed[2]]);
+                            }catch(_){}
+                            nextConfirmed[afterKey]=afterSeries;
+                            if(afterKey!==row.beforeKey)delete nextConfirmed[row.beforeKey];
+                            if(nextRejected[row.beforeSeries]){nextRejected[afterSeries]=true;if(afterSeries!==row.beforeSeries)delete nextRejected[row.beforeSeries];}
+                        }
+                    }
+                    activityCategoryMap.value=nextCategories;
+                    confirmedSeries.value=nextConfirmed;
+                    rejectedSeries.value=nextRejected;
+                };
+
                 const addFandom = () => {
                     if (!fandomForm.value.name.trim()) {
                         return alert('錯誤：偶像名稱不能為空！');
@@ -675,6 +713,8 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                     delete fandomToSave.useUrl;
 
                     if(isFandomEditing.value && editFandomIndex.value !== null) {
+                        const previousName=String(fandoms.value[editFandomIndex.value]?.name||'').trim();
+                        if(previousName && artistKey(previousName)!==artistKey(fandomToSave.name))renameArtistEverywhere(previousName,fandomToSave.name);
                         fandoms.value[editFandomIndex.value] = fandomToSave;
                     } else {
                         fandoms.value.push(fandomToSave);
@@ -1217,7 +1257,7 @@ const getBirthdayCongrats = (name) => {
 const availableYears = computed(() => {
     const currentYear = currentBudgetYear.value;
     const years = new Set(events.value.map(e => {
-        const match = e.date.match(/^(\d{4})/);
+        const match = String(e.date || '').match(/^(\d{4})/);
         return match ? match[1] : null;
     }).filter(y => y !== null));
 
