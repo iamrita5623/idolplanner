@@ -1491,8 +1491,32 @@ const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>St
 
                 const previewEvent=ref(null);
 const previewPrivacy=ref(true);
-const openEventPreview=evt=>{if(!evt)return;previewPrivacy.value=activeTab.value==='stats'?isStatsPrivacy.value:true;previewEvent.value=JSON.parse(JSON.stringify(evt));};
-const closeEventPreview=()=>{previewEvent.value=null;};
+const previewSheetMode=ref('default');
+const previewSheetExpanded=ref(false);
+const previewSheetDragStart=ref(null);
+const previewSheetDragDelta=ref(0);
+const openEventPreview=(evt,options={})=>{
+ if(!evt)return;
+ previewPrivacy.value=activeTab.value==='stats'?isStatsPrivacy.value:true;
+ previewSheetMode.value=options.sheet?'sheet':'default';
+ previewSheetExpanded.value=false;
+ previewSheetDragStart.value=null;
+ previewSheetDragDelta.value=0;
+ previewEvent.value=JSON.parse(JSON.stringify(evt));
+};
+const closeEventPreview=()=>{previewEvent.value=null;previewSheetMode.value='default';previewSheetExpanded.value=false;previewSheetDragStart.value=null;previewSheetDragDelta.value=0;};
+const previewSheetTouchStart=e=>{if(previewSheetMode.value!=='sheet')return;previewSheetDragStart.value=e.touches?.[0]?.clientY??null;previewSheetDragDelta.value=0;};
+const previewSheetTouchMove=e=>{if(previewSheetMode.value!=='sheet'||previewSheetDragStart.value==null)return;previewSheetDragDelta.value=(e.touches?.[0]?.clientY??previewSheetDragStart.value)-previewSheetDragStart.value;};
+const previewSheetTouchEnd=()=>{
+ if(previewSheetMode.value!=='sheet'||previewSheetDragStart.value==null)return;
+ const delta=previewSheetDragDelta.value;
+ previewSheetDragStart.value=null;previewSheetDragDelta.value=0;
+ if(delta<-55){previewSheetExpanded.value=true;return;}
+ if(delta>75){
+   if(previewSheetExpanded.value)previewSheetExpanded.value=false;
+   else closeEventPreview();
+ }
+};
 const editEvent = (evt) => {
                     if(activeTab.value!=='home'){openEventPreview(evt);return;}
                     isEditing.value = true;
@@ -1804,7 +1828,7 @@ const jumpReplayStop = (index) => {
 };
 const previousReplayStop = () => jumpReplayStop(replayIndex.value - 1);
 const nextReplayStop = () => jumpReplayStop(replayIndex.value < 0 ? 0 : replayIndex.value + 1);
-const openReplayEvent = () => { if(replayEvent.value) openEventPreview(replayEvent.value); };
+const openReplayEvent = () => { if(replayEvent.value) openEventPreview(replayEvent.value,{sheet:true}); };
 watch([selectedMapYear,selectedMapArtist,selectedMapCategory], stopReplay);
 watch(activeTab, tab => {
     if (tab === 'map') mapMarkerHintVisible.value = true;
@@ -2316,7 +2340,7 @@ const generateShareImageLegacy = () => {
                   
                     cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, presetColors, 
               
-                    openModal, editEvent, previewEvent,previewPrivacy,openEventPreview,closeEventPreview,normalizedArtists, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, importPreview,confirmImportPreview, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
+                    openModal, editEvent, previewEvent,previewPrivacy,previewSheetMode,previewSheetExpanded,previewSheetDragDelta,previewSheetTouchStart,previewSheetTouchMove,previewSheetTouchEnd,openEventPreview,closeEventPreview,normalizedArtists, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, importPreview,confirmImportPreview, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
                     calculateTotal, 
                     addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms, artistCards,datedArtists,undatedArtists,showUndatedArtists,undatedArtistQuery,filteredUndatedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,
