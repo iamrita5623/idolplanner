@@ -1505,25 +1505,26 @@ const openEventPreview=(evt,options={})=>{
  previewEvent.value=JSON.parse(JSON.stringify(evt));
 };
 const closeEventPreview=()=>{previewEvent.value=null;previewSheetMode.value='default';previewSheetExpanded.value=false;previewSheetDragStart.value=null;previewSheetDragDelta.value=0;};
-const previewSheetPointerStart=e=>{
+const previewSheetTouchStart=e=>{
  if(previewSheetMode.value!=='sheet')return;
- previewSheetDragStart.value=e.clientY;
+ previewSheetDragStart.value=e.touches?.[0]?.clientY??null;
  previewSheetDragDelta.value=0;
- try{e.currentTarget?.setPointerCapture?.(e.pointerId);}catch{}
 };
-const previewSheetPointerMove=e=>{
+const previewSheetTouchMove=e=>{
  if(previewSheetMode.value!=='sheet'||previewSheetDragStart.value==null)return;
- previewSheetDragDelta.value=e.clientY-previewSheetDragStart.value;
+ const y=e.touches?.[0]?.clientY??previewSheetDragStart.value;
+ previewSheetDragDelta.value=y-previewSheetDragStart.value;
+ if(e.cancelable)e.preventDefault();
 };
-const previewSheetPointerEnd=e=>{
+const previewSheetTouchEnd=()=>{
  if(previewSheetMode.value!=='sheet'||previewSheetDragStart.value==null)return;
  const delta=previewSheetDragDelta.value;
- previewSheetDragStart.value=null;previewSheetDragDelta.value=0;
- try{e.currentTarget?.releasePointerCapture?.(e.pointerId);}catch{}
- if(delta<-45){previewSheetExpanded.value=true;return;}
- if(delta>55){
-   if(previewSheetExpanded.value)previewSheetExpanded.value=false;
-   else closeEventPreview();
+ previewSheetDragStart.value=null;
+ previewSheetDragDelta.value=0;
+ if(delta<-35){previewSheetExpanded.value=true;return;}
+ if(delta>35){
+   if(previewSheetExpanded.value){previewSheetExpanded.value=false;return;}
+   closeEventPreview();
  }
 };
 const editEvent = (evt) => {
@@ -2349,7 +2350,7 @@ const generateShareImageLegacy = () => {
                   
                     cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, presetColors, 
               
-                    openModal, editEvent, previewEvent,previewPrivacy,previewSheetMode,previewSheetExpanded,previewSheetDragDelta,previewSheetPointerStart,previewSheetPointerMove,previewSheetPointerEnd,openEventPreview,closeEventPreview,normalizedArtists, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, importPreview,confirmImportPreview, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
+                    openModal, editEvent, previewEvent,previewPrivacy,previewSheetMode,previewSheetExpanded,previewSheetDragDelta,previewSheetTouchStart,previewSheetTouchMove,previewSheetTouchEnd,openEventPreview,closeEventPreview,normalizedArtists, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, importPreview,confirmImportPreview, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
                     calculateTotal, 
                     addExpenseItem, removeExpenseItem, addChecklistItem, removeChecklistItem, addDefaultChecklist, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, saveFandoms, addFandom, removeFandom, editFandom, closeFandomModal, openFandomModal, fandoms, artistCards,datedArtists,undatedArtists,showUndatedArtists,undatedArtistQuery,filteredUndatedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,
