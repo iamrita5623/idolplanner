@@ -60,46 +60,7 @@ const logout = async () => {
 };
 
 // 3. 檢查目前是否已經登入，並自動把雲端資料抓下來或主動備份
-/* 舊版讀取邏輯，已停用
-const checkUserAndFetchData = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-        currentUser.value = user;
-        
-        // 從雲端抓取屬於這個使用者的行程資料
-        const { data, error } = await supabase
-            .from('idol_events')
-            .select('*')
-            .eq('user_id', user.id);
-            
-        if (data && data.length > 0 && data[0].event_data) {
-            let rawData = data[0].event_data;
-            
-            // 🌟 自動解開被包多層的物件（例如 {"events": {"events": ...}}），直到找到陣列為止
-            let parsedData = rawData;
-            while (parsedData && typeof parsedData === 'object' && !Array.isArray(parsedData)) {
-                if (parsedData.events) {
-                    parsedData = parsedData.events;
-                } else if (parsedData.event_data) {
-                    parsedData = parsedData.event_data;
-                } else {
-                    break;
-                }
-            }
-            
-            // 如果成功解開成陣列，就放回畫面上
-            if (Array.isArray(parsedData)) {
-                events.value = parsedData;
-                console.log("成功從雲端解析並還原行程資料！", events.value);
-            } else {
-                console.error("無法解析的雲端資料結構", rawData);
-            }
-        }
-    }
-};
 
-
-*/
 let cloudRevision = null;
 let cloudBaselineCount = 0;
 const checkUserAndFetchData = async () => {
@@ -752,41 +713,11 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                 // 初始化 Supabase 客戶端
 const supabase = { auth: { getUser: async () => ({data:{user:null},error:null}), signInWithOtp: async () => ({error:{message:'測試版不提供雲端登入'}}), signOut: async () => ({error:null}) }, from: () => { throw new Error('測試版禁止雲端存取'); } };
 
-// 範例：雲端同步開關（可以做個按鈕切換，或預設自動背景同步）
-// 當畫面有異動時，除了原本的 testStorage，也能自動備份到 Supabase
+// 測試版保留同步介面，但 Supabase stub 會阻止實際雲端讀寫。
 
 const lastSyncTime = ref(''); // 宣告時間變數
 
-/* 舊版同步邏輯，已停用
-const syncToCloud = async (dataToSync) => {
-    if (!currentUser.value) return;
-    
-    try {
-        const currentTimeISO = new Date().toISOString();
-        
-        const { error } = await supabase
-            .from('idol_events')
-            .upsert({ 
-                user_id: currentUser.value.id, 
-                event_data: dataToSync,
-                updated_at: currentTimeISO
-            }, { 
-                onConflict: 'user_id' 
-            });
 
-        if (!error) {
-            // 成功同步後，把時間轉成好看的格式顯示在畫面上
-            lastSyncTime.value = new Date(currentTimeISO).toLocaleTimeString();
-        } else {
-            console.error("雲端同步失敗:", error.message);
-        }
-    } catch (err) {
-        console.error("同步發生異常:", err);
-    }
-};
-
-
-*/
 let cloudSyncTimer = null;
 let cloudWriteQueue = Promise.resolve();
 const syncToCloud = () => {
@@ -848,91 +779,7 @@ const syncToCloud = () => {
         });
     }, 1200);
 };
-/* 舊版重複監聽，已停用
-// 讓原本的 watch 多執行一個雲端備份（或保留 testStorage 不變）
-watch(events, (newVal) => {
-    testStorage.setItem('idolEvents', JSON.stringify(newVal)); // 保留你原本的
-    syncToCloud(newVal); // 默默在背景自動上傳雲端備份！
-}, { deep: true });
-  // 🌟 整合唯一的 onMounted，確保開機時正確讀取資料並關閉防護
-onMounted(async () => {
-    // 1. 先檢查登入狀態並嘗試從 Supabase 雲端抓取資料
-    await checkUserAndFetchData();
-    
-    // 2. 如果雲端沒有資料，才退回讀取手機本機的 testStorage 作為備份
-    if (!events.value || events.value.length === 0) {
-        const savedEvents = testStorage.getItem('idolEvents');
-        if (savedEvents) {
-            try {
-                events.value = JSON.parse(savedEvents);
-            } catch (e) {
-                console.error("解析本機資料失敗", e);
-            }
-        }
-    }
 
-    if (!currentUser.value) {try {activityCategoryMap.value=JSON.parse(testStorage.getItem('idolActivityCategories')||'{}')} catch(e){console.warn(e)}}
-    if (!currentUser.value) {try {confirmedSeries.value=JSON.parse(testStorage.getItem('idolConfirmedSeries')||'{}');rejectedSeries.value=JSON.parse(testStorage.getItem('idolRejectedSeries')||'{}')}catch(e){console.warn(e)}}
-    // New category-based recap is enabled by default; users can still switch back in Settings.
-    useCategoryStats.value=true;
-    testStorage.setItem('idolUseCategoryStats','true');
-    // 3. 🌟 關鍵：資料載入完成後，等待 0.5 秒再解除防護，防止自動覆蓋！
-    setTimeout(() => {
-        isInitializing.value = false;
-    }, 500);
-});
-                
-                watch(customTitle, (newVal) => testStorage.setItem('appTitle', newVal));
-                watch(events, (newVal) => testStorage.setItem('idolEvents', JSON.stringify(newVal)), { deep: true });
-                watch(themeColor, (newVal) => testStorage.setItem('idolTheme', newVal));
-                
-// 🌟 讓修改 App 標題時，同時存本機並備份到雲端
-watch(customTitle, (newVal) => {
-    testStorage.setItem('appTitle', newVal);
-    syncToCloud({
-        events: events.value,
-        fandoms: fandoms.value,
-        customTitle: newVal,
-        yearlyBudget: yearlyBudget.value,
-        themeColor: themeColor.value,
-        updated_at: new Date().toISOString()
-    });
-});
-
-// 行程原本的 watch（保留並加上雲端備份）
-watch(events, (newVal) => {
-    testStorage.setItem('idolEvents', JSON.stringify(newVal));
-    syncToCloud(events.value); 
-}, { deep: true });
-
-// 🌟 讓修改主題顏色時，同時存本機並備份到雲端
-watch(themeColor, (newVal) => {
-    testStorage.setItem('idolTheme', newVal);
-    syncToCloud({
-        events: events.value,
-        fandoms: fandoms.value,
-        customTitle: customTitle.value,
-        yearlyBudget: yearlyBudget.value,
-        themeColor: newVal,
-        updated_at: new Date().toISOString()
-    });
-});
-
-// 🌟 讓修改年度預算時，同時存本機並備份到雲端
-watch(yearlyBudget, (newVal) => {
-    testStorage.setItem('idolYearlyBudget', newVal);
-    syncToCloud({
-        events: events.value,
-        fandoms: fandoms.value,
-        customTitle: customTitle.value,
-        yearlyBudget: newVal,
-        themeColor: themeColor.value,
-        updated_at: new Date().toISOString()
-    });
-});
-
-
-*/
 onMounted(async () => {
     const result = await checkUserAndFetchData();
     loadError.value = result.status === 'error';
@@ -1851,8 +1698,6 @@ const replayIndex = ref(-1);
 const replayEvent = ref(null);
 let replayTimer = null;
 let replayMarker = null;
-let replayPlaneMarker = null;
-let replayPlaneFrame = null;
 const replayStops = computed(() => mapFilteredEvents.value
     .filter(validVenueCoords)
     .slice().sort((a,b) => String(a.date || '').localeCompare(String(b.date || ''))
@@ -1860,12 +1705,6 @@ const replayStops = computed(() => mapFilteredEvents.value
         || String(a.id || '').localeCompare(String(b.id || ''))));
 const clearReplayTimer = () => { if (replayTimer !== null) clearTimeout(replayTimer); replayTimer = null; };
 const clearReplayMarker = () => { if (map && replayMarker) { replayMarker.closePopup(); map.removeLayer(replayMarker); } replayMarker = null; };
-const clearReplayPlane = () => {
-    if (replayPlaneFrame !== null) cancelAnimationFrame(replayPlaneFrame);
-    replayPlaneFrame = null;
-    if (map && replayPlaneMarker) map.removeLayer(replayPlaneMarker);
-    replayPlaneMarker = null;
-};
 const stopReplay = () => {
     clearReplayTimer();
     replayPlaying.value = false;
@@ -1873,7 +1712,6 @@ const stopReplay = () => {
     replayIndex.value = -1;
     replayEvent.value = null;
     clearReplayMarker();
-    clearReplayPlane();
 };
 const replayPopupHtml = stop => {
     const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
@@ -1950,7 +1788,6 @@ const pauseReplay = () => {
     clearReplayTimer();
     replayPlaying.value = false;
     replayPaused.value = true;
-    clearReplayPlane();
     if (map) map.stop();
 };
 const startReplay = () => {
@@ -1969,7 +1806,6 @@ const startReplay = () => {
 const jumpReplayStop = (index) => {
     if (!map || !replayStops.value.length || index < 0 || index >= replayStops.value.length) return;
     clearReplayTimer();
-    clearReplayPlane();
     replayPlaying.value = false;
     replayPaused.value = true;
     map.stop();
@@ -2149,58 +1985,6 @@ const addToGoogleCalendar=()=>{
                     reader.readAsText(file);
                 };
 
-                const processImport = () => {
-                    try {
-                        const data = JSON.parse(importJson.value);
-                        if (Array.isArray(data)) {
-                            const newEvts = data.map(d => {
-                                let title = d.title || d['活動名稱'] || '未命名活動';
-                                let artist = d.artist || d['歌手'] || '';
-                      
-                                let location = d.location || d['地點'] || '';
-               
-                                let time = d.time || d['時間'] || '00:00';
-                             
-                                let color = d.color || d['應援色'] || ''; 
-                                let seat = d.seat || d['座位'] || '';
-              
-                                let memo = d.memo || d['心得'] || '';
-                                let rawDate = d.date || d['日期'] || '';
-                   
-                 
-                                let formattedDate = new Date().toLocaleDateString('sv-SE');
-                                if (rawDate) {
-                                    const str = String(rawDate).trim();
-                                    if (/^\d{6}$/.test(str)) formattedDate = `20${str.substring(0, 2)}-${str.substring(2, 4)}-${str.substring(4, 6)}`;
-                                    else if (/^\d{8}$/.test(str)) formattedDate = `${str.substring(0, 4)}-${str.substring(4, 6)}-${str.substring(6, 8)}`;
-                                    else if (str.includes('-') || str.includes('/')) formattedDate = str.replace(/\//g, '-');
-                                }
-                                
-                                let expenses = [];
-                                if (d.expenses && Array.isArray(d.expenses)) {
-                   
-                                    expenses = d.expenses.map(exp => ({
-                                        item: exp.item || exp['項目'] || '未分類',
-                           
-                                        amount: Number(exp.amount) || Number(exp['金額']) || 0
-                                    
-                                    })).filter(exp => exp.amount > 0);
-                                } else {
-                                    let price = d.price || d['票價'] || d['金額'] || 0;
-                                    if (price > 0) expenses.push({ item: '門票', amount: price });
-                                }
-                                
-                                return { id: Date.now()+Math.random(), title, artist, date: formattedDate, time, location, color, expenses, seat, memo, checklist: [], lat: null, lng: null, coverUrl: '', sticker: '' };
-                            });
-                            events.value = [...events.value, ...newEvts];
-                            showImportModal.value = false;
-                            alert(`成功匯入 ${newEvts.length} 筆！`);
-                        } else { alert('格式錯誤');
-                        }
-                    } catch(e) { alert('JSON 格式錯誤');
-                    }
-                };
-                
                 const importMode = ref('table');
                 const readImportFile = async event => {
                     const file = event.target.files && event.target.files[0];
