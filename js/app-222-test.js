@@ -1712,33 +1712,25 @@ const replayPaused = ref(false);
 const replayIndex = ref(-1);
 const replayEvent = ref(null);
 let replayTimer = null;
-let replayMarker = null;
 const replayStops = computed(() => mapFilteredEvents.value
     .filter(validVenueCoords)
     .slice().sort((a,b) => String(a.date || '').localeCompare(String(b.date || ''))
         || String(a.time || '').localeCompare(String(b.time || ''))
         || String(a.id || '').localeCompare(String(b.id || ''))));
 const clearReplayTimer = () => { if (replayTimer !== null) clearTimeout(replayTimer); replayTimer = null; };
-const clearReplayMarker = () => { if (map && replayMarker) { replayMarker.closePopup(); map.removeLayer(replayMarker); } replayMarker = null; };
 const stopReplay = () => {
     clearReplayTimer();
     replayPlaying.value = false;
     replayPaused.value = false;
     replayIndex.value = -1;
     replayEvent.value = null;
-    clearReplayMarker();
 };
 const showReplayStop = (index, focus=true) => {
     const stop = replayStops.value[index];
     if (!stop || !map) { stopReplay(); return; }
-    clearReplayMarker();
     replayIndex.value = index;
     replayEvent.value = stop;
     const coords = [Number(stop.lat), Number(stop.lng)];
-    replayMarker = L.circleMarker(coords, {
-        radius: 13, color: '#fff', weight: 4, fillColor: getEventColor(stop),
-        fillOpacity: 1, interactive: false
-    }).addTo(map);
     if (focus) {
         const zoom = Math.max(map.getZoom(), 15);
         const target = map.project(L.latLng(coords), zoom).add([0, -65]);
