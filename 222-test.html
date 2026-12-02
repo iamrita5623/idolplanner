@@ -603,8 +603,8 @@
 <div class="flex justify-between items-center gap-2 text-xs"><div class="min-w-0 text-slate-600">已踏足 {{filteredMapEventsCount}} 個活動地點<span v-if="missingCoordsCount" class="text-orange-500 block">{{missingCoordsCount}} 筆待定位</span></div><div class="text-right shrink-0"><div class="font-bold text-sm" :style="{color:themeColor}">{{totalDistance===null?'—':Number(totalDistance).toLocaleString('zh-TW')}} <span v-if="totalDistance!==null" class="text-xs font-normal">km</span></div><div class="text-[10px] text-slate-500">追星里程</div></div></div>
 <p v-if="mapDistanceDetails.homeMissing" class="text-xs text-orange-500">請至設定填寫出發城市</p><p v-else-if="mapDistanceDetails.missing>0" class="text-xs text-orange-500">{{mapDistanceDetails.missing}} 筆未定位，未計入里程</p>
 </div></div>
-<div v-if="mapMarkerHintVisible" class="absolute top-[76px] left-1/2 -translate-x-1/2 z-40 bg-slate-900/90 text-white text-xs px-3 py-2 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
-<i class="ph ph-map-pin"></i><span>點地點查看活動</span><button type="button" @click="dismissMapMarkerHint" class="ml-1 text-white/70" aria-label="關閉提示"><i class="ph ph-x"></i></button>
+<div v-if="mapMarkerHintVisible" class="absolute top-[76px] left-1/2 -translate-x-1/2 z-40 text-xs px-3 py-2 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'#fff'}">
+<i class="ph ph-map-pin"></i><span>點地點查看活動</span><button type="button" @click="dismissMapMarkerHint" class="ml-1 opacity-70" aria-label="關閉提示"><i class="ph ph-x"></i></button>
 </div>
 <div v-if="showVenueList" class="absolute inset-0 z-[1000] bg-black/20 flex items-end" @click.self="showVenueList=false">
 <div class="venue-list-sheet bg-white rounded-t-2xl w-full max-h-[75%] flex flex-col shadow-xl min-w-0 overflow-hidden">
@@ -1412,7 +1412,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=74"></script>
+<script src="./js/app-222-test.js?v=75"></script>
     
 </body>
 </html>
