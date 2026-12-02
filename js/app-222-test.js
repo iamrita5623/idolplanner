@@ -2119,7 +2119,7 @@ const addToGoogleCalendar=()=>{
                 };
                 const importPreview=ref(null);
 watch([importJson,importMode,showImportModal],()=>{importPreview.value=null;});
-const importKey=e=>JSON.stringify([e.date,String(e.title||'').trim().toLowerCase(),String(e.artist||'').trim().toLowerCase()]);
+const importKey=e=>JSON.stringify([e.date,String(e.title||'').trim().toLowerCase(),normalizedArtists(e).map(x=>x.trim().toLowerCase()).sort().join('|'),String(e.time||'').trim()]);
 const processImportSafe = async () => { importPreview.value=null;
                     if(backupBusy.value)return alert('已有匯入或還原作業進行中。');
                     if (currentUser.value && !cloudReady.value) {
@@ -2152,12 +2152,12 @@ const processImportSafe = async () => { importPreview.value=null;
                             return !Number.isNaN(d.getTime()) && d.toLocaleDateString('sv-SE') === value ? value : null;
                         };
                         const invalid=[];const valid=[];
-data.forEach((d,i)=>{const reasons=[];if(!d||typeof d!=='object'||Array.isArray(d)){invalid.push({row:i+1,reason:'行程必須是物件'});return;}if(!formatDate(d.date??d['日期']))reasons.push('日期錯誤');if(!String(d.title??d['活動名稱']??'').trim())reasons.push('缺少活動名稱');if(!String(d.artist??d['歌手']??'').trim())reasons.push('缺少藝人');if(Array.isArray(d.expenses)&&d.expenses.some(e=>!e||typeof e!=='object'||!Number.isFinite(Number(e.amount??e['金額']??0))||Number(e.amount??e['金額']??0)<0))reasons.push('支出格式錯誤');if(reasons.length)invalid.push({row:i+1,reason:reasons.join('、'),title:String(d.title??d['活動名稱']??'')});else valid.push({d,row:i+1});});
+data.forEach((d,i)=>{const reasons=[];if(!d||typeof d!=='object'||Array.isArray(d)){invalid.push({row:i+1,reason:'行程必須是物件'});return;}if(!formatDate(d.date??d['日期']))reasons.push('日期錯誤');if(!String(d.title??d['活動名稱']??'').trim())reasons.push('缺少活動名稱');if(!normalizedArtists({...d,artist:d.artist??d['歌手']??''}).length)reasons.push('缺少藝人');if(d.expenses!=null&&!Array.isArray(d.expenses))reasons.push('支出必須為清單');if(!Array.isArray(d.expenses)&&(!Number.isFinite(Number(d.price??d['票價']??d['金額']??0))||Number(d.price??d['票價']??d['金額']??0)<0))reasons.push('票價格式錯誤');if(Array.isArray(d.expenses)&&d.expenses.some(e=>!e||typeof e!=='object'||!Number.isFinite(Number(e.amount??e['金額']??0))||Number(e.amount??e['金額']??0)<0))reasons.push('支出格式錯誤');if(reasons.length)invalid.push({row:i+1,reason:reasons.join('、'),title:String(d.title??d['活動名稱']??'')});else valid.push({d,row:i+1});});
 const incoming = valid.map(({d,row}) => {
                             const expenses = Array.isArray(d.expenses)
-                                ? d.expenses.map(e => ({item:e.item || e['項目'] || '未分類',
+                                ? d.expenses.map(e => ({...e,item:e.item || e['項目'] || '未分類',
                                     amount:Number(e.amount ?? e['金額'] ?? 0)}))
-                                    .filter(e => Number.isFinite(e.amount) && e.amount > 0)
+                                    .filter(e => Number.isFinite(e.amount) && e.amount >= 0)
                                 : (() => {
                                     const amount = Number(d.price ?? d['票價'] ?? d['金額'] ?? 0);
                                     return Number.isFinite(amount) && amount > 0 ? [{item:'門票',amount}] : [];
@@ -2165,17 +2165,18 @@ const incoming = valid.map(({d,row}) => {
                             return {
                                 row, id: Date.now() + Math.random(),
                                 title: String(d.title ?? d['活動名稱']).trim(),
-                                artist: String(d.artist ?? d['歌手'] ?? '').trim(),
+                                artist: normalizedArtists({...d,artist:d.artist??d['歌手']??''}).join('、'),
+                                artists: normalizedArtists({...d,artist:d.artist??d['歌手']??''}),
                                 date: formatDate(d.date ?? d['日期']),
-                                time: d.time || d['時間'] || '00:00',
+                                time: d.time || d['時間'] || '',
                                 location: d.location || d['地點'] || '',
                                 color: d.color || d['應援色'] || '',
                                 expenses,
                                 seat: d.seat || d['座位'] || '',
                                 memo: d.memo || d['心得'] || '',
                                 checklist: Array.isArray(d.checklist) ? d.checklist : [],
-                                lat: d.lat == null ? null : Number(d.lat),
-                                lng: d.lng == null ? null : Number(d.lng),
+                                lat: d.lat == null || String(d.lat).trim()==='' ? null : Number(d.lat),
+                                lng: d.lng == null || String(d.lng).trim()==='' ? null : Number(d.lng),
                                 coverUrl: d.coverUrl || '',
                                 ticketPhoto: typeof d.ticketPhoto==='string'&&d.ticketPhoto.startsWith('data:image/jpeg;base64,')?d.ticketPhoto:'',
                                 sticker: d.sticker || ''
