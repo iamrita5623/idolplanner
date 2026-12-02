@@ -310,6 +310,45 @@ const selectedMergeVenues=computed(()=>visibleVenueGroups.value.filter(g=>mergeV
 const isFavoriteVenue=g=>favoriteVenues.value.some(x=>venueKey(x)===venueKey(g));
 const toggleFavoriteVenue=g=>{if(isFavoriteVenue(g))favoriteVenues.value=favoriteVenues.value.filter(x=>venueKey(x)!==venueKey(g));else if(venueName(g)&&validVenueCoords(g))favoriteVenues.value=[...favoriteVenues.value,{location:venueName(g),lat:Number(g.lat),lng:Number(g.lng)}];};
 const focusVenue=g=>{if(!validVenueCoords(g)||!map)return;showVenueList.value=false;stopReplay();map.setView([Number(g.lat),Number(g.lng)],15);};
+const mapCorrectionVenue=ref(null);
+const mapCorrectionCoords=ref(null);
+let mapCorrectionMarker=null;
+const clearMapCorrectionMarker=()=>{if(map&&mapCorrectionMarker){map.removeLayer(mapCorrectionMarker);}mapCorrectionMarker=null;};
+const cancelMapCorrection=()=>{clearMapCorrectionMarker();mapCorrectionVenue.value=null;mapCorrectionCoords.value=null;if(map)map.off('click',onMapCorrectionClick);};
+const setMapCorrectionCoords=(latlng)=>{
+ if(!latlng||!Number.isFinite(Number(latlng.lat))||!Number.isFinite(Number(latlng.lng)))return;
+ mapCorrectionCoords.value=[Number(latlng.lat),Number(latlng.lng)];
+ clearMapCorrectionMarker();
+ if(!map)return;
+ mapCorrectionMarker=L.marker(mapCorrectionCoords.value,{draggable:true,title:'拖曳調整場館位置'}).addTo(map);
+ mapCorrectionMarker.on('dragend',()=>{const p=mapCorrectionMarker.getLatLng();mapCorrectionCoords.value=[p.lat,p.lng];});
+};
+function onMapCorrectionClick(e){if(mapCorrectionVenue.value)setMapCorrectionCoords(e.latlng);}
+const startMapCorrection=g=>{
+ if(!g||!validVenueCoords(g)||!map)return;
+ stopReplay();
+ showVenueList.value=false;
+ cancelMapCorrection();
+ mapCorrectionVenue.value={key:g.key||venueKey(g),location:g.location,lat:Number(g.lat),lng:Number(g.lng)};
+ setMapCorrectionCoords({lat:Number(g.lat),lng:Number(g.lng)});
+ map.setView([Number(g.lat),Number(g.lng)],16);
+ map.on('click',onMapCorrectionClick);
+};
+const saveMapCorrection=()=>{
+ const d=mapCorrectionVenue.value,c=mapCorrectionCoords.value;
+ if(!d||!Array.isArray(c)||c.length!==2||!Number.isFinite(c[0])||!Number.isFinite(c[1]))return;
+ const rows=events.value.filter(e=>venueKey(e)===d.key);
+ if(!rows.length){alert('找不到要更新的場館資料。');cancelMapCorrection();return;}
+ if(!confirm('將「'+d.location+'」的 '+rows.length+' 筆行程更新為目前地圖位置？'))return;
+ const oldFavorite=favoriteVenues.value.find(g=>venueKey(g)===d.key);
+ for(const e of rows){e.lat=c[0];e.lng=c[1];}
+ if(oldFavorite){
+   favoriteVenues.value=favoriteVenues.value.filter(g=>venueKey(g)!==d.key);
+   favoriteVenues.value.push({location:d.location,lat:c[0],lng:c[1]});
+ }
+ cancelMapCorrection();
+ nextTick(()=>initMap(true));
+};
 const useFavoriteVenue=g=>{form.value.location=g.location;form.value.lat=g.lat;form.value.lng=g.lng;searchError.value='已帶入收藏場館座標，請確認地點';};
 const venueMergeUndo=ref(null);
 const undoVenueMerge=()=>{const u=venueMergeUndo.value;if(!u)return;const same=(a,b)=>a&&b&&a.location===b.location&&a.lat===b.lat&&a.lng===b.lng;const changed=u.after.some(b=>!same(events.value.find(e=>e.id===b.id),b));const favChanged=JSON.stringify(favoriteVenues.value)!==JSON.stringify(u.favoritesAfter);if(changed||favChanged){alert('合併後已有場館或收藏異動，為避免覆蓋新資料，無法自動復原。');return;}if(!confirm('復原最近一次場館合併？其他行程內容不會變更。'))return;for(const b of u.before){const e=events.value.find(x=>x.id===b.id);e.location=b.location;e.lat=b.lat;e.lng=b.lng;}favoriteVenues.value=u.favoritesBefore;venueMergeUndo.value=null;resetVenueSelection();};
@@ -2360,7 +2399,7 @@ const generateShareImageLegacy = () => {
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomColor, suggestedArtistColor, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats,
                     handleFileUpload, imageUploadBusy, storageStatus, storageError, retryStorage, 
-replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, mapSummaryExpanded, mapMarkerHintVisible, dismissMapMarkerHint, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, selectedMapArtist, selectedMapCategory, mapArtists, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, venueMergeUndo, undoVenueMerge, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, expenseEdit, saveExpenseEdit, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
+replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, mapSummaryExpanded, mapMarkerHintVisible, dismissMapMarkerHint, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, selectedMapArtist, selectedMapCategory, mapArtists, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, mapCorrectionVenue, mapCorrectionCoords, startMapCorrection, saveMapCorrection, cancelMapCorrection, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, venueMergeUndo, undoVenueMerge, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, expenseEdit, saveExpenseEdit, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
 
                 };
             }
