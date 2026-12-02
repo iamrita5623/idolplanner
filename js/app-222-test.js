@@ -1895,30 +1895,14 @@ const animateReplayTravel = (from,to,done) => {
         replayTimer=setTimeout(done,720);
         return;
     }
-    clearReplayPlane();
     if (replayMarker) replayMarker.closePopup();
     const bounds=L.latLngBounds([start,end]);
     map.fitBounds(bounds,{padding:[70,70],maxZoom:8,animate:true,duration:0.55});
-    const bearing=Math.atan2(end[1]-start[1],end[0]-start[0])*180/Math.PI;
-    const icon=L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],html:'<div style="font-size:25px;line-height:30px;text-align:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28));transform:rotate('+bearing+'deg)">✈️</div>'});
-    replayPlaneMarker=L.marker(start,{icon,interactive:false,zIndexOffset:1200}).addTo(map);
-    const launch=performance.now()+420,duration=Math.min(2200,Math.max(1300,900+km*0.45));
-    const step=now=>{
-        if(!replayPlaying.value || !replayPlaneMarker){clearReplayPlane();return;}
-        if(now<launch){replayPlaneFrame=requestAnimationFrame(step);return;}
-        const t=Math.min(1,(now-launch)/duration);
-        const eased=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-        const lat=start[0]+(end[0]-start[0])*eased, lng=start[1]+(end[1]-start[1])*eased;
-        replayPlaneMarker.setLatLng([lat,lng]);
-        if(t>0.12 && t<0.88) map.panTo([lat,lng],{animate:false});
-        if(t<1) replayPlaneFrame=requestAnimationFrame(step);
-        else {
-            clearReplayPlane();
-            map.flyTo(end, Math.max(map.getZoom(),15), {duration:0.65});
-            replayTimer=setTimeout(done,650);
-        }
-    };
-    replayPlaneFrame=requestAnimationFrame(step);
+    replayTimer=setTimeout(() => {
+        if(!replayPlaying.value) return;
+        map.flyTo(end, 15, {duration:1.25});
+        replayTimer=setTimeout(done,1280);
+    },580);
 };
 const advanceReplay = () => {
     if (!replayPlaying.value) return;
