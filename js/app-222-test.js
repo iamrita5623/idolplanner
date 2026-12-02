@@ -446,6 +446,24 @@ const categoryFor=e=>{
  const key=activityKey(e);
  return Object.prototype.hasOwnProperty.call(activityCategoryMap.value,key)?activityCategoryMap.value[key]:'unknown';
 };
+const pruneActivityMetadata=()=>{
+ const liveKeys=new Set(events.value.map(activityKey));
+ activityCategoryMap.value=Object.fromEntries(Object.entries(activityCategoryMap.value).filter(([k])=>liveKeys.has(k)));
+ confirmedSeries.value=Object.fromEntries(Object.entries(confirmedSeries.value).filter(([k])=>liveKeys.has(k)));
+ const liveSeries=new Set(Object.values(confirmedSeries.value));
+ rejectedSeries.value=Object.fromEntries(Object.entries(rejectedSeries.value).filter(([k])=>liveSeries.has(k)||seriesCandidateGroups.value?.some?.(g=>g.id===k)));
+};
+const migrateActivityMetadata=(beforeEvent,afterEvent)=>{
+ if(!beforeEvent||!afterEvent)return;
+ const beforeKey=activityKey(beforeEvent),afterKey=activityKey(afterEvent);
+ if(beforeKey===afterKey)return;
+ if(Object.prototype.hasOwnProperty.call(activityCategoryMap.value,beforeKey)&&!Object.prototype.hasOwnProperty.call(activityCategoryMap.value,afterKey)){
+   activityCategoryMap.value={...activityCategoryMap.value,[afterKey]:activityCategoryMap.value[beforeKey]};
+ }
+ if(Object.prototype.hasOwnProperty.call(confirmedSeries.value,beforeKey)&&!Object.prototype.hasOwnProperty.call(confirmedSeries.value,afterKey)){
+   confirmedSeries.value={...confirmedSeries.value,[afterKey]:confirmedSeries.value[beforeKey]};
+ }
+};
 const activityGroups=computed(()=>{
  const map=new Map();
  events.value.forEach(e=>{const key=activityKey(e);if(!map.has(key))map.set(key,{key,artist:e.artist||'其他',title:e.title||'',count:0,suggested:suggestActivityCategory(e.title),customNames:new Set()});const g=map.get(key);g.count++;if(e.customCategory&&String(e.customCategory).trim())g.customNames.add(String(e.customCategory).trim())});
@@ -1663,7 +1681,12 @@ const editEvent = (evt) => {
 
                     if (isEditing.value) {
                         const idx = events.value.findIndex(e => e.id === form.value.id);
-                        if (idx !== -1) events.value[idx] = eventToSave;
+                        if (idx !== -1) {
+                            const beforeEvent=events.value[idx];
+                            migrateActivityMetadata(beforeEvent,eventToSave);
+                            events.value[idx] = eventToSave;
+                            pruneActivityMetadata();
+                        }
                     } else {
                         events.value.push({ ...eventToSave, id: Date.now().toString() });
                     }
@@ -1673,7 +1696,9 @@ const editEvent = (evt) => {
                 const deleteEvent = (id) => {
                     if (confirm('確定要刪除此行程嗎？此操作無法恢復。')) {
                         events.value = events.value.filter(e => e.id !== id);
+                        pruneActivityMetadata();
                         if(expandedEventId.value === id) expandedEventId.value = null;
+                        if(previewEvent.value?.id === id) previewEvent.value = null;
                     }
                 };
                 const toggleSettingsModal = () => showSettingsModal.value = !showSettingsModal.value;
