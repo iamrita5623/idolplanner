@@ -122,10 +122,9 @@ const cloudReady = ref(false);
 const loadError = ref(false); // 🌟 開機防護：剛開機時禁止自動上傳覆蓋
                 const selectedMapYear = ref(String(new Date().getFullYear())), selectedMapArtist=ref('ALL'),selectedMapCategory=ref('ALL');
 const mapSummaryExpanded = ref(false);
-const mapMarkerHintVisible = ref(testStorage.getItem('idolMapMarkerHintSeen') !== '1');
+const mapMarkerHintVisible = ref(true);
 const dismissMapMarkerHint = () => {
     mapMarkerHintVisible.value = false;
-    testStorage.setItem('idolMapMarkerHintSeen','1');
 };
 const mapArtists=computed(()=>[...new Set(events.value.flatMap(normalizedArtists))].sort((a,b)=>a.localeCompare(b,'zh-Hant')));
 const mapFilteredEvents=computed(()=>events.value.filter(e=>(selectedMapYear.value==='ALL'||String(e.date||'').startsWith(selectedMapYear.value))&&(selectedMapArtist.value==='ALL'||normalizedArtists(e).includes(selectedMapArtist.value))&&(selectedMapCategory.value==='ALL'||categoryFor(e)===selectedMapCategory.value)));
@@ -1780,6 +1779,8 @@ const pauseReplay = () => {
 };
 const startReplay = () => {
     if (replayPlaying.value || !replayStops.value.length || !map) return;
+    showVenueList.value = false;
+    map.closePopup();
     if (replayPaused.value && replayIndex.value >= 0) {
         replayPaused.value = false;
         replayPlaying.value = true;
@@ -1793,6 +1794,8 @@ const startReplay = () => {
 };
 const jumpReplayStop = (index) => {
     if (!map || !replayStops.value.length || index < 0 || index >= replayStops.value.length) return;
+    showVenueList.value = false;
+    map.closePopup();
     clearReplayTimer();
     replayPlaying.value = false;
     replayPaused.value = true;
@@ -1803,7 +1806,13 @@ const previousReplayStop = () => jumpReplayStop(replayIndex.value - 1);
 const nextReplayStop = () => jumpReplayStop(replayIndex.value < 0 ? 0 : replayIndex.value + 1);
 const openReplayEvent = () => { if(replayEvent.value) openEventPreview(replayEvent.value); };
 watch([selectedMapYear,selectedMapArtist,selectedMapCategory], stopReplay);
-watch(activeTab, tab => { if (tab !== 'map') stopReplay(); });
+watch(activeTab, tab => {
+    if (tab === 'map') mapMarkerHintVisible.value = true;
+    else {
+        mapMarkerHintVisible.value = false;
+        stopReplay();
+    }
+});
 watch(events, stopReplay, { deep: true });
 
                 // Calendar
