@@ -280,7 +280,7 @@
                         
                  
                        <div v-if="event.coverUrl" class="h-32 w-full bg-slate-100 relative overflow-hidden cursor-pointer" @click="toggleExpand(event.id)">
-                           <img :src="event.coverUrl" class="w-full h-full object-cover opacity-95 hover:opacity-100 transition-opacity" alt="Event Cover" onerror="this.style.display='none'">
+                           <img :key="event.coverUrl" :src="event.coverUrl" class="w-full h-full object-cover opacity-95 hover:opacity-100 transition-opacity" alt="Event Cover" @error="$event.target.style.visibility='hidden'" @load="$event.target.style.visibility='visible'">
                            <div v-if="getDaysDiff(event.date) >= 0 && viewMode === 'upcoming'" class="absolute top-2 right-2 z-10">
                                <span class="bg-black/60 backdrop-blur-md text-white text-[10px] px-2 py-1 rounded-lg font-bold">
                                    {{ getDaysDiff(event.date) === 0 ? 'D-DAY' : 'D-' + getDaysDiff(event.date) }}
@@ -520,7 +520,7 @@
                             
                             <div v-if="fan.coverUrl" class="w-full h-40 shrink-0 relative overflow-hidden bg-slate-100">
     
-                                <img :src="fan.coverUrl" class="w-full h-full object-cover rounded-xl" alt="Fandom Cover" onerror="this.style.display='none'">
+                                <img :key="fan.coverUrl" :src="fan.coverUrl" class="w-full h-full object-cover rounded-xl" alt="Fandom Cover" @error="$event.target.style.visibility='hidden'" @load="$event.target.style.visibility='visible'">
                             </div>
 
                             <div class="flex justify-between items-start gap-2 p-3 shrink-0 border-b border-slate-100">
@@ -901,7 +901,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                     <div class="ticket-stub bg-white rounded-3xl overflow-hidden relative text-slate-800">
                         <div class="h-20 relative flex items-center justify-center" :style="{ backgroundColor: getEventColor(ticketEvent) }">
      
-                            <img v-if="ticketEvent.coverUrl" :src="ticketEvent.coverUrl" class="absolute inset-0 w-full h-full object-cover opacity-95" alt="Event Cover" onerror="this.style.display='none'">
+                            <img v-if="ticketEvent.coverUrl" :key="ticketEvent.coverUrl" :src="ticketEvent.coverUrl" class="absolute inset-0 w-full h-full object-cover opacity-95" alt="Event Cover" @error="$event.target.style.visibility='hidden'" @load="$event.target.style.visibility='visible'">
                             <h2 :class="isColorLight(getEventColor(ticketEvent)) ? 'text-slate-800' : 'text-white'" 
                                 class="font-bold text-xl relative z-10 drop-shadow-md">{{ ticketEvent.artist }}</h2>
                         </div>
@@ -1284,7 +1284,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                                 </div>
                                 <p class="text-xs text-slate-400 mt-1">圖片會自動縮小後儲存於本機。</p>
                             </div>
-                            <div><label class="block text-sm font-medium text-slate-500 mb-1">實體票根照片（選填）</label><div v-if="form.ticketPhoto" class="space-y-1"><img :src="form.ticketPhoto" alt="票根照片預覽" class="w-full max-h-48 object-contain rounded-lg bg-slate-50"><button type="button" @click="form.ticketPhoto=''" class="text-xs text-red-500">移除票根照片</button></div><label class="flex items-center justify-center gap-2 border border-dashed rounded-lg p-2 text-xs text-slate-500"><i class="ph ph-image-square"></i>{{imageUploadBusy?'圖片處理中…':(form.ticketPhoto?'更換票根照片':'上傳票根照片')}}<input type="file" accept="image/*" :disabled="imageUploadBusy" @change="handleFileUpload($event,'ticket')" class="hidden"></label><p class="text-[10px] text-slate-400 mt-1">僅儲存於本機，不會取代行程封面。</p></div>
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">實體票根照片（選填）</label><div v-if="form.ticketPhoto" class="space-y-1"><img :src="form.ticketPhoto" alt="票根照片預覽" class="w-full max-h-48 object-contain rounded-lg bg-slate-50"><button type="button" @click="form.ticketPhoto=''" class="text-xs text-red-500">移除票根照片</button></div><label class="w-full py-3 bg-slate-50 text-slate-500 text-sm rounded-xl border-2 border-dashed border-slate-300 hover:bg-slate-100 cursor-pointer flex items-center justify-center gap-2"><i class="ph ph-image-square text-lg"></i>{{imageUploadBusy?'圖片處理中…':(form.ticketPhoto?'更換票根照片':'上傳票根照片')}}<input type="file" accept="image/*" :disabled="imageUploadBusy" @change="handleFileUpload($event,'ticket')" class="hidden"></label><p class="text-[10px] text-slate-400 mt-1">僅儲存於本機，不會取代行程封面。</p></div>
 <div class="grid grid-cols-[minmax(0,1fr)_96px] gap-3 items-end">
                                 <div><label class="block text-sm font-medium text-slate-500 mb-1">歌手/團體</label><div class="w-full bg-slate-50 rounded-xl p-2 flex flex-wrap items-center gap-1 min-h-[46px]"><span v-for="a in (form.artists||[])" :key="a" class="text-xs bg-white border rounded-lg px-2 py-1 inline-flex gap-1 items-center">{{a}}<button type="button" @click="removeFormArtist(a)" aria-label="移除藝人"><i class="ph ph-x"></i></button></span><input v-model="artistDraft" @keydown.enter.prevent="addFormArtist" placeholder="輸入藝人按 Enter" class="min-w-[90px] flex-1 bg-transparent border-none p-1 text-sm focus:ring-0"><button type="button" @click="addFormArtist" :style="{color:themeColor}" aria-label="加入藝人"><i class="ph ph-plus-circle"></i></button></div></div>
     
@@ -1455,7 +1455,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=99"></script>
+<script src="./js/app-222-test.js?v=100"></script>
     
 </body>
 </html>
