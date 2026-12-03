@@ -32,5 +32,18 @@ const summarizeCovers=(events,fandoms)=>{
  }
  return result;
 };
-root.IdolPlannerCoverMedia=Object.freeze({validateFile,encodeCover,describeCover,summarizeCovers});
+// Advisory preflight only. A server must atomically reserve bytes across users before uploading.
+const planCloudCover=(kind,value,quota)=>{
+ const info=describeCover(kind,value);
+ const localOnly=(reason)=>({action:'local-only',reason,bytes:info.bytes||0});
+ if(info.kind!=='local-jpeg')return localOnly(info.kind);
+ if(!quota||quota.enabled!==true)return localOnly('disabled');
+ const {limitBytes,usedBytes,reservedBytes,headroomBytes}=quota;
+ if(![limitBytes,usedBytes,reservedBytes,headroomBytes].every(v=>Number.isSafeInteger(v)&&v>=0)||limitBytes<=0)return localOnly('unknown-quota');
+ if(usedBytes>limitBytes||reservedBytes>limitBytes-usedBytes||headroomBytes>limitBytes-usedBytes-reservedBytes)return localOnly('quota-full');
+ const availableBytes=limitBytes-usedBytes-reservedBytes-headroomBytes;
+ if(info.bytes>availableBytes)return localOnly('quota-full');
+ return {action:'request-reservation',bytes:info.bytes,availableBytes};
+};
+root.IdolPlannerCoverMedia=Object.freeze({validateFile,encodeCover,describeCover,summarizeCovers,planCloudCover});
 })(typeof window!=='undefined'?window:globalThis);
