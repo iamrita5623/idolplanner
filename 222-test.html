@@ -152,6 +152,7 @@
  .settings-modal-panel{max-height:85vh;max-height:85dvh;}
 }
 </style>
+<style id="test-long-content">.break-anywhere{overflow-wrap:anywhere;word-break:normal}.home-summary-grid>div{height:auto;min-height:52px;min-width:0}.home-summary-grid>div:nth-child(2)>div:first-child{padding-inline:12px}</style>
 </head>
 <body class="text-slate-700 antialiased selection:bg-primary selection:text-white flex flex-col">
 
@@ -192,22 +193,22 @@
                 </div>
             </div>
             
-<div class="flex gap-2 mt-1" v-if="activeTab === 'home'">
-    <div :class="isThemeColorLight ? 'bg-black/10' : 'bg-white/20'" class="backdrop-blur-md rounded-xl p-2 flex-1 text-center h-13 flex flex-col justify-start pt-1.5">
+<div class="home-summary-grid grid grid-cols-3 gap-2 mt-1" v-if="activeTab === 'home'">
+    <div :class="isThemeColorLight ? 'bg-black/10' : 'bg-white/20'" class="backdrop-blur-md rounded-xl p-2 min-w-0 text-center h-13 flex flex-col justify-start pt-1.5">
         <div :class="isThemeColorLight ? 'text-slate-600' : 'text-white/80'" class="text-[10px] mb-0.5">倒數中</div>
         <div class="text-base font-bold leading-none">{{ upcomingCount }} 場</div>
     </div>
 
-    <div :class="isThemeColorLight ? 'bg-black/10' : 'bg-white/20'" class="backdrop-blur-md rounded-xl p-2 flex-1 text-center h-13 flex flex-col justify-start pt-1.5 relative">
+    <div :class="isThemeColorLight ? 'bg-black/10' : 'bg-white/20'" class="backdrop-blur-md rounded-xl p-2 min-w-0 text-center h-13 flex flex-col justify-start pt-1.5 relative">
         <div :class="isThemeColorLight ? 'text-slate-600' : 'text-white/80'" class="text-[10px] mb-0.5">今年支出</div>
-        <div class="text-base font-bold leading-none">{{ isYearlyPrivacy ? '***' : formatMoney(currentYearExpense) }}</div>
-        <button @click="isYearlyPrivacy = !isYearlyPrivacy" class="absolute top-1 right-1 opacity-50 p-1">
+        <div class="text-base font-bold leading-none break-anywhere">{{ isYearlyPrivacy ? '***' : formatMoney(currentYearExpense) }}</div>
+        <button type="button" @click="isYearlyPrivacy = !isYearlyPrivacy" :aria-label="isYearlyPrivacy?'顯示今年支出':'隱藏今年支出'" class="absolute top-1 right-1 opacity-50 p-1">
             <i class="ph text-[10px]" :class="isYearlyPrivacy ? 'ph-eye-slash' : 'ph-eye'"></i>
         </button>
     </div>
 
-    <div :class="isThemeColorLight ? 'bg-black/10' : 'bg-white/20'" class="backdrop-blur-md rounded-xl p-2 flex-1 text-center h-13 flex flex-col justify-start pt-1.5">
-        <div :class="isThemeColorLight ? 'text-slate-600' : 'text-white/80'" class="text-[10px] mb-1">預算已使用..</div>
+    <div :class="isThemeColorLight ? 'bg-black/10' : 'bg-white/20'" class="backdrop-blur-md rounded-xl p-2 min-w-0 text-center h-13 flex flex-col justify-start pt-1.5">
+        <div :class="isThemeColorLight ? 'text-slate-600' : 'text-white/80'" class="text-[10px] mb-1">預算已使用</div>
         <div class="px-1">
             <div class="w-full h-1 bg-black/10 rounded-full overflow-hidden mb-1">
                 <div class="h-full bg-white transition-all duration-500" 
@@ -406,18 +407,18 @@
                       
                                 </div>
                                 
-                                <div class="flex items-center justify-between mt-2 pt-2 border-t border-dashed border-slate-100">
+                                <div class="flex flex-wrap gap-2 items-center justify-between mt-2 pt-2 border-t border-dashed border-slate-100">
                   
     
-                                    <div class="flex items-center gap-2 text-slate-700">
+                                    <div class="flex flex-wrap min-w-0 items-center gap-2 text-slate-700">
                                         <i class="ph ph-wallet" :style="{ color: getEventColor(event) }"></i>
                                 
   
                                         <span class="font-bold text-xs">總支出: </span>
-                                        <span class="font-mono font-bold">
+                                        <span class="font-mono font-bold min-w-0 break-anywhere">
     {{ isEventPrivacy ? '***' : '$' + formatMoney(calculateTotal(event.expenses)) }}
 </span>
-<button @click.stop="isEventPrivacy = !isEventPrivacy" class="text-slate-400 hover:text-slate-500 ml-1 p-1 transition-colors">
+<button type="button" @click.stop="isEventPrivacy = !isEventPrivacy" :aria-label="isEventPrivacy?'顯示行程支出':'隱藏行程支出'" class="text-slate-400 hover:text-slate-500 ml-1 p-1 transition-colors">
     <i class="ph" :class="isEventPrivacy ? 'ph-eye-slash' : 'ph-eye'"></i>
 </button>
 
@@ -590,7 +591,7 @@
                                     </div>
                                 </div>
                                 
-                            <div class="mt-2 border-t border-slate-100 pt-1"><button type="button" @click="toggleFandomEvents(entry.key)" class="w-full flex items-center gap-2 text-xs text-slate-600 py-2"><i class="ph ph-list-bullets"></i><span class="flex-1 text-left">相關行程（{{fandomEvents(fan).length}}）</span><i :class="fandomOpen===entry.key?'ph ph-caret-up':'ph ph-caret-down'"></i></button><div v-if="fandomOpen===entry.key" class="space-y-1"><select v-if="fandomEvents(fan).length" v-model="fandomEventYear" aria-label="相關行程年度" class="bg-slate-100 rounded-lg p-2 text-sm w-full min-h-[40px]"><option value="ALL">全部年度</option><option v-for="y in fandomEventYears(fan)" :key="y" :value="y">{{y}} 年</option></select><p v-if="!fandomVisibleEvents(fan).length" class="text-xs text-slate-400 py-2">尚無相關行程</p><button v-for="e in fandomVisibleEvents(fan)" :key="e.id" @click="openEventPreview(e)" class="flex items-center gap-2 w-full text-left text-xs py-2 border-b border-slate-100"><span class="shrink-0 text-slate-500">{{e.date}}</span><span class="flex-1 min-w-0 truncate">{{e.title}}</span><i class="ph ph-caret-right shrink-0"></i></button></div></div></div>
+                            <div class="mt-2 border-t border-slate-100 pt-1"><button type="button" @click="toggleFandomEvents(entry.key)" class="w-full flex items-center gap-2 text-xs text-slate-600 py-2"><i class="ph ph-list-bullets"></i><span class="flex-1 text-left">相關行程（{{fandomEvents(fan).length}}）</span><i :class="fandomOpen===entry.key?'ph ph-caret-up':'ph ph-caret-down'"></i></button><div v-if="fandomOpen===entry.key" class="space-y-1"><select v-if="fandomEvents(fan).length" v-model="fandomEventYear" aria-label="相關行程年度" class="bg-slate-100 rounded-lg p-2 text-sm w-full min-h-[40px]"><option value="ALL">全部年度</option><option v-for="y in fandomEventYears(fan)" :key="y" :value="y">{{y}} 年</option></select><p v-if="!fandomVisibleEvents(fan).length" class="text-xs text-slate-400 py-2">{{fandomEvents(fan).length?'此年度沒有相關行程':'尚無相關行程'}}</p><button v-for="e in fandomVisibleEvents(fan)" :key="e.id" @click="openEventPreview(e)" class="flex items-center gap-2 w-full text-left text-xs py-2 border-b border-slate-100"><span class="shrink-0 text-slate-500">{{e.date}}</span><span class="flex-1 min-w-0 break-anywhere">{{e.title}}</span><i class="ph ph-caret-right shrink-0"></i></button></div></div></div>
    
                         </div>
 
@@ -800,11 +801,11 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                     <div class="bg-gradient-to-br from-slate-50 to-slate-100 p-3 rounded-xl border border-slate-100 flex flex-col justify-center">
 <div class="text-xs text-slate-500 mb-1 flex justify-between items-center">
     累計投資
-    <button @click="isStatsPrivacy = !isStatsPrivacy" class="text-slate-400">
+    <button type="button" @click="isStatsPrivacy = !isStatsPrivacy" :aria-label="isStatsPrivacy?'顯示累計投資':'隱藏累計投資'" class="text-slate-400">
         <i class="ph" :class="isStatsPrivacy ? 'ph-eye-slash' : 'ph-eye'"></i>
     </button>
 </div>
-<div class="text-xl font-bold text-slate-800 break-words"> 
+<div class="text-xl font-bold text-slate-800 min-w-0 break-anywhere"> 
     {{ isStatsPrivacy ? '***' : '$' + formatMoney(statsData.totalSpent) }}
 </div>
 
@@ -823,19 +824,673 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 <div v-if="recapMonthOpen" class="mt-2 border-t border-slate-100 pt-2">
 <div class="flex justify-between text-xs font-semibold"><span>{{recapMonthOpen}} 月 · {{recapMonthDetails[recapMonthOpen-1].count}} 場</span><span>{{isStatsPrivacy?'***':'$'+formatMoney(recapMonthDetails[recapMonthOpen-1].amount)}}</span></div>
 <p v-if="!recapMonthDetails[recapMonthOpen-1].count" class="text-xs text-slate-400 py-2">本月沒有活動</p>
-<button type="button" v-for="e in recapMonthDetails[recapMonthOpen-1].events" :key="e.id" @click="openEventPreview(e)" class="w-full flex items-center gap-2 py-2 border-b border-slate-100 text-left"><div class="flex-1 min-w-0"><div class="text-xs font-medium truncate">{{e.title||'未命名活動'}}</div><div class="text-[10px] text-slate-500 truncate">{{e.date}} · {{e.location||'未填地點'}}</div></div><span class="text-xs shrink-0">{{isStatsPrivacy?'***':'$'+formatMoney(calculateTotal(e.expenses))}}</span><i class="ph ph-caret-right text-xs text-slate-400"></i></button>
+<button type="button" v-for="e in recapMonthDetails[recapMonthOpen-1].events" :key="e.id" @click="openEventPreview(e)" class="w-full flex items-center gap-2 py-2 border-b border-slate-100 text-left"><div class="flex-1 min-w-0"><div class="text-xs font-medium truncate">{{e.title||'未命名活動'}}</div><div class="text-[10px] text-slate-500 truncate">{{e.date}} · {{e.location||'未填地點'}}</div></div><span class="text-xs min-w-0 max-w-[45%] text-right break-anywhere">{{isStatsPrivacy?'***':'</span><i class="ph ph-caret-right text-xs text-slate-400"></i></button>
 </div></div>
 <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex justify-between items-center gap-2"><div><h3 class="font-bold text-sm text-slate-800">追星里程</h3><p class="text-[10px] text-slate-500">依活動日期串接，年度出發及返回城市</p><p v-if="recapDistanceDetails.homeMissing" class="text-[10px] text-orange-500">請至設定填寫出發城市</p><p v-else-if="recapDistanceDetails.missing" class="text-[10px] text-orange-500">{{recapDistanceDetails.missing}} 筆未定位，未計入</p></div><div class="text-right shrink-0"><span class="text-lg font-bold" :style="{color:themeColor}">{{recapDistanceDetails.km===null?'—':formatMoney(recapDistanceDetails.km)}}</span><span v-if="recapDistanceDetails.km!==null" class="text-xs text-slate-500"> km</span><p class="text-[10px] text-slate-400">估算直線距離</p></div></div>
 <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100">
 <div class="flex justify-between items-center gap-2 mb-2"><h3 class="font-bold text-sm text-slate-800 min-w-0">費用分類統計</h3><button type="button" @click="openExpenseManager" class="text-xs text-slate-500 min-h-[36px] px-2 shrink-0 theme-soft-hover rounded-lg"><i class="ph ph-gear"></i> 分類管理</button></div>
 <p class="text-[10px] text-slate-500 mb-2">點選分類查看明細 · {{(expenseCategoryStats[expenseCategoryStats.length-1]?.details?.length||0)}} 筆未分類</p>
 <div v-for="row in expenseCategoryStats" :key="row.label" class="mb-2">
-<button type="button" @click="expenseOpen=expenseOpen===row.label?'':row.label" class="w-full flex justify-between items-center gap-2 text-left text-xs text-slate-600 py-2 min-h-[36px]" :aria-expanded="expenseOpen===row.label"><span class="min-w-0 break-words">{{row.label}} · {{row.count}} 場</span><span class="shrink-0 whitespace-nowrap">{{isStatsPrivacy ? '***' : 'NT$ '+formatMoney(row.amount)}} <i class="ph" :class="expenseOpen===row.label?'ph-caret-up':'ph-caret-down'"></i></span></button>
+<button type="button" @click="expenseOpen=expenseOpen===row.label?'':row.label" class="w-full flex justify-between items-center gap-2 text-left text-xs text-slate-600 py-2 min-h-[36px]" :aria-expanded="expenseOpen===row.label"><span class="min-w-0 break-words">{{row.label}} · {{row.count}} 場</span><span class="min-w-0 max-w-[55%] text-right break-anywhere">{{isStatsPrivacy ? '***' : 'NT$ '+formatMoney(row.amount)}} <i class="ph" :class="expenseOpen===row.label?'ph-caret-up':'ph-caret-down'"></i></span></button>
 <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" :style="{backgroundColor:themeColor,width:Math.max(0,row.amount)/expenseBarBase*100+'%'}"></div></div>
 <div v-if="expenseOpen===row.label" class="bg-slate-50 rounded-xl p-2 mt-2 space-y-2">
 <p v-if="!row.details.length" class="text-xs text-slate-400">沒有支出明細</p>
 <div v-for="d in [...row.details].sort((a,b)=>String(a.event.date||'').localeCompare(String(b.event.date||'')))" :key="d.event.id+'-'+d.index" class="border-b border-slate-200 pb-2 last:border-0">
-<div class="flex items-center gap-2 min-w-0"><span class="text-[10px] text-slate-500 shrink-0">{{String(d.event.date||'').slice(5).replace('-','/')}}</span><button type="button" @click="openEventPreview(d.event)" class="flex-1 min-w-0 text-left"><span class="block text-xs font-medium truncate">{{d.name||'未命名項目'}}</span><span class="block text-[10px] text-slate-500 truncate">{{d.event.title}}</span></button><span class="text-xs shrink-0">{{isStatsPrivacy?'***':'NT$ '+formatMoney(d.amount)}}</span><button type="button" aria-label="修改支出分類" @click="expenseEdit={detail:d,label:d.category,scope:'single'}" class="p-2 shrink-0 text-slate-500"><i class="ph ph-pencil-simple"></i></button></div>
+<div class="flex items-center gap-2 min-w-0"><span class="text-[10px] text-slate-500 shrink-0">{{String(d.event.date||'').slice(5).replace('-','/')}}</span><button type="button" @click="openEventPreview(d.event)" class="flex-1 min-w-0 text-left"><span class="block text-xs font-medium truncate">{{d.name||'未命名項目'}}</span><span class="block text-[10px] text-slate-500 truncate">{{d.event.title}}</span></button><span class="text-xs min-w-0 max-w-[40%] text-right break-anywhere">{{isStatsPrivacy?'***':'NT$ '+formatMoney(d.amount)}}</span><button type="button" aria-label="修改支出分類" @click="expenseEdit={detail:d,label:d.category,scope:'single'}" class="p-2 shrink-0 text-slate-500"><i class="ph ph-pencil-simple"></i></button></div>
+</div></div></div>
+<p class="text-[10px] text-slate-400">依支出名稱自動分類；可調整單筆或記住同名項目分類，不改動原始金額。</p></div>
+                <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-2"><h3 class="font-bold text-sm text-slate-800 flex items-center gap-2"><i class="ph ph-crown text-yellow-500"></i> 本命排行榜</h3><span class="text-[10px] text-slate-500 px-2 py-1 rounded-full">含見面/錄製/簽售</span></div>
+                    <div v-if="statsData.topArtists.length > 0" class="space-y-2">
+                 
+ 
+                        <div v-for="(artist, index) in statsData.topArtists" :key="artist.name" class="relative"><div class="flex justify-between text-sm mb-1 z-10 relative"><span class="font-bold text-slate-700"><span class="inline-block w-5 text-center mr-1" :class="{'text-yellow-500': index===0, 'text-gray-500': index===1, 'text-amber-700': index===2, 'text-slate-400': index > 2}">#{{index+1}}</span>{{ artist.name }}</span><span class="text-slate-500">{{ artist.count }} 次見面</span></div><div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden"><div class="h-full transition-all duration-1000 ease-out" :style="{ width: (artist.count / statsData.maxArtistCount * 100) + '%', backgroundColor: themeColor }"></div></div></div>
+                    </div>
+          
+         
+                    <div v-else class="text-center text-slate-400 text-sm py-4">區間內無資料</div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-2"><h3 class="font-bold text-sm text-slate-800 flex items-center gap-2"><i class="ph ph-trophy text-blue-500"></i> 大型演出/全勤成就</h3></div>
+                  
+                    <p class="text-xs text-slate-400 mb-3 bg-slate-50 p-2 rounded-lg"><i class="ph ph-info"></i> 僅計入：演唱會、音樂節、見面會、生日會（拼盤依活動名稱合併，不限偶像）</p>
+                    <div v-if="statsData.series.length > 0" class="space-y-2">
+                        <div v-for="item in statsData.series" :key="item.title" class="flex items-center justify-between border-b border-slate-50 pb-2 last:border-0"><span class="text-sm text-slate-600 truncate flex-1 pr-2 font-medium">{{ item.title }}</span><span class="text-white text-xs font-bold px-2 py-1 rounded-full" :style="{ backgroundColor: themeColor }">{{ item.count }} 場</span></div>
+                    </div>
+                    <div v-else class="text-center text-slate-400 text-sm py-4">區間內無資料</div>
+                </div>
+            </div>
+  
+       </main>
+
+        <button @click="openModal()" :style="{ backgroundColor: themeColor }"
+            class="absolute bottom-24 right-6 w-14 h-14 text-white rounded-full shadow-lg shadow-primary/40 flex items-center justify-center transform transition-transform hover:scale-110 active:scale-95 z-30 mb-safe"
+            v-if="activeTab === 'home'">
+            <i class="ph ph-plus text-2xl font-bold"></i>
+        </button>
+
+        <nav aria-label="主要分頁導覽" class="app-bottom-nav bg-white border-t border-slate-100 px-6 py-3 flex justify-between items-center shrink-0 w-full z-40 safe-pb">
+            <button @click="activeTab = 'home'" :aria-current="activeTab === 'home' ? 'page' : null" class="flex flex-col items-center gap-1 transition-colors w-16" 
+                :class="activeTab === 'home' ? '' : 'text-slate-400'" :style="{ color: activeTab === 'home' ? themeColor : '' }">
+                <i class="ph text-2xl ph-calendar-check" :class="{ 'ph-fill': activeTab === 'home', 'ph-bold': activeTab !== 'home' }"></i>
+                <span class="text-[10px] font-medium">行程</span>
+            </button>
+            <button @click="activeTab = 'fandom'" :aria-current="activeTab === 'fandom' ? 'page' : null" class="flex flex-col items-center gap-1 transition-colors w-16"
+                :class="activeTab === 'fandom' ? '' : 'text-slate-400'" :style="{ color: activeTab === 'fandom' ? themeColor : '' }">
+                <i class="ph text-2xl ph-heart-straight" :class="{ 'ph-fill': activeTab === 'fandom', 'ph-bold': activeTab !== 'fandom' }"></i>
+                <span class="text-[10px] font-medium">藝人</span>
+            </button>
+
+            <button @click="activeTab = 'map'" :aria-current="activeTab === 'map' ? 'page' : null" class="flex flex-col items-center gap-1 transition-colors w-16"
+                :class="activeTab === 'map' ? '' : 'text-slate-400'" :style="{ color: activeTab === 'map' ? themeColor : '' }">
+                <i class="ph text-2xl ph-map-trifold" :class="{ 'ph-fill': activeTab === 'map', 'ph-bold': activeTab !== 'map' }"></i>
+                <span class="text-[10px] font-medium">地圖</span>
+            </button>
+            <button @click="activeTab = 'stats'" :aria-current="activeTab === 'stats' ? 'page' : null" class="flex flex-col items-center gap-1 transition-colors w-16"
+                :class="activeTab === 'stats' ? '' : 'text-slate-400'" :style="{ color: activeTab === 'stats' ? themeColor : '' }">
+                <i class="ph text-2xl ph-chart-bar" :class="{ 'ph-fill': activeTab === 'stats', 'ph-bold': activeTab !== 'stats' }"></i>
+                <span class="text-[10px] font-medium">回顧</span>
+            </button>
+        </nav>
+
+        <transition name="fade">
+            
+            <div v-if="showTicketModal" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" @click.self="showTicketModal = false">
+                <div class="ticket-preview-panel w-full max-w-xs transform transition-all relative max-h-[90vh] overflow-y-auto overflow-x-hidden" @click.stop>
+                    <div class="ticket-stub bg-white rounded-3xl overflow-hidden relative text-slate-800">
+                        <div class="h-20 relative flex items-center justify-center" :style="{ backgroundColor: getEventColor(ticketEvent) }">
+     
+                            <img v-if="ticketEvent.coverUrl" :src="ticketEvent.coverUrl" class="absolute inset-0 w-full h-full object-cover opacity-95" alt="Event Cover" onerror="this.style.display='none'">
+                            <h2 :class="isColorLight(getEventColor(ticketEvent)) ? 'text-slate-800' : 'text-white'" 
+                                class="font-bold text-xl relative z-10 drop-shadow-md">{{ ticketEvent.artist }}</h2>
+                        </div>
+       
+                        <div class="p-6 text-center space-y-4">
+         
+                            <div><div class="text-xs text-slate-400 uppercase tracking-widest mb-1">EVENT</div><h3 class="text-xl font-bold leading-tight">{{ ticketEvent.title }}</h3></div>
+                            <div class="flex justify-between items-stretch border-b border-slate-100 pb-4">
+        
+                                <div class="flex-1 text-left min-w-0 pr-2">
+                                    <div class="text-[10px] text-slate-400 uppercase">DATE / TIME</div>
+                                    <div class="font-bold text-sm">{{ ticketEvent.date }}</div>
+                                    <div class="font-bold text-sm">{{ ticketEvent.time }}</div>
+                                </div>
+                   
+                                <div class="flex-1 text-right min-w-0 pl-2">
+   
+                                    <div class="text-[10px] text-slate-400 uppercase">LOCATION</div>
+                                    <div class="font-bold text-sm">{{ ticketEvent.location }}</div>
+    
+                    
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                             
+  
+                                <div class="text-left">
+                                    <div class="text-[10px] text-slate-400 uppercase">SEAT</div>
+                                    <div class="font-bold text-primary" :style="{ color: getEventColor(ticketEvent) }">{{ ticketEvent.seat || '無座席資訊' }}</div>
+                                </div>
+                                <div class="text-right">
+                             
+  
+                                    <div class="text-[10px] text-slate-400 uppercase">TICKET PRICE</div>
+                                    <div class="font-bold">${{ formatMoney(getTicketPrice(ticketEvent.expenses)) }}</div>
+                                </div>
+                
+    
+                            </div>
+                            <div v-if="ticketEvent.sticker" class="text-4xl absolute top-16 right-4 rotate-12 drop-shadow-md">{{ ticketEvent.sticker }}</div>
+                        </div>
+                        <div class="ticket-divider bg-[#f8fafc] -mx-2"></div>
+   
+                        <div class="bg-[#f8fafc] p-6 pt-4 text-center"><div aria-label="紀念票券條碼" class="ticket-barcode-graphic" role="img"></div><div class="ticket-barcode-number">{{ ticketEvent.id ? ticketEvent.id.toString().slice(-8) : '12345678' }}</div><p class="text-[10px] text-slate-400 mt-2">IDOL TRACKER EXCLUSIVE TICKET</p></div>
+                    </div>
+                    <details v-if="ticketEvent.ticketPhoto" class="mt-3 bg-white rounded-xl p-3"><summary class="text-sm cursor-pointer">查看實體票根照片</summary><img :src="ticketEvent.ticketPhoto" alt="實體票根照片" class="w-full object-contain mt-2 rounded-lg"></details><div class="flex justify-center pt-4 pb-2">
+                        <button @click="showTicketModal = false" aria-label="關閉票券" class="w-11 h-11 rounded-full bg-white/20 text-white flex items-center justify-center text-2xl shadow-lg border border-white/20"><i class="ph ph-x"></i></button>
+                    </div>
+                </div>
+            </div>
+      
+ 
+          </transition>
+
+        <transition name="slide-up">
+            <div v-if="calendarEvent && showCalendarModal" class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm" @click.self="showCalendarModal = false">
+                <div class="bg-white w-full max-w-sm rounded-t-3xl p-6 relative shadow-2xl safe-pb transform transition-transform duration-300 translate-y-0">
+                    <h3 class="font-bold text-lg mb-4 text-slate-800">選擇日曆類型</h3>
+   
+                    <div class="space-y-3">
+                        <button @click="addToiCal()" class="w-full py-3 theme-soft-action rounded-xl font-medium flex items-center justify-center gap-2 transition-colors">
+                            <i class="ph ph-apple-logo text-xl"></i> Apple/Outlook/其他日曆 (.ics)
+            
+                        </button>
+                        <button @click="addToGoogleCalendar()" class="w-full py-3 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl font-medium flex items-center justify-center gap-2 transition-colors">
+                            <i class="ph ph-google-logo text-xl"></i> Google 日曆
+                  
+                        </button>
+                    </div>
+                    <button @click="showCalendarModal = false" class="mt-4 text-sm text-slate-400 hover:text-slate-600">取消</button>
+                </div>
+            </div>
+        </transition>
+
+        <transition name="slide-up">
+  
+            <div v-if="showChangelogModal" class="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+                <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="showChangelogModal = false"></div>
+                <div class="changelog-modal-panel bg-white w-full max-w-md max-h-[70vh] sm:rounded-2xl rounded-t-3xl p-6 relative flex flex-col shadow-2xl overflow-hidden h-auto mb-safe">
+                    <div class="flex justify-between items-center mb-4 shrink-0">
+    
+                        <h2 class="text-xl font-bold text-slate-800">更新日誌 📄</h2>
+                        <button @click="showChangelogModal = false" class="bg-slate-100 p-2 rounded-full text-slate-500 hover:bg-slate-200"><i class="ph ph-x"></i></button>
+                    </div>
+                    <div class="overflow-y-auto flex-1 no-scrollbar space-y-6">
+
+                        <div v-for="log in changelogContent" :key="log.version" class="border-b pb-4 border-slate-100 last:border-0">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="font-bold text-lg text-slate-800">{{ log.version }}</span>
+                                <span class="text-xs text-slate-400">{{ log.date }}</span>
+                            </div>
+                            <ul class="list-disc list-inside text-sm text-slate-600 space-y-1 pl-4">
+                                <li v-for="(item, index) in log.items" :key="index">{{ item }}</li>
+                            </ul>
+                        </div>
+        
+                 
+                        <p class="text-center text-sm text-slate-400 pt-2">— 這是所有歷史版本紀錄 —</p>
+
+                    </div>
+                    <div class="shrink-0 pt-4">
+            
+                        <button @click="showChangelogModal = false" :style="{ backgroundColor: themeColor }" class="w-full text-white font-bold py-3 rounded-xl shadow-lg active:scale-95 transition-transform">返回</button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+<div v-if="showChecklistSettings" class="fixed inset-0 z-[9999] bg-black/40 flex items-center justify-center" @click.self="showChecklistSettings=false"><div class="bg-white rounded-2xl w-[90%] max-w-sm max-h-[80vh] flex flex-col shadow-xl"><div class="p-3 border-b flex justify-between items-center"><h3 class="text-sm font-bold">常用必帶項目</h3><button type="button" @click="showChecklistSettings=false"><i class="ph ph-x"></i></button></div><div class="p-3 space-y-2 overflow-y-auto"><div v-for="(item,i) in checklistDraft" :key="i" class="flex gap-2 items-center"><input v-model="checklistDraft[i]" class="flex-1 min-w-0 bg-slate-50 rounded-lg p-2 text-xs" placeholder="項目名稱"><button type="button" @click="checklistDraft.splice(i,1)" class="p-2 text-slate-500"><i class="ph ph-trash"></i></button></div><button type="button" @click="checklistDraft.push('')" class="w-full border border-dashed rounded-lg p-2 text-xs">＋ 新增項目</button><button type="button" @click="restoreChecklistDefaults" class="text-xs text-slate-500 underline">補回預設項目</button><p class="text-[10px] text-slate-500">只影響之後加入的常用項目，不會刪除既有行程清單。</p></div><div class="p-3 border-t flex gap-2"><button type="button" @click="showChecklistSettings=false" class="flex-1 text-xs">取消</button><button type="button" @click="saveChecklistSettings" class="flex-1 rounded-lg p-2 text-xs text-white" :style="{backgroundColor:themeColor}">儲存</button></div></div></div>
+<div v-if="showExpenseManager" class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40" @click.self="showExpenseManager=false">
+<div class="bg-white rounded-2xl w-[92%] max-w-sm max-h-[85vh] flex flex-col shadow-xl">
+<div class="flex justify-between items-center p-4 border-b"><h3 class="font-bold text-sm">費用分類管理</h3><button @click="showExpenseManager=false"><i class="ph ph-x"></i></button></div>
+<div class="overflow-y-auto p-3 space-y-2">
+<div v-for="(cat,i) in expenseDraft" :key="i" class="border rounded-lg p-2 space-y-1">
+<div class="flex items-center gap-1"><input v-model="cat.name" placeholder="分類名稱" class="min-w-0 flex-1 bg-slate-50 rounded p-1 text-sm"><button @click="moveExpenseDraft(i,-1)" :disabled="i===0"><i class="ph ph-caret-up"></i></button><button @click="moveExpenseDraft(i,1)" :disabled="i===expenseDraft.length-1"><i class="ph ph-caret-down"></i></button><button aria-label="刪除分類" @click="removeExpenseDraft(i)" class="text-slate-500"><i class="ph ph-trash"></i></button></div>
+<input v-model="cat.keywords" placeholder="辨識關鍵字，以逗號分隔" class="w-full bg-slate-50 rounded p-1 text-xs">
+</div>
+<div v-for="old in expenseCategories.filter(x=>!expenseDraft.some(d=>d.original===x.name))" :key="old.name" class="text-xs p-2 bg-slate-50 rounded">刪除 {{old.name}}：原手動分類轉移至<select v-model="expenseTransfers[old.name]" class="w-full mt-1 border rounded p-1"><option :value="undefined">未分類支出</option><option value="__auto__">重新自動判斷</option><option v-for="d in expenseDraft" :key="d.name">{{d.name}}</option></select></div>
+<div class="text-xs text-slate-500 p-2">未分類支出 <i class="ph ph-lock"></i>（系統保留，不可刪除）</div>
+<button @click="expenseDraft.push({name:'',keywords:'',original:''})" class="w-full border border-dashed rounded-lg p-2 text-xs">＋ 新增分類</button>
+<div class="flex flex-wrap gap-2 text-xs"><button v-if="expenseRemoved.length" @click="undoExpenseDraft" class="underline">復原剛才刪除</button><button @click="restoreExpenseDefaults" class="underline">補回預設分類及關鍵字</button><button v-if="expenseUndo" @click="undoExpenseSettings" class="underline">復原上一次已儲存設定</button></div><p class="text-[10px] text-slate-500">關鍵字衝突時保留未分類。刪除分類不會刪除支出；自動分類依新規則重新判斷。</p>
+</div><div class="p-3 border-t"><button @click="saveExpenseManager" :style="{backgroundColor:themeColor}" class="w-full rounded-lg p-2 text-sm text-white">完成</button></div>
+</div></div>
+<div v-if="showSettingsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" @click.self="showSettingsModal = false">
+    <div class="settings-modal-panel bg-white rounded-2xl shadow-2xl w-[calc(100%-24px)] max-w-sm flex flex-col max-h-[85dvh] overflow-hidden">
+        
+        <!-- 標題列 -->
+        <div class="settings-heading flex justify-between items-center shrink-0">
+            <h3 class="font-bold text-base text-slate-700">系統與主題設定 ⚙️</h3>
+            <button @click="showSettingsModal = false" class="bg-slate-100 p-2 rounded-full text-slate-500 hover:bg-slate-200 transition-colors">
+                <i class="ph ph-x"></i>
+            </button>
+        </div>
+
+        <!-- 內容捲動容器 -->
+        <div class="settings-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain custom-popup-scroll">
+            <div class="settings-sections space-y-3 text-left">
+
+<!-- 👤 雲端同步帳號（單一乾淨登入區塊） -->
+<div class="border-b border-slate-100 pb-3">
+    <p class="text-xs font-medium text-slate-600 mb-1.5">雲端同步帳號</p>
+    <p class="text-[10px] text-slate-400 mb-2 italic">222 測試版：僅使用獨立本機資料，雲端登入已停用</p>
+    <div class="flex items-center justify-center gap-2">
+        <template v-if="currentUser">
+            <!-- 已登入區塊：改用 flex-col 讓結構垂直排列，包含備份時間 -->
+            <div class="flex flex-col items-center gap-1 w-full">
+                <div class="flex items-center justify-center gap-2">
+                    <span class="text-xs text-slate-700 font-bold">👤 已登入</span>
+                    <button @click="logout" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg transition-colors">登出</button>
+                </div>
+                <!-- 📍 新增：顯示最後備份時間 -->
+                <p v-if="lastSyncTime" class="text-[10px] text-slate-400 mt-1">
+                    ☁️ 最後備份：{{ lastSyncTime }}
+                </p>
+            </div>
+        </template>
+        <template v-else>
+            <div class="flex flex-col gap-2 w-full max-w-xs mx-auto">
+                <input v-model="loginEmail" disabled type="email" placeholder="輸入 Email" class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 text-left focus:ring-2 focus:ring-primary/50">
+                <button disabled aria-disabled="true" :style="{ backgroundColor: themeColor, color: isThemeColorLight ? '#1f2937' : '#ffffff' }" class="text-xs px-4 py-2 rounded-xl font-bold shadow-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5">
+                    <i class="ph ph-envelope-simple text-sm"></i> 測試版不提供雲端登入
+                </button>
+            </div>
+        </template>
+    </div>
+</div>
+
+                <div class="border-b border-slate-100 pb-3">
+                    <p class="text-xs font-medium text-slate-600 mb-1.5">App 標題</p>
+                    <input type="text" v-model="customTitle" @change="updateAppTitle" placeholder="追星日記 ✨"
+                         class="w-full bg-slate-100 border border-slate-200 rounded-lg min-h-[40px] p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
+                </div>
+
+                <div class="border-b border-slate-100 pb-3">
+                    <label for="recap-home-city" class="block text-xs font-medium text-slate-600 mb-1.5">年度回顧出發城市</label>
+                    <div class="flex items-center gap-2"><div class="relative flex-1 min-w-0"><input id="recap-home-city" v-model="recapHomeDraft" @input="clearGeo()" autocomplete="off" autocorrect="off" placeholder="例如：台北、首爾、東京"
+                           class="w-full bg-slate-100 border border-slate-200 rounded-lg h-10 px-2 pr-10 text-sm text-slate-800 text-left focus:ring-primary/50"><button v-if="recapHomeDraft" @click="clearHomeDraft" type="button" aria-label="清空輸入" class="absolute right-0 top-0 h-full w-10 text-slate-500"><i class="ph ph-x-circle"></i></button></div><button type="button" @click="searchGeo('home')" :disabled="geoBusy" class="shrink-0 h-10 px-3 rounded-lg bg-slate-100 text-xs font-medium">{{geoBusy?'搜尋中':'搜尋'}}</button></div><div v-if="geoMode==='home'" class="space-y-1"><p class="text-xs text-slate-500">{{geoMessage}}</p><button v-for="g in geoResults" :key="g.location+g.lat" @click="saveHomePoint(g)" class="block w-full text-left text-xs border rounded-lg p-2"><span class="flex items-center gap-2"><span class="flex-1 min-w-0">{{g.location}}</span><i class="ph ph-caret-right shrink-0"></i></span></button></div><div class="flex items-center gap-2 mt-2"><p class="flex-1 min-w-0 text-xs text-slate-500 break-words">目前：{{recapHomeCoords?recapHomeCity:'尚未設定有效出發地點'}}</p><button v-if="recapHomeCity" type="button" @click="clearHomePoint" class="shrink-0 text-xs text-slate-500 py-1">取消設定</button></div>
+                </div>
+
+                <div class="border-b border-slate-100 pb-3">
+                    <p class="text-xs font-medium text-slate-600 mb-1.5">年度追星預算 (TWD)</p><select v-model="budgetEditYear" aria-label="預算年度" class="w-full bg-slate-100 rounded-lg min-h-[40px] p-2 text-sm mb-2"><option v-for="year in availableYears" :key="year" :value="year">{{year}} 年</option></select>
+                    <input type="number" v-model.number="budgetEditValue" aria-label="年度預算金額" min="0" placeholder="設定預算"
+                           class="w-full bg-slate-100 border border-slate-200 rounded-lg min-h-[40px] p-2 text-sm text-slate-800 text-left focus:ring-primary/50">
+                    <p class="text-[10px] text-slate-400 mt-2 italic">※ 設定後，首頁會提醒你是否花太多錢囉！</p>
+                </div>
+
+                <div>
+                    <button @click="openExpenseManager" class="w-full text-left text-sm font-medium text-slate-700 border-b border-slate-100 pb-3 mb-3"><i class="ph ph-tag"></i> 費用分類管理 <i class="ph ph-caret-right float-right"></i></button><p class="text-xs font-medium text-slate-600 mb-1.5">全域主題色</p>
+                    
+                    <div class="flex items-center gap-2 bg-slate-100 p-2 rounded-xl">
+                        <p class="text-sm text-slate-500 shrink-0">自訂色彩</p>
+                        <input type="color" v-model="themeColor" @input="setTheme(themeColor)" class="w-full h-8 cursor-pointer rounded bg-transparent">
+                    </div>
+                </div>
+
+
+                <div class="border-t border-slate-100 pt-3 text-left">
+                    <button @click="showActivityCategories = !showActivityCategories" class="w-full flex justify-between items-center text-sm font-medium text-slate-700">
+                        <span>活動分類管理</span><span class="text-xs text-slate-400">{{ activityCategoryPending }} 筆待確認 {{ showActivityCategories ? '▲' : '▼' }}</span>
+                    </button>
+                    <div v-if="showActivityCategories" class="mt-3 space-y-3">
+                        <p class="text-xs text-slate-500">依「偶像＋活動名稱」批次分類；不會改動原始行程。系統建議可手動修正。</p>
+                        <input v-model="activityCategoryQuery" placeholder="搜尋偶像或活動名稱" class="w-full bg-slate-50 rounded-lg min-h-[40px] p-2 text-sm text-slate-700">
+                        <select v-model="activityCategoryFilter" class="w-full bg-slate-50 rounded-lg min-h-[40px] p-2 text-sm text-slate-700">
+                            <option value="all">全部</option><option value="unknown">待確認</option><option value="classified">已分類</option>
+                        </select>
+                        <div class="max-h-72 overflow-y-auto overscroll-contain space-y-2 pr-1 pb-2">
+                            <div v-for="group in filteredActivityGroups" :key="group.key" class="border-b border-slate-100 pb-2 space-y-2">
+                                <p class="text-sm font-medium text-slate-700 break-words">{{ group.title }}</p>
+                                <p class="text-xs text-slate-400">{{ group.artist }} · {{ group.count }} 筆 <span v-if="activityCategoryMap[group.key] === undefined">· 系統建議（尚未確認）</span></p>
+                                <p v-if="group.customNames.length" class="text-xs text-slate-600">活動類型：{{ group.customNames.join("、") }}（自訂）</p>
+                                <select :value="activityCategoryMap[group.key] || group.suggested" @change="setActivityGroupCategory(group.key,$event.target.value)" class="w-full bg-slate-50 rounded-lg min-h-[40px] p-2 text-sm text-slate-700">
+                                    <option v-for="type in activityTypes" :key="type.value" :value="type.value">{{ type.label }}</option>
+                                </select>
+                                <button v-if="activityCategoryMap[group.key] === undefined" @click="confirmSuggestedCategory(group)" class="mt-2 text-xs rounded-lg px-3 py-2" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}">確認此分類</button>
+                            </div>
+                            <p v-if="!filteredActivityGroups.length" class="text-xs text-slate-400 text-center">沒有符合的活動</p>
+                        </div>
+                        <div class="border-t border-slate-100 pt-3 space-y-2">
+                            <button @click="showSeriesReview = !showSeriesReview" class="w-full flex justify-between items-center gap-3 text-sm font-bold text-slate-700 text-left"><span class="min-w-0">同系列活動建議（DAY 1／DAY 2）</span><span class="shrink-0 whitespace-nowrap text-xs text-slate-400">{{ seriesCandidateGroups.length }} 組待確認 {{ showSeriesReview ? '▲' : '▼' }}</span></button>
+                            <div v-if="showSeriesReview" class="space-y-3">
+                                <p class="text-xs text-slate-500">只建議同偶像、同年份且有不同 DAY 場次名稱的活動；確認後才合併大型演出統計，不修改原始行程。</p>
+                                <div v-for="group in seriesCandidateGroups" :key="group.id" class="bg-slate-50 rounded-xl p-3 space-y-2">
+                                    <p class="text-sm font-bold text-slate-700">{{ group.artist }} · {{ group.year }} · {{ group.count }} 場</p>
+                                    <p v-for="title in group.titles" :key="title" class="text-xs text-slate-600 break-words">{{ title }}</p>
+                                    <div class="flex gap-2"><button @click="acceptSeries(group)" class="flex-1 text-xs rounded-lg p-2" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}">確認合併</button><button @click="rejectSeries(group)" class="flex-1 bg-white border text-slate-600 text-xs rounded-lg p-2">略過</button></div>
+                                </div>
+                                <p v-if="!seriesCandidateGroups.length" class="text-xs text-slate-400">目前沒有待審核的 DAY 場次建議。</p>
+                                <button @click="resetSeries" class="text-xs text-slate-500 underline">清除系列合併與略過紀錄（可重新審核）</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <hr class="border-slate-100">
+
+                <div>
+                    <p class="text-xs font-medium text-slate-600 mb-1.5">資料備份與轉移</p>
+                    <div class="flex flex-col gap-2">
+                        <button @click="downloadBackup" class="w-full py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium flex items-center justify-center gap-2 hover:bg-slate-200">
+                            <i class="ph ph-download-simple text-lg"></i> 下載完整備份 JSON
+                        </button>
+                        <label class="w-full py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium flex items-center justify-center gap-2 hover:bg-slate-200 cursor-pointer">
+                            <i class="ph ph-upload-simple text-lg"></i> 還原資料
+                            <input type="file" accept=".json" @change="restoreBackup" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <div class="pt-2 text-[10px] text-slate-400">
+                    <p class="mb-2">當前版本: {{ appVersion }}</p>
+                    <button @click="showChangelog" class="font-medium underline" :style="{ color: themeColor }">📄 查看更新日誌</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+        
+        <transition name="slide-up">
+            <div v-if="showFandomModal" class="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+                <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="closeFandomModal"></div>
+                <div class="fandom-editor-sheet bg-white w-full max-w-md max-h-[90dvh] sm:rounded-2xl rounded-t-3xl p-6 relative flex flex-col shadow-2xl overflow-hidden h-auto mb-safe">
+                    <div class="flex justify-between items-center mb-4 shrink-0">
+                        <h2 class="text-base font-bold text-slate-800">{{ isFandomEditing ? '編輯藝人' : '新增藝人' }}</h2>
+                        <button @click="closeFandomModal" class="bg-slate-100 p-2 rounded-full text-slate-500 hover:bg-slate-200"><i class="ph ph-x"></i></button>
+                    </div>
+                    <div class="editor-scroll overflow-y-auto overflow-x-hidden flex-1 min-w-0 w-full no-scrollbar space-y-4 pb-32 pt-4">
+                   
+  
+                        <div class="space-y-4">
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">偶像名稱 <span class="text-red-500">*</span></label><input v-model="fandomForm.name" type="text" placeholder="SHINee" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
+                            
+ 
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">入坑日期（選填）</label><input v-model="fandomForm.date" type="date" aria-label="入坑日期" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 min-w-0"></div>
+                            
+                     
+                        <div class="space-y-1"><label class="block text-xs font-medium text-slate-500">專屬應援色（選填）</label><div class="flex items-center gap-2"><input type="color" :value="fandomColor(fandomForm)" @input="fandomForm.supportColor=$event.target.value" aria-label="自訂應援色" class="w-9 h-9 rounded-lg border border-slate-200 p-0 cursor-pointer"><input v-model.trim="fandomForm.supportColor" maxlength="7" placeholder="沿用全域主題色" class="flex-1 min-w-0 bg-slate-50 rounded-lg p-2 text-xs"><button type="button" @click="fandomForm.supportColor=''" class="text-[10px] text-slate-500 underline shrink-0">恢復主題色</button></div></div><div><label class="block text-xs font-medium text-slate-500 mb-1">藝人備註（選填）</label><textarea v-model="fandomForm.note" rows="3" placeholder="喜歡的歌曲、成員、應援資訊或其他備忘" class="w-full bg-slate-50 rounded-xl p-2 text-sm resize-y"></textarea></div><div><label class="block text-sm font-medium text-slate-500 mb-1">代表貼紙 (Emoji)</label><input v-model="fandomForm.sticker" type="text" placeholder="✨" maxlength="3" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 text-xl text-center"></div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-slate-500 mb-1">封面圖片 (選填)</label>
+                                
+                                <div v-if="fandomForm.coverUrl" class="mb-3">
+                                    <img :src="fandomForm.coverUrl" alt="封面預覽" class="w-full h-32 object-cover rounded-xl shadow-md border border-slate-100">
+                                    <button @click="fandomForm.coverUrl = ''; fandomForm.useUrl = false" class="mt-1 text-red-500 hover:text-red-600 text-xs font-medium flex items-center gap-1">
+                                        <i class="ph ph-x-circle-fill"></i> 清除圖片
+                                    </button>
+                                </div>
+
+                                <div v-else>
+                                    <div v-if="fandomForm.useUrl" class="relative">
+                                        <i class="ph ph-link absolute left-3 top-3.5 text-slate-400"></i>
+                                        <input v-model="fandomForm.coverUrl" type="text" placeholder="貼上圖片 URL..." class="w-full bg-slate-50 border-none rounded-xl p-3 pl-10 focus:ring-2 focus:ring-primary/50 text-slate-800">
+                                    </div>
+                                    
+                                    <label v-else class="w-full py-3 bg-slate-50 text-slate-500 text-sm rounded-xl border-2 border-dashed border-slate-300 hover:bg-slate-100 cursor-pointer flex items-center justify-center gap-2">
+                                        <i class="ph ph-image-square text-lg"></i> {{ imageUploadBusy ? '圖片處理中…' : '選擇圖片（自動縮小）' }}
+                                        <input type="file" @change="handleFileUpload($event, 'fandom')" accept="image/*" :disabled="imageUploadBusy" class="hidden">
+                                    </label>
+
+                                    <button @click="fandomForm.useUrl = !fandomForm.useUrl; fandomForm.coverUrl = ''" class="mt-2 text-xs font-medium text-slate-500 hover:text-slate-700 underline">
+                                        {{ fandomForm.useUrl ? '改為上傳圖片' : '改為貼上圖片 URL' }}
+                                    </button>
+                                </div>
+                                <p class="text-xs text-slate-400 mt-1">建議使用橫式圖片。</p>
+                            </div>
+                            <hr class="border-slate-100 my-2">
+
+    
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">生日（選填）</label><input v-model="fandomForm.birthday" type="date" aria-label="生日" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 min-w-0"></div>
+                            
+                          
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">出道日（選填）</label><input v-model="fandomForm.debutDate" type="date" aria-label="出道日" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 min-w-0"></div>
+
+                        </div>
+          
+                    </div>
+                    <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-white via-white to-transparent">
+                        <button @click="addFandom" :style="{ backgroundColor: themeColor }" class="w-full text-white font-bold py-4 rounded-xl shadow-lg active:scale-95 transition-transform">儲存</button>
+                    </div>
+                </div>
+            </div>
+        
+        </transition>
+
+
+        <div v-if="previewEvent" class="fixed inset-0 z-[9999] bg-black/40 flex items-end justify-center sm:items-center" @click.self="closeEventPreview" role="dialog" aria-modal="true" aria-label="行程詳情"><div class="event-preview-sheet bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl flex flex-col shadow-xl transition-[max-height,transform] duration-200" :class="{'preview-collapsed':previewSheetMode==='sheet'&&!previewSheetExpanded}" :style="previewSheetMode==='sheet'&&previewSheetDragDelta>0&&!previewSheetExpanded?{transform:'translateY('+Math.min(previewSheetDragDelta,120)+'px)'}:{}"><div v-if="previewSheetMode==='sheet'" class="pt-2 pb-1 flex justify-center" style="touch-action:none" @touchstart="previewSheetTouchStart" @touchmove="previewSheetTouchMove" @touchend="previewSheetTouchEnd" @touchcancel="previewSheetTouchEnd"><div class="w-10 h-1.5 rounded-full bg-slate-300"></div></div><div class="flex shrink-0 items-center justify-between px-4 py-3 border-b border-slate-100"><h2 class="font-bold text-base">行程詳情</h2><button type="button" @click="closeEventPreview" aria-label="關閉預覽" class="w-10 h-10 rounded-full bg-slate-100"><i class="ph ph-x"></i></button></div><div class="event-preview-content min-h-0 overflow-y-auto overscroll-contain p-3 space-y-2 text-sm text-slate-700"><img v-if="previewEvent.coverUrl" :src="previewEvent.coverUrl" class="w-full max-h-48 object-cover rounded-xl" alt="活動封面"><h3 class="text-base font-bold break-words">{{previewEvent.title}}</h3><p v-if="normalizedArtists(previewEvent).length" class="text-xs text-slate-500">{{normalizedArtists(previewEvent).join('、')}}</p><p v-if="previewEvent.date"><i class="ph ph-calendar mr-2"></i>{{previewEvent.date}} {{previewEvent.time}}</p><p v-if="previewEvent.location"><i class="ph ph-map-pin mr-2"></i>{{previewEvent.location}}</p><p v-if="previewEvent.seat"><i class="ph ph-ticket mr-2"></i>{{previewEvent.seat}}</p><div v-if="cleanActivitySources(previewEvent.activitySources).length" class="border-t pt-2 space-y-1 text-xs"><p class="font-medium">活動資料來源</p><div v-for="(source,index) in cleanActivitySources(previewEvent.activitySources)" :key="index"><a v-if="source.url" :href="source.url" target="_blank" rel="noopener noreferrer" class="underline break-words" :style="{color:themeColor}">{{source.provider}} <i class="ph ph-arrow-square-out"></i></a><span v-else>{{source.provider}}</span></div></div><div v-if="previewEvent.expenses&&previewEvent.expenses.length" class="border-t pt-3 space-y-2"><div class="flex justify-between items-center font-bold">支出明細<button type="button" @click="previewPrivacy=!previewPrivacy" aria-label="顯示或隱藏金額" class="p-2"><i class="ph" :class="previewPrivacy?'ph-eye-slash':'ph-eye'"></i></button></div><div v-for="(x,i) in previewEvent.expenses" :key="i" class="flex justify-between gap-2"><span class="break-words">{{x.name||x.item||'支出'}}</span><span class="shrink-0">{{previewPrivacy?'***':'NT$ '+formatMoney(x.amount)}}</span></div><div class="flex justify-between font-bold border-t pt-2"><span>總支出</span><span>{{previewPrivacy?'***':'NT$ '+formatMoney(calculateTotal(previewEvent.expenses))}}</span></div></div><div v-if="previewEvent.memo" class="border-t pt-3"><h4 class="font-bold mb-1">備註</h4><p class="whitespace-pre-wrap break-words">{{previewEvent.memo}}</p></div><div v-if="previewEvent.checklist&&previewEvent.checklist.length" class="border-t pt-3"><h4 class="font-bold mb-2">待辦清單</h4><p v-for="(x,i) in previewEvent.checklist" :key="i" class="py-1"><i class="ph mr-2" :class="x.checked||x.done?'ph-check-square':'ph-square'"></i>{{x.text}}</p></div><details v-if="previewEvent.ticketPhoto"><summary>實體票根照片</summary><img :src="previewEvent.ticketPhoto" class="w-full object-contain rounded-lg mt-2" alt="票根"></details></div></div></div>
+<transition name="slide-up">
+            <div v-if="showModal" class="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+                <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="closeModal"></div>
+                <div class="event-editor-sheet bg-white w-full max-w-md max-h-[90dvh] sm:rounded-2xl rounded-t-3xl p-4 relative flex flex-col shadow-2xl overflow-hidden h-auto mb-safe">
+                   
+                    <div class="flex justify-between items-center mb-2 shrink-0">
+                        <h2 class="text-base font-bold text-slate-800">{{ isEditing ? '編輯行程' : '新增行程' }}</h2>
+                        <button @click="closeModal" class="bg-slate-100 p-2 rounded-full text-slate-500 hover:bg-slate-200"><i class="ph ph-x"></i></button>
+                    </div>
+                    <div class="editor-scroll overflow-y-auto overflow-x-hidden flex-1 min-w-0 w-full no-scrollbar space-y-3 pb-32 pt-2">
+                   
+  
+                        <div class="space-y-3">
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">活動名稱</label><input v-model="form.title" type="text" placeholder="例如: 2024 世界巡迴演唱會" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
+                            <div class="rounded-xl border border-slate-200 p-2 space-y-2">
+<button type="button" @click="lookupExpanded=!lookupExpanded" :aria-expanded="lookupExpanded" class="w-full flex items-center justify-between text-sm font-medium" :style="{color:themeColor}"><span><i class="ph ph-magnifying-glass mr-1"></i>搜尋活動資訊</span><i class="ph" :class="lookupExpanded?'ph-caret-up':'ph-caret-down'"></i></button>
+<div v-if="lookupExpanded" class="space-y-2">
+<input v-model="lookupQuery" aria-label="搜尋活動名稱或藝人" maxlength="100" placeholder="活動名稱或藝人（留空使用已填名稱）" class="w-full rounded-lg bg-slate-50 p-2 text-sm">
+<select v-model="lookupCountry" aria-label="搜尋地區" class="w-full rounded-lg bg-slate-50 p-2 text-sm"><option value="global">不限地區</option><option value="TW">台灣</option><option value="KR">韓國</option><option value="JP">日本</option></select>
+<input v-model.trim="lookupYear" inputmode="numeric" maxlength="4" placeholder="活動年份（選填，例如 2024）" aria-label="搜尋活動年份" class="w-full rounded-lg bg-slate-50 p-2 text-sm"><div class="flex gap-2"><button type="button" @click="searchActivityApi" :disabled="lookupLoading" class="flex-1 rounded-lg p-2 text-xs disabled:opacity-50" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}">{{lookupLoading?'搜尋中…':'搜尋活動資料庫'}}</button><button type="button" @click="openActivitySearch" class="flex-1 bg-slate-100 rounded-lg p-2 text-xs">網頁搜尋 <i class="ph ph-arrow-square-out"></i></button></div>
+<p v-if="lookupApiMessage" role="status" class="text-xs text-slate-500">{{lookupApiMessage}}</p><p v-if="lookupWarnings.length" role="status" class="text-xs text-slate-500">部分來源暫未提供結果：{{lookupWarnings.join("、")}}。可繼續查看其他來源。</p><button type="button" @click="openHistoricalSearch" class="w-full text-left text-xs py-1" :style="{color:themeColor}"><i class="ph ph-clock-counter-clockwise mr-1"></i>搜尋歷史演出（Setlist.fm） <i class="ph ph-arrow-square-out"></i></button>
+<p class="text-xs text-slate-500">資料庫涵蓋範圍有限，請核對官方場次。網頁搜尋會另開分頁，不會清除目前表單。</p>
+<div v-if="lookupResults.length" class="flex items-center justify-between text-xs"><span>{{lookupResults.length}} 筆場次</span><select v-model="lookupSort" aria-label="場次排序" class="bg-slate-50 rounded-lg p-1"><option value="newest">日期新到舊</option><option value="oldest">日期舊到新</option></select></div><div v-if="lookupResults.length" class="max-h-48 overflow-y-auto space-y-1"><button v-for="(item,index) in sortedLookupResults" :key="item.id||index" type="button" @click="selectLookupResult(item)" class="w-full rounded-lg p-2 text-left text-xs border" :style="lookupSelected===item?{borderColor:themeColor}:{}"><b class="break-words">{{item.title}}</b><p>{{[item.date,item.startTime,item.venue?.name].filter(Boolean).join(' · ')}}</p><p class="text-[10px] text-slate-500">{{lookupSources(item).map(x=>x.provider).join(" · ")}}</p></button></div>
+<div v-if="lookupSelected" class="space-y-2 border-t pt-2 text-xs"><div v-for="(source,index) in lookupSources(lookupSelected)" :key="index" class="flex flex-wrap items-center gap-2"><span>來源：{{source.provider}}</span><a v-if="source.url" :href="source.url" target="_blank" rel="noopener noreferrer" class="underline" :style="{color:themeColor}">核對原始資訊</a></div><div class="flex flex-wrap gap-3"><label v-for="field in [{key:'title',label:'活動名稱'},{key:'date',label:'日期'},{key:'time',label:'時間'},{key:'location',label:'地點'}]" :key="field.key" class="flex gap-1 items-center"><input type="checkbox" v-model="lookupFields[field.key]" :disabled="field.key!=='title'&&!lookupDraft[field.key]">{{field.label}}</label></div><div v-if="Array.isArray(lookupSelected.artists)" class="flex flex-wrap gap-2"><label v-for="(artist,index) in lookupSelected.artists.filter(a=>a&&a.name)" :key="index" class="flex gap-1"><input type="checkbox" :value="artist.name" v-model="lookupChosenArtists">{{artist.name}}</label></div><button type="button" @click="applySelectedLookup" class="w-full rounded-lg bg-slate-100 p-2">帶入勾選資料</button><p v-if="lookupMessage">{{lookupMessage}}</p></div>
+</div></div>
+<div v-if="cleanActivitySources(form.activitySources).length" class="rounded-xl border border-slate-200 p-2 space-y-1 text-xs"><p class="font-medium text-slate-600">已保存的資料來源</p><div v-for="(source,index) in cleanActivitySources(form.activitySources)" :key="index" class="flex items-center gap-2"><a v-if="source.url" :href="source.url" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-0 break-words underline" :style="{color:themeColor}">{{source.provider}} <i class="ph ph-arrow-square-out"></i></a><span v-else class="flex-1 min-w-0 break-words">{{source.provider}}</span><button type="button" @click="removeActivitySource(index)" :aria-label="'移除來源 '+source.provider" class="w-9 h-9 rounded-lg bg-slate-100 shrink-0"><i class="ph ph-x"></i></button></div><p class="text-[10px] text-slate-500">來源供核對使用，不代表目前行程的所有資料都由該來源提供。</p></div><div><label class="block text-sm font-medium text-slate-500 mb-1">活動類型（同偶像、同名稱一起套用）</label><select v-model="formActivityCategory" @change="formCategoryTouched = true" class="w-full bg-slate-50 rounded-xl p-3 text-slate-800"><option v-for="type in activityTypes" :key="type.value" :value="type.value">{{ type.label }}</option></select><div v-if="formActivityCategory === 'other'" class="mt-2"><label class="block text-xs text-slate-500 mb-1">自訂活動類型</label><input v-model="formCustomCategory" type="text" maxlength="40" placeholder="例如：握手會、合照會" class="w-full bg-slate-50 rounded-xl p-3 text-slate-800" /></div><p class="text-xs text-slate-400 mt-1">可自行選擇類型；不確定時可選「尚未分類」。</p></div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-slate-500 mb-1">封面圖片 (選填)</label>
+                                
+                                <div v-if="form.coverUrl" class="mb-3">
+                                    <img :src="form.coverUrl" alt="封面預覽" class="w-full h-32 object-cover rounded-xl shadow-md border border-slate-100">
+                                    <button @click="form.coverUrl = ''; form.useUrl = false" class="mt-1 text-red-500 hover:text-red-600 text-xs font-medium flex items-center gap-1">
+                                        <i class="ph ph-x-circle-fill"></i> 清除圖片
+                                    </button>
+                                </div>
+
+                                <div v-else>
+                                    <div v-if="form.useUrl" class="relative">
+                                        <i class="ph ph-link absolute left-3 top-3.5 text-slate-400"></i>
+                                        <input v-model="form.coverUrl" type="text" placeholder="貼上圖片 URL..." class="w-full bg-slate-50 border-none rounded-xl p-3 pl-10 focus:ring-2 focus:ring-primary/50 text-slate-800">
+                                    </div>
+                                    
+                                    <label v-else class="w-full py-3 bg-slate-50 text-slate-500 text-sm rounded-xl border-2 border-dashed border-slate-300 hover:bg-slate-100 cursor-pointer flex items-center justify-center gap-2">
+                                        <i class="ph ph-image-square text-lg"></i> {{ imageUploadBusy ? '圖片處理中…' : '選擇圖片（自動縮小）' }}
+                                        <input type="file" @change="handleFileUpload($event, 'event')" accept="image/*" :disabled="imageUploadBusy" class="hidden">
+                                    </label>
+
+                                    <button @click="form.useUrl = !form.useUrl; form.coverUrl = ''" class="mt-2 text-xs font-medium text-slate-500 hover:text-slate-700 underline">
+                                        {{ form.useUrl ? '改為上傳圖片' : '改為貼上圖片 URL' }}
+                                    </button>
+                                </div>
+                                <p class="text-xs text-slate-400 mt-1">圖片會自動縮小後儲存於本機。</p>
+                            </div>
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">實體票根照片（選填）</label><div v-if="form.ticketPhoto" class="space-y-1"><img :src="form.ticketPhoto" alt="票根照片預覽" class="w-full max-h-48 object-contain rounded-lg bg-slate-50"><button type="button" @click="form.ticketPhoto=''" class="text-xs text-red-500">移除票根照片</button></div><label class="flex items-center justify-center gap-2 border border-dashed rounded-lg p-2 text-xs text-slate-500"><i class="ph ph-image-square"></i>{{imageUploadBusy?'圖片處理中…':(form.ticketPhoto?'更換票根照片':'上傳票根照片')}}<input type="file" accept="image/*" :disabled="imageUploadBusy" @change="handleFileUpload($event,'ticket')" class="hidden"></label><p class="text-[10px] text-slate-400 mt-1">僅儲存於本機，不會取代行程封面。</p></div>
+<div class="grid grid-cols-[minmax(0,1fr)_96px] gap-3 items-end">
+                                <div><label class="block text-sm font-medium text-slate-500 mb-1">歌手/團體</label><div class="w-full bg-slate-50 rounded-xl p-2 flex flex-wrap items-center gap-1 min-h-[46px]"><span v-for="a in (form.artists||[])" :key="a" class="text-xs bg-white border rounded-lg px-2 py-1 inline-flex gap-1 items-center">{{a}}<button type="button" @click="removeFormArtist(a)" aria-label="移除藝人"><i class="ph ph-x"></i></button></span><input v-model="artistDraft" @keydown.enter.prevent="addFormArtist" placeholder="輸入藝人按 Enter" class="min-w-[90px] flex-1 bg-transparent border-none p-1 text-sm focus:ring-0"><button type="button" @click="addFormArtist" :style="{color:themeColor}" aria-label="加入藝人"><i class="ph ph-plus-circle"></i></button></div></div>
+    
+       
+                                <div><label class="block text-sm font-medium text-slate-500 mb-1">應援色</label><div class="h-[46px] w-[46px] mx-auto relative overflow-hidden rounded-full border border-slate-200 bg-slate-50"><input v-model="form.color" type="color" aria-label="選擇應援色" class="absolute inset-0 w-full h-full cursor-pointer p-0 border-0 rounded-full"></div><button v-if="!isEditing && suggestedArtistColor && form.color!==suggestedArtistColor" type="button" @click="form.color=suggestedArtistColor" class="text-[10px] mt-1 underline" :style="{color:suggestedArtistColor}">套用藝人應援色</button></div>
+                            </div>
+                
+                       
+      
+                            
+                             <div><label class="block text-sm font-medium text-slate-500 mb-1">心情貼紙 (Emoji)</label><input v-model="form.sticker" type="text" placeholder="輸入一個 Emoji" maxlength="3" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800 text-xl text-center"></div>
+
+                            <div class="grid grid-cols-2 gap-2">
+       
+             
+                                <div><label class="block text-sm font-medium text-slate-500 mb-1">日期</label><input v-model="form.date" type="date" class="min-w-0 w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
+                                <div><label class="block text-sm font-medium text-slate-500 mb-1">時間</label><input v-model="form.time" type="time" class="min-w-0 w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
+           
+                       
+                            </div>
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">座位 (印在票根上)</label><input v-model="form.seat" type="text" placeholder="例如: 搖滾A區 1號" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
+                            <div><label class="block text-sm font-medium text-slate-500 mb-1">地點</label><div class="flex gap-2"><div class="relative flex-1"><i class="ph ph-map-pin absolute left-3 top-3.5 text-slate-400"></i><input v-model="form.location" type="text" placeholder="地點" class="w-full bg-slate-50 border-none rounded-xl p-3 pl-10 focus:ring-2 focus:ring-primary/50 text-slate-800"></div><button @click="searchCoordinates" class="theme-soft-action px-3 rounded-xl border flex items-center justify-center shrink-0"><i class="ph ph-crosshair text-lg"></i></button></div></div>
+                            <div class="flex items-center gap-2 mt-1"><select v-if="favoriteVenues.length" class="flex-1 min-w-0 bg-slate-50 rounded p-1 text-xs" value="" @change="useFavoriteVenue(favoriteVenues[Number($event.target.value)]);$event.target.value=''"><option value="" disabled>我的收藏場館</option><option v-for="(g,i) in favoriteVenues" :key="i" :value="i">{{g.location}}</option></select><button type="button" v-if="form.location&&validVenueCoords(form)" @click.stop="toggleFavoriteVenue(form)" class="text-xs py-2" :style="{color:isFavoriteVenue(form)?themeColor:undefined}" :aria-pressed="isFavoriteVenue(form)">{{isFavoriteVenue(form)?'★ 已收藏（取消）':'☆ 收藏場館'}}</button></div><div v-if="(form.location || '').trim() && windowVenueMatches(form.location).length" class="mt-2 rounded-xl border border-slate-200 bg-white p-2">
+                                <p class="text-xs text-slate-500 px-2 pb-1">常見場館搜尋建議 · 最多 5 筆</p>
+                                <button v-for="venue in windowVenueMatches(form.location)" :key="venue.country + venue.label" type="button"
+                                    class="block w-full rounded-lg px-2 py-2 text-left text-xs theme-soft-hover"
+                                    @click="chooseVenueSuggestion(venue)">
+                                    <span class="font-semibold text-slate-800">{{ venue.label }}</span>
+                                    <span class="text-slate-400 ml-1">· {{ venue.country }}</span>
+                                    <span class="block text-slate-500 mt-0.5">{{ venue.search }}</span>
+                                </button>
+                                <p class="text-xs text-slate-400 px-2 pt-1">點選帶入場館顯示名稱；定位時自動使用當地搜尋名稱。</p>
+                            </div>
+                            <p v-if="searchError" class="text-xs font-medium mt-2 p-2 rounded-lg" :class="searchError.includes('成功') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'">
+                                {{ searchError }}
+                            </p>
+                        </div>
+          
+ 
+                
+                        <div>
+                            <div class="flex justify-between items-center mb-2"><label class="block text-sm font-medium text-slate-700">必帶清單 ✅</label><div class="flex items-center gap-3"><button type="button" @click="openChecklistSettings" class="text-xs text-slate-500" aria-label="設定常用項目"><i class="ph ph-gear"></i> 設定</button><button type="button" @click="addDefaultChecklist" class="text-xs" :style="{color:themeColor}">加入常用項目</button></div></div>
+                 
+   
+                            <div class="space-y-2 mb-2"><div v-for="(item, index) in form.checklist" :key="index" class="flex gap-2 items-center"><input v-model="item.text" type="text" placeholder="項目" class="flex-1 bg-slate-50 border-none rounded-lg p-2 text-sm"><button @click="removeChecklistItem(index)" class="text-slate-400 hover:text-red-500 p-1"><i class="ph ph-x"></i></button></div></div>
+                            <button @click="addChecklistItem" class="w-full py-2 bg-slate-50 text-slate-500 text-xs rounded-lg border border-dashed border-slate-300 hover:bg-slate-100">+ 新增檢查項目</button>
+                    
+                        </div>
+
+  
+                        <hr class="border-slate-100 my-2">
+                        
+                        <div><div class="flex justify-between items-center mb-2"><label class="block text-sm font-medium text-slate-700">詳細支出記帳 💰</label><span class="text-xs font-bold" :style="{color:themeColor}">總計: ${{formatMoney(calculateTotal(form.expenses))}}</span></div>
+<div class="grid gap-1 items-center text-[10px] text-slate-500 mb-1" style="grid-template-columns:minmax(0,1.5fr) minmax(0,0.85fr) minmax(0,0.95fr) 24px"><span>支出項目</span><span class="text-right">金額</span><span>分類</span><span></span></div>
+<div class="space-y-1.5 mb-2"><div v-for="(exp,index) in form.expenses" :key="index" class="expense-editor-row grid gap-1 items-center" style="grid-template-columns:minmax(0,1.5fr) minmax(0,0.85fr) minmax(0,0.95fr) 24px"><input v-model="exp.item" type="text" placeholder="項目" aria-label="支出項目" class="w-full min-w-0 bg-slate-50 border-none rounded-lg px-2 py-2 text-sm"><input v-model.number="exp.amount" type="number" inputmode="decimal" placeholder="金額" aria-label="金額" class="w-full min-w-0 bg-slate-50 border-none rounded-lg px-1 py-2 text-sm text-right"><div class="relative min-w-0 bg-slate-50 rounded-lg py-2 pl-1 pr-1 flex items-center gap-1"><span class="text-xs truncate flex-1">{{resolveExpenseCategory(exp)==='未分類支出'?'未分類':resolveExpenseCategory(exp)}}</span><i class="ph ph-caret-down text-[10px] shrink-0"></i><select aria-label="統計分類" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" :value="exp.categoryOverride||''" @change="exp.categoryOverride=$event.target.value||undefined"><option value="">自動判斷</option><option v-for="label in expenseLabels" :key="label" :value="label">{{label==='未分類支出'?'未分類':label}}</option></select></div><button type="button" @click="removeExpenseItem(index)" aria-label="刪除支出" class="text-slate-400 hover:text-red-500"><i class="ph ph-minus-circle text-lg"></i></button></div></div>
+<div class="flex flex-wrap gap-1 items-center"><button v-for="label in expenseLabels.filter(x=>x!=='未分類支出')" :key="label" type="button" @click="form.expenses.push({item:label==='票券'?'門票':label,amount:'',categoryOverride:label})" class="px-2.5 py-1 bg-slate-100 text-xs rounded-full border">{{label==='票券'?'門票':label}}</button><button type="button" @click="addExpenseItem('')" class="px-2.5 py-1 bg-slate-100 text-xs rounded-full border">+ 自訂</button></div><p class="text-[10px] text-slate-400 mt-1">分類自動判斷，可點選修改；選擇「自動判斷」可恢復自動分類。</p></div>
+                        <div><label class="block text-sm font-medium text-slate-700 mb-1">心得筆記 📝</label><textarea v-model="form.memo" placeholder="寫下你的應援心情、觀後感..." class="w-full h-24 bg-slate-50 border-none rounded-xl p-3 text-sm focus:ring-2 focus:ring-primary/50 text-slate-800 resize-none"></textarea></div>
+                    </div>
+                    <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-white via-white to-transparent">
+                        <button @click="saveEvent" :style="{ backgroundColor: themeColor }" class="w-full text-white font-bold py-4 rounded-xl shadow-lg active:scale-95 transition-transform">儲存</button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+        <div v-if="expenseEdit" class="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4" @click.self="expenseEdit=null"><div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3" role="dialog" aria-label="修改支出分類"><div class="flex justify-between items-center"><h3 class="font-bold text-sm">修改支出分類</h3><button @click="expenseEdit=null" aria-label="關閉" class="p-2"><i class="ph ph-x"></i></button></div><div class="bg-slate-50 rounded-lg p-2"><p class="text-sm font-medium">{{expenseEdit.detail.name||'未命名項目'}}</p><p class="text-xs text-slate-500">{{expenseEdit.detail.event.date}} · {{expenseEdit.detail.event.title}}</p></div><label class="block text-xs">分類<select v-model="expenseEdit.label" class="block w-full bg-slate-50 rounded-lg p-2 mt-1"><option value="__auto__">自動判斷</option><option v-for="label in expenseLabels" :key="label" :value="label">{{label}}</option></select></label><label class="flex gap-2 text-sm"><input type="radio" v-model="expenseEdit.scope" value="single">僅修改這筆支出</label><label v-if="expenseEdit.detail.name" class="flex gap-2 text-sm"><input type="radio" v-model="expenseEdit.scope" value="all">套用至所有同名支出</label><p v-if="expenseEdit.label==='__auto__'&&expenseEdit.scope==='single'" class="text-xs text-slate-500">移除單筆指定分類，仍沿用已設定的同名規則。</p><button @click="saveExpenseEdit" class="w-full rounded-lg p-3 text-white text-sm" :style="{backgroundColor:themeColor}">確認修改</button></div></div>
+<div v-if="showShareModal" class="fixed inset-0 z-[9999] bg-black/70 overflow-y-auto p-4 pb-28 flex flex-col items-center gap-3"><div class="flex justify-between items-center text-white w-full max-w-sm"><strong>追星回顧 · 9:16 預覽</strong><button @click="showShareModal = false" class="text-2xl">×</button></div><div v-show="!shareImagePreview" id="share-template" class="shrink-0" :style="{width:'360px',height:'640px',boxSizing:'border-box',background:recapPalette.background,color:recapPalette.ink,position:'relative',overflow:'hidden',fontFamily:'Noto Sans TC, sans-serif'}">
+  <div style="position:absolute;left:0;right:0;top:213px;bottom:0;height:427px;overflow:hidden"
+    :style="{background: selectedYear === '2023' ? 'radial-gradient(ellipse at 30% 10%,#ff9cae,transparent 62%),radial-gradient(ellipse at 80% 15%,#e64c75,transparent 60%),#772c49' : selectedYear === '2024' ? 'radial-gradient(ellipse at 30% 10%,#ffe0a9,transparent 62%),radial-gradient(ellipse at 80% 15%,#ff9e8a,transparent 60%),#97536c' : selectedYear === '2025' ? 'radial-gradient(ellipse at 30% 10%,#dcb4a1,transparent 62%),radial-gradient(ellipse at 80% 15%,#a87a6c,transparent 60%),#573d42' : selectedYear === '2026' ? 'radial-gradient(ellipse at 30% 10%,#f9e7e2,transparent 62%),radial-gradient(ellipse at 80% 15%,#c4b9c5,transparent 60%),#79717c' : 'radial-gradient(ellipse at 30% 10%,#8d7aab,transparent 62%),radial-gradient(ellipse at 80% 15%,#bd8a9c,transparent 60%),#272439'}">
+    <div style="position:absolute;inset:0;background:repeating-conic-gradient(from 245deg at 50% 110%,transparent 0deg,rgba(255,241,255,.18) 8deg,transparent 20deg,transparent 38deg);opacity:.55"></div>
+    <div style="position:absolute;left:0;right:0;bottom:0;height:20px;background:radial-gradient(ellipse at 10% 100%,#faf0ff 0%,transparent 14%),radial-gradient(ellipse at 30% 100%,#d9c8ed 0%,transparent 15%),radial-gradient(ellipse at 50% 100%,#fff3fb 0%,transparent 14%),radial-gradient(ellipse at 70% 100%,#d9c8ed 0%,transparent 15%),radial-gradient(ellipse at 90% 100%,#fff3fb 0%,transparent 14%)"></div>
+    <div style="position:absolute;inset:0;pointer-events:none" :style="{background:'linear-gradient(to bottom, '+recapPalette.background+' 0%, '+recapPalette.background+' 52%, transparent 94%)'}"></div>
+  </div>
+  <!-- Soft atmospheric haze and distant audience lights, behind the existing SVG silhouettes. -->
+  <div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:128px;pointer-events:none;opacity:.52"
+    :style="{background: selectedYear === '2023' ? 'radial-gradient(ellipse 125px 68px at 50% 100%,rgba(255,202,220,.48),transparent 90%),radial-gradient(ellipse 100px 52px at 15% 92%,rgba(255,189,209,.30),transparent 90%),radial-gradient(ellipse 110px 56px at 88% 94%,rgba(255,213,226,.30),transparent 90%)' : selectedYear === '2024' ? 'radial-gradient(ellipse 125px 68px at 50% 100%,rgba(255,230,188,.44),transparent 90%),radial-gradient(ellipse 100px 52px at 15% 92%,rgba(255,190,169,.28),transparent 90%),radial-gradient(ellipse 110px 56px at 88% 94%,rgba(255,222,195,.30),transparent 90%)' : selectedYear === '2025' ? 'radial-gradient(ellipse 125px 68px at 50% 100%,rgba(242,212,183,.44),transparent 90%),radial-gradient(ellipse 100px 52px at 15% 92%,rgba(204,157,139,.27),transparent 90%),radial-gradient(ellipse 110px 56px at 88% 94%,rgba(246,217,193,.29),transparent 90%)' : selectedYear === '2026' ? 'radial-gradient(ellipse 125px 68px at 50% 100%,rgba(211,244,229,.38),transparent 90%),radial-gradient(ellipse 100px 52px at 15% 92%,rgba(178,212,205,.24),transparent 90%),radial-gradient(ellipse 110px 56px at 88% 94%,rgba(228,246,238,.27),transparent 90%)' : 'radial-gradient(ellipse 125px 68px at 50% 100%,rgba(232,204,245,.40),transparent 90%),radial-gradient(ellipse 100px 52px at 15% 92%,rgba(211,188,231,.26),transparent 90%),radial-gradient(ellipse 110px 56px at 88% 94%,rgba(242,221,245,.28),transparent 90%)'}"></div>
+  <!-- Inline SVG keeps the light-sea illustration local and exportable without external images. -->
+  <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 130" preserveAspectRatio="none" style="position:absolute;left:0;bottom:0;width:360px;height:130px;pointer-events:none;overflow:hidden">
+    <defs>
+      <linearGradient id="recap-sea-wave" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff" stop-opacity=".08"/>
+        <stop offset="100%" :stop-color="selectedYear === '2023' ? '#75213c' : selectedYear === '2024' ? '#875267' : selectedYear === '2025' ? '#4b3434' : selectedYear === '2026' ? '#526d68' : recapPalette.ink" stop-opacity=".42"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 47 C72 37 108 29 161 38 S275 15 360 24 L360 130 L0 130 Z" fill="url(#recap-sea-wave)"/>
+    <path d="M0 52 C85 39 119 35 169 43 S283 22 360 30" fill="none" :stroke="selectedYear === '2023' ? '#f7a1b6' : selectedYear === '2024' ? '#ffbfaa' : selectedYear === '2025' ? '#c89c85' : selectedYear === '2026' ? '#8eaea3' : recapPalette.background" stroke-opacity=".38" stroke-width="1.5"/>
+    <g fill="#fff" fill-opacity=".25">
+      <circle cx="38" cy="84" r="1.5"/><circle cx="91" cy="78" r="2"/><circle cx="148" cy="89" r="1.3"/><circle cx="219" cy="81" r="1.8"/><circle cx="275" cy="91" r="1.4"/><circle cx="333" cy="82" r="1.7"/>
+    </g>
+    <!-- Single flowing handwritten heart with gently connected strokes on both sides. -->
+    <path d="M264 70 Q286 64 310 66 C299 58 292 49 293 40 C295 30 304 32 310 41 C317 31 327 32 330 40 C333 50 320 59 310 66 Q332 65 355 51" transform="translate(310 52) rotate(-15) scale(0.85) translate(-310 -52)" fill="none" stroke="#fff" stroke-opacity=".68" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M0 116 Q10 94 20 113 Q31 90 43 111 Q58 91 71 112 Q85 88 98 111 Q111 94 124 113 Q139 87 152 112 Q167 94 180 113 Q195 86 210 112 Q225 91 239 112 Q254 88 269 111 Q282 93 296 111 Q313 89 327 112 Q343 93 360 111 L360 130 L0 130 Z" :fill="selectedYear === '2023' ? '#75213c' : selectedYear === '2024' ? '#875267' : selectedYear === '2025' ? '#4b3434' : selectedYear === '2026' ? '#526d68' : recapPalette.ink" fill-opacity=".23"/>
+    <g :fill="selectedYear === '2023' ? '#75213c' : selectedYear === '2024' ? '#875267' : selectedYear === '2025' ? '#4b3434' : selectedYear === '2026' ? '#526d68' : recapPalette.ink" fill-opacity=".27">
+      <circle cx="23" cy="108" r="10"/><circle cx="76" cy="108" r="11"/><circle cx="123" cy="110" r="10"/><circle cx="203" cy="110" r="12"/><circle cx="252" cy="109" r="10"/><circle cx="324" cy="108" r="12"/>
+    </g>
+  </svg>
+  <div aria-hidden="true" style="position:absolute;top:0;left:0;right:0;height:6px;opacity:.34" :style="{background:'linear-gradient(90deg, '+recapPalette.ink+' 0%, '+recapPalette.background+' 50%, '+recapPalette.ink+' 100%)'}"></div>
+  <div aria-hidden="true" style="position:absolute;top:6px;left:0;right:0;height:106px;pointer-events:none;opacity:.075" :style="{background:'linear-gradient(180deg, '+recapPalette.ink+', transparent)'}"></div>
+  <p style="position:absolute;top:17px;left:0;width:100%;font-size:10px;line-height:15px;letter-spacing:2px;text-align:center;margin:0;white-space:nowrap;font-weight:800">IDOL PLANNER · MY YEAR IN MUSIC</p>
+  <h2 style="position:absolute;top:35px;left:0;width:100%;font-family:Playfair Display, Georgia, serif;font-size:58px;font-weight:500;line-height:68px;letter-spacing:-2px;color:inherit;text-align:center;margin:0">{{ selectedYear === 'ALL' ? 'ALL YEARS' : selectedYear }}</h2>
+  <p style="position:absolute;top:110px;left:0;width:100%;font-size:10px;line-height:15px;letter-spacing:1.7px;text-align:center;font-weight:800;margin:0">THE YEAR I SHOWED UP</p>
+  <div style="position:absolute;top:137px;left:22px;right:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <div style="height:88px;background:white;border-radius:15px;text-align:center;padding:8px 3px;box-sizing:border-box;color:#342f35;display:flex;flex-direction:column;align-items:stretch;min-width:0">
+      <div style="height:18px;min-height:18px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;line-height:18px;white-space:nowrap"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4V6Z M12 6v3 M12 12v1 M12 16v2"/></svg><span>追星回憶</span></div>
+      <div style="height:33px;min-height:33px;margin-top:3px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;line-height:29px;overflow:hidden;overflow-wrap:anywhere">{{ statsData.count }}</div>
+      <div style="height:15px;min-height:15px;margin-top:2px;font-size:10px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">場回憶</div>
+    </div>
+    <div style="height:88px;background:white;border-radius:15px;text-align:center;padding:8px 3px;box-sizing:border-box;color:#342f35;display:flex;flex-direction:column;align-items:stretch;min-width:0">
+      <div style="height:18px;min-height:18px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;line-height:18px;white-space:nowrap"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg><span>最遠追星</span></div>
+      <div style="height:33px;min-height:33px;margin-top:3px;display:flex;align-items:center;justify-content:center;font-weight:900;line-height:1.15;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;padding:0 2px" :style="{fontSize:(String(recapFarthestCity ? recapFarthestCity.city : '—').length <= 4 ? 23 : String(recapFarthestCity ? recapFarthestCity.city : '—').length <= 8 ? 18 : String(recapFarthestCity ? recapFarthestCity.city : '—').length <= 13 ? 14 : 11)+'px'}">{{ recapFarthestCity ? recapFarthestCity.city : '—' }}</div>
+      <div style="height:15px;min-height:15px;margin-top:2px;font-size:9px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ recapFarthestCity ? recapFarthestCity.km.toLocaleString() + ' km' : (recapHomeCity ? '尚無城市資料' : '請先設定出發城市') }}</div>
+    </div>
+    <div style="height:88px;background:white;border-radius:15px;text-align:center;padding:8px 3px;box-sizing:border-box;color:#342f35;display:flex;flex-direction:column;align-items:stretch;min-width:0">
+      <div style="height:18px;min-height:18px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;line-height:18px;white-space:nowrap"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 21V8l9-5 9 5v13H3Z M3 10h18 M9 21v-7h6v7"/></svg><span>最常去</span></div>
+      <div style="height:33px;min-height:33px;margin-top:3px;display:flex;align-items:center;justify-content:center;font-weight:900;line-height:1.15;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;padding:0 2px" :style="{fontSize:(String(recapTopVenue ? recapTopVenue.name : '—').length <= 4 ? 23 : String(recapTopVenue ? recapTopVenue.name : '—').length <= 8 ? 15 : String(recapTopVenue ? recapTopVenue.name : '—').length <= 13 ? 11 : 9)+'px'}">{{ recapTopVenue ? recapTopVenue.name : '—' }}</div>
+      <div style="height:15px;min-height:15px;margin-top:2px;font-size:10px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ recapTopVenue ? recapTopVenue.count + ' 次' : '尚無資料' }}</div>
+    </div>
+  </div>
+    <div style="position:absolute;top:244px;left:22px;right:22px;height:177px;background:white;border-radius:17px;padding:14px 17px;box-sizing:border-box;color:#342f35">
+    <h3 style="font-size:15px;font-weight:900;line-height:20px;margin:0 0 12px;letter-spacing:.5px">TOP 3 ARTISTS</h3>
+    <p v-if="!statsData.topArtists.length" style="font-size:12px;color:#888">尚無排行資料</p>
+    <div v-for="(a,i) in statsData.topArtists.slice(0,3)" :key="a.name" style="height:43px;box-sizing:border-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;height:22px;line-height:20px">
+        <span style="display:flex;align-items:center;gap:7px;min-width:0;flex:1 1 auto;font-weight:800"><span :style="{background:i===0?'#d9bc79':i===1?'#b9c0c9':'#c9987d',color:'#342c2d',borderRadius:'50%',width:'19px',height:'19px',flexShrink:0,textAlign:'center',lineHeight:'19px',fontSize:'11px'}">{{ i+1 }}</span><span style="display:block;min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ a.name }}</span></span><span style="white-space:nowrap;flex:0 0 auto">{{ a.count }} 次見面</span>
+      </div>
+      <div style="height:6px;margin-top:3px;background:#eef0f3;border-radius:9px;overflow:hidden"><div :style="{height:'6px',borderRadius:'9px',background:'#383437',width:(a.count / statsData.maxArtistCount * 100)+'%'}"></div></div>
+    </div>
+  </div>
+  <div style="position:absolute;top:434px;left:22px;right:22px;height:77px">
+    <h3 style="font-size:11px;letter-spacing:1.3px;font-weight:900;line-height:15px;margin:0 0 7px">MONTHLY ACTIVITY</h3>
+    <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:37px;align-items:end">
+      <div v-for="(n,i) in recapMonths" :key="i" style="height:100%;display:flex;align-items:flex-end"><div :style="{width:'100%',height:Math.max(5,n/recapMonthMax*100)+'%',background:recapPalette.ink,opacity:n?0.85:.16,borderRadius:'3px 3px 0 0'}"></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:5px;text-align:center;font-size:7px;line-height:10px">
+      <span v-for="month in ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC']" :key="month">{{ month }}</span>
+    </div>
+  </div>
+  <p style="position:absolute;top:586px;left:22px;right:22px;font-size:10px;font-weight:700;line-height:14px;text-align:center;margin:0;color:#fff;z-index:2;text-shadow:0 1px 4px rgba(20,15,28,.75)">{{ recapQuote }}</p>
+  <p style="position:absolute;top:611px;left:0;right:0;font-size:8px;letter-spacing:1.2px;text-align:center;margin:0;color:#fff;z-index:2;text-shadow:0 1px 4px rgba(20,15,28,.75)">EVERY MOMENT MATTERS · IDOL PLANNER</p>
+</div>
+<div v-if="shareImagePreview" class="w-full max-w-sm flex flex-col items-center gap-2"><img :src="shareImagePreview" alt="年度追星回顧 PNG 圖片，長按可嘗試儲存" class="block w-full h-auto select-auto" style="-webkit-touch-callout:default;user-select:auto"/><p class="text-xs text-white/90 text-center">這是實際 PNG 圖片，可長按儲存，也可使用分享功能。</p><div class="flex gap-2"><button @click="shareImagePreview = ''" class="rounded-lg bg-white px-4 py-2 text-sm font-bold text-slate-700">返回預覽</button><button @click="generateShareImage('share')" :disabled="shareBusy" class="rounded-lg bg-white px-4 py-2 text-sm font-bold text-slate-700">分享圖片</button></div></div><div v-if="shareError" class="text-xs bg-white text-red-600 p-2 rounded-lg">{{ shareError }}</div><button v-if="!shareImagePreview" @click="generateShareImage('preview')" :disabled="shareBusy" class="w-full max-w-sm rounded-xl bg-white p-3 text-sm font-bold">{{ shareBusy ? '製作中…' : '產生分享圖片・長按儲存' }}</button></div><div v-if="showImportModal" data-import-dialog="true" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" @click.self="!backupBusy && (showImportModal = false)">
+            <div class="bg-white p-4 rounded-2xl shadow-2xl w-full max-w-md m-4 max-h-[85dvh] overflow-y-auto overscroll-contain">
+      
+                <h3 class="font-bold text-lg mb-2 text-slate-700">批次匯入行程</h3><div class="flex gap-1 mb-3 text-xs"><button @click="importMode = 'table'" :disabled="backupBusy" :class="importMode==='table'?'font-bold theme-soft-action':'bg-slate-100'" class="flex-1 p-2 rounded-lg">貼上表格</button><button @click="importMode = 'file'" :disabled="backupBusy" :class="importMode==='file'?'font-bold theme-soft-action':'bg-slate-100'" class="flex-1 p-2 rounded-lg">上傳檔案</button><button @click="importMode = 'json'" :disabled="backupBusy" :class="importMode==='json'?'font-bold theme-soft-action':'bg-slate-100'" class="flex-1 p-2 rounded-lg">貼上 JSON</button></div><div v-if="importMode === 'file'" class="text-xs mb-2">支援 CSV、TSV、TXT、JSON；Excel 請先另存 CSV。<input type="file" accept=".csv,.tsv,.txt,.json" @change="readImportFile" class="w-full mt-2"/></div>
+                
+                <div v-if="importMode === 'json'" class="bg-slate-50 p-3 rounded-xl mb-3 text-xs text-slate-500 leading-relaxed border border-slate-100">
+                    <p class="font-bold mb-1 text-slate-700">💡 如何使用：</p>
+                    
+                    請貼上行程用的 <b>JSON 陣列</b>；完整備份 JSON 請到「設定 → 還原資料」使用。務必包含**日期**、**歌手**和**活動名稱**。
+           
+                    <ul class="list-disc list-inside mt-1 ml-1">
+                        <li>**日期**：支援 `YYYY-MM-DD` 或六位數簡寫 `YYMMDD` (如 240101)。</li>
+                        <li>**費用**：請使用 `expenses` 欄位，格式為 `[{"項目": "門票", "金額": 5000}]`。</li>
+             
+                        <li>其他可選欄位：`地點`、`時間`、`座位`、`應援色`、`心得`。</li>
+    
+                    </ul>
+                </div>
+
+                <p v-if="importMode === 'table'" class="text-xs text-slate-500 mb-2">請直接從 Excel 或 Google 試算表複製含標題列的儲存格（日期,歌手,活動名稱,地點,金額），或貼上以逗號分隔的 CSV；手動輸入空格或頓號不算表格分隔符號。</p><textarea v-model="importJson" :disabled="backupBusy" class="w-full h-32 bg-slate-50 border rounded-xl p-3 text-xs font-mono mb-4 leading-relaxed" :placeholder="importMode === 'table' ? '日期,歌手,活動名稱,地點,金額\n2026-11-22,BTS, BTS WORLD TOUR ’ARIRANG’,高雄國家體育場,5000' : importMode === 'file' ? '支援 CSV、TSV、TXT、JSON；Excel 請先另存 CSV' : 'JSON 範例：\n[\n  { &quot;日期&quot;: &quot;2026-11-22&quot;, &quot;歌手&quot;: &quot;BTS&quot;, &quot;活動名稱&quot;: &quot;BTS WORLD TOUR ’ARIRANG’&quot;, &quot;地點&quot;: &quot;高雄國家體育場&quot;, &quot;expenses&quot;: [{&quot;項目&quot;: &quot;門票&quot;, &quot;金額&quot;: 5000}] }\n]'"></textarea>
+                <div v-if="importPreview" class="space-y-2 mb-3 text-xs"><div class="grid grid-cols-3 gap-2 text-center"><div class="bg-slate-50 rounded-lg p-2">新增<br><b>{{importPreview.additions.length}}</b></div><div class="bg-slate-50 rounded-lg p-2">重複<br><b>{{importPreview.duplicates.length}}</b></div><div class="bg-slate-50 rounded-lg p-2">錯誤<br><b>{{importPreview.invalid.length}}</b></div></div><p>原有 {{importPreview.originalCount}} 筆行程保留不變。</p><div class="max-h-48 overflow-y-auto space-y-2"><details v-for="group in [{label:'新增行程',rows:importPreview.additions},{label:'略過重複',rows:importPreview.duplicates},{label:'格式錯誤',rows:importPreview.invalid}]" :key="group.label" :open="group.label!=='略過重複'" v-show="group.rows.length"><summary class="font-medium py-1">{{group.label}}（{{group.rows.length}}）</summary><div v-for="e in group.rows" :key="e.row" class="border-b border-slate-100 py-2 break-words">第 {{e.row}} 筆 · {{e.title}}<p class="text-slate-500">{{e.reason||[e.date,e.artist,e.location].filter(Boolean).join(' · ')}}</p></div></details></div><p v-if="importPreview.invalid.length" class="text-red-600">請修正錯誤後重新預覽，整批尚未匯入。</p></div><div class="flex gap-2"><button @click="showImportModal=false" :disabled="backupBusy" class="flex-1 py-2 text-slate-500">取消</button><button v-if="!importPreview" @click="processImport" :style="{backgroundColor:themeColor}" class="flex-1 text-white py-2 rounded-lg font-bold">預覽</button><button v-else @click="confirmImportPreview" :disabled="backupBusy||importPreview.invalid.length>0||!importPreview.additions.length" :style="{backgroundColor:themeColor}" class="flex-1 text-white py-2 rounded-lg font-bold disabled:opacity-40">確認匯入</button></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="./js/map-222-test.js?v=1"></script>
+    <script src="./js/recap-222-test.js?v=1"></script>
+    <script src="./js/events-222-test.js?v=1"></script>
+    <script src="./js/venues-222-test.js?v=1"></script>
+<script src="./js/app-222-test.js?v=94"></script>
+    
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
++formatMoney(calculateTotal(e.expenses))}}</span><i class="ph ph-caret-right text-xs text-slate-400"></i></button>
+</div></div>
+<div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex justify-between items-center gap-2"><div><h3 class="font-bold text-sm text-slate-800">追星里程</h3><p class="text-[10px] text-slate-500">依活動日期串接，年度出發及返回城市</p><p v-if="recapDistanceDetails.homeMissing" class="text-[10px] text-orange-500">請至設定填寫出發城市</p><p v-else-if="recapDistanceDetails.missing" class="text-[10px] text-orange-500">{{recapDistanceDetails.missing}} 筆未定位，未計入</p></div><div class="text-right shrink-0"><span class="text-lg font-bold" :style="{color:themeColor}">{{recapDistanceDetails.km===null?'—':formatMoney(recapDistanceDetails.km)}}</span><span v-if="recapDistanceDetails.km!==null" class="text-xs text-slate-500"> km</span><p class="text-[10px] text-slate-400">估算直線距離</p></div></div>
+<div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100">
+<div class="flex justify-between items-center gap-2 mb-2"><h3 class="font-bold text-sm text-slate-800 min-w-0">費用分類統計</h3><button type="button" @click="openExpenseManager" class="text-xs text-slate-500 min-h-[36px] px-2 shrink-0 theme-soft-hover rounded-lg"><i class="ph ph-gear"></i> 分類管理</button></div>
+<p class="text-[10px] text-slate-500 mb-2">點選分類查看明細 · {{(expenseCategoryStats[expenseCategoryStats.length-1]?.details?.length||0)}} 筆未分類</p>
+<div v-for="row in expenseCategoryStats" :key="row.label" class="mb-2">
+<button type="button" @click="expenseOpen=expenseOpen===row.label?'':row.label" class="w-full flex justify-between items-center gap-2 text-left text-xs text-slate-600 py-2 min-h-[36px]" :aria-expanded="expenseOpen===row.label"><span class="min-w-0 break-words">{{row.label}} · {{row.count}} 場</span><span class="min-w-0 max-w-[55%] text-right break-anywhere">{{isStatsPrivacy ? '***' : 'NT$ '+formatMoney(row.amount)}} <i class="ph" :class="expenseOpen===row.label?'ph-caret-up':'ph-caret-down'"></i></span></button>
+<div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" :style="{backgroundColor:themeColor,width:Math.max(0,row.amount)/expenseBarBase*100+'%'}"></div></div>
+<div v-if="expenseOpen===row.label" class="bg-slate-50 rounded-xl p-2 mt-2 space-y-2">
+<p v-if="!row.details.length" class="text-xs text-slate-400">沒有支出明細</p>
+<div v-for="d in [...row.details].sort((a,b)=>String(a.event.date||'').localeCompare(String(b.event.date||'')))" :key="d.event.id+'-'+d.index" class="border-b border-slate-200 pb-2 last:border-0">
+<div class="flex items-center gap-2 min-w-0"><span class="text-[10px] text-slate-500 shrink-0">{{String(d.event.date||'').slice(5).replace('-','/')}}</span><button type="button" @click="openEventPreview(d.event)" class="flex-1 min-w-0 text-left"><span class="block text-xs font-medium truncate">{{d.name||'未命名項目'}}</span><span class="block text-[10px] text-slate-500 truncate">{{d.event.title}}</span></button><span class="text-xs min-w-0 max-w-[40%] text-right break-anywhere">{{isStatsPrivacy?'***':'NT$ '+formatMoney(d.amount)}}</span><button type="button" aria-label="修改支出分類" @click="expenseEdit={detail:d,label:d.category,scope:'single'}" class="p-2 shrink-0 text-slate-500"><i class="ph ph-pencil-simple"></i></button></div>
 </div></div></div>
 <p class="text-[10px] text-slate-400">依支出名稱自動分類；可調整單筆或記住同名項目分類，不改動原始金額。</p></div>
                 <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-100">
