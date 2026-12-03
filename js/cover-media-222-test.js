@@ -20,5 +20,17 @@ const encodeCover=(img,makeCanvas)=>{
 // Only newly generated local JPEG covers are candidates for a future upload.
 // External URLs and older backup formats remain untouched in local data.
 const describeCover=(kind,value)=>{if(!allowedKinds.has(kind))return {kind:'excluded'};if(!value)return {kind:'empty'};if(jpegData(value)){const raw=value.slice(23);return {kind:'local-jpeg',bytes:raw.length/4*3-(raw.endsWith('==')?2:raw.endsWith('=')?1:0)};}return {kind:'existing-reference'};};
-root.IdolPlannerCoverMedia=Object.freeze({validateFile,encodeCover,describeCover});
+// Counts stored cover fields, not database overhead, legacy ticket bytes or remote storage.
+const summarizeCovers=(events,fandoms)=>{
+ const result={localCount:0,localBytes:0,externalCount:0,otherCount:0};
+ for(const [kind,rows] of [['event',events],['fandom',fandoms]]){
+  for(const row of Array.isArray(rows)?rows:[]){
+   const value=row?.coverUrl,info=describeCover(kind,value);
+   if(info.kind==='local-jpeg'){result.localCount++;result.localBytes+=info.bytes;}
+   else if(info.kind==='existing-reference'){if(typeof value==='string'&&/^https?:\/\//i.test(value))result.externalCount++;else result.otherCount++;}
+  }
+ }
+ return result;
+};
+root.IdolPlannerCoverMedia=Object.freeze({validateFile,encodeCover,describeCover,summarizeCovers});
 })(typeof window!=='undefined'?window:globalThis);
