@@ -17,7 +17,7 @@ const storageStatus=ref('saved'),storageError=ref('');
 const pending=new Map();
 let queue=Promise.resolve(),jobs=0;
 const enqueue=changes=>{jobs++;storageStatus.value='saving';const job=queue.then(()=>persist(changes));queue=job.catch(()=>{});return job.finally(()=>{jobs--;});};
-const refreshStatus=()=>{storageStatus.value=pending.size?'error':jobs?'saving':'saved';if(!pending.size)storageError.value='';};
+const refreshStatus=()=>{storageStatus.value=jobs?'saving':pending.size?'error':'saved';if(!pending.size)storageError.value='';};
 const writeChanges=changes=>{for(const [k,v] of changes)pending.set(k,v);return enqueue(changes).then(()=>{for(const [k,v] of changes)if(pending.get(k)===v)pending.delete(k);refreshStatus();},e=>{storageError.value=e?.name==='QuotaExceededError'?'本機儲存空間不足':'本機寫入失敗';refreshStatus();console.error(e);throw e;});};
 const retryStorage=async()=>{if(jobs||!pending.size)return;try{await writeChanges([...pending]);}catch(e){}};
 window.addEventListener('beforeunload',e=>{if(pending.size||jobs){e.preventDefault();e.returnValue='';}});
@@ -25,7 +25,7 @@ const testStorage=Object.freeze({
 getItem:k=>cache.has(k)?cache.get(k):null,
 setItem:(k,v)=>{v=String(v);if(cache.get(k)===v&&!pending.has(k))return;cache.set(k,v);writeChanges([[k,v]]).catch(()=>{});},
 removeItem:k=>{cache.delete(k);writeChanges([[k,null]]).catch(()=>{});},
-commit:async values=>{const changes=Object.entries(values);try{await enqueue(changes);for(const [k,v] of changes){cache.set(k,v);pending.delete(k);}refreshStatus();}catch(e){refreshStatus();throw e;}}
+commit:async values=>{const changes=Object.entries(values);const before=new Map(changes.map(([k])=>[k,{value:cache.get(k),had:cache.has(k),pending:pending.get(k),hasPending:pending.has(k)}]));try{await enqueue(changes);for(const [k,v] of changes){const old=before.get(k);if(cache.has(k)!==old.had||cache.get(k)!==old.value||pending.has(k)&&pending.get(k)!==old.pending)continue;if(v===null)cache.delete(k);else cache.set(k,v);pending.delete(k);}refreshStatus();}catch(e){refreshStatus();throw e;}}
 });
         createApp({
             setup() {
@@ -1644,6 +1644,7 @@ const editEvent = (evt) => {
 
                 const closeModal = () => {resetActivityLookup();showModal.value=false;};
                 const saveEvent = () => {
+                    if(backupBusy.value||mapCorrectionBusy.value)return alert('目前有資料寫入作業進行中，請完成後再儲存。');
                     if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
                     if(artistDraft.value.trim())addFormArtist();form.value.artists=normalizedArtists(form.value);form.value.artist=form.value.artists[0]||'';
                     if (!String(form.value.title||'').trim() || !cleanLookupDate(form.value.date)) return alert('請填寫活動名稱與有效日期 🥺');
@@ -1677,6 +1678,7 @@ const editEvent = (evt) => {
                 };
 
                 const deleteEvent = (id) => {
+                    if(backupBusy.value||mapCorrectionBusy.value)return alert('目前有資料寫入作業進行中，請完成後再刪除。');
                     if (confirm('確定要刪除此行程嗎？此操作無法恢復。')) {
                         events.value = events.value.filter(e => e.id !== id);
                         pruneActivityMetadata();
@@ -2038,7 +2040,7 @@ const addToGoogleCalendar=()=>{
                 const restoreBackup = (event) => {
                     const file = event.target.files && event.target.files[0];
                     if (!file) return;
-                    if(backupBusy.value){event.target.value='';return alert('已有匯入或還原作業進行中。');}
+                    if(backupBusy.value||mapCorrectionBusy.value){event.target.value='';return alert('已有資料寫入作業進行中。');}
                     backupBusy.value=true;
                     // 還原前必須先驗證格式；絕不把不認識的 JSON 當成空資料。
                     const reader = new FileReader();
@@ -2070,6 +2072,7 @@ const addToGoogleCalendar=()=>{
                             if (!confirm(summary)) return;
                             const validMap = v => v && typeof v === 'object' && !Array.isArray(v);
                             const restoredEvents = JSON.parse(JSON.stringify(restoreData.events)).map(e=>({...e,activitySources:cleanActivitySources(e.activitySources)}));
+                            const usedIds=new Set();let restoreId=Date.now();for(const e of restoredEvents){let id=String(e.id??'').trim();if(!id||usedIds.has(id)){do{id='restored-'+restoreId++;}while(usedIds.has(id)||restoredEvents.some(x=>String(x.id)===id));}e.id=id;usedIds.add(id);}
                             const restoredFandoms = isFull ? JSON.parse(JSON.stringify(restoreData.fandoms)) : null;
                             const liveActivityKeys = new Set(restoredEvents.map(activityKey));
                             const cleanRestoredMap = value => Object.fromEntries(Object.entries(validMap(value) ? value : {}).filter(([key]) => liveActivityKeys.has(key)));
@@ -2235,7 +2238,7 @@ importPreview.value={additions,duplicates,invalid,originalCount:events.value.len
                     }
                 };
 
-                const confirmImportPreview=async()=>{const p=importPreview.value;if(!p||p.invalid.length||!p.additions.length||backupBusy.value)return;const seen=new Set(events.value.map(importKey));if(p.additions.some(e=>seen.has(importKey(e)))){processImportSafe();return alert('原有行程已變更，請重新確認預覽。');}const merged=[...events.value,...p.additions.map(({row,...e})=>e)];let serialized='';try{serialized=JSON.stringify(merged);JSON.parse(serialized);}catch(e){return alert('匯入資料無法完整序列化，原有資料未變更。');}backupBusy.value=true;try{await testStorage.commit({idolGuestEvents:serialized});events.value=JSON.parse(serialized);importJson.value='';showImportModal.value=false;alert('已匯入 '+p.additions.length+' 筆行程，略過 '+p.duplicates.length+' 筆重複行程。');}catch(e){alert('本機儲存失敗，原有資料保留。');}finally{backupBusy.value=false;}};
+                const confirmImportPreview=async()=>{const p=importPreview.value;if(!p||p.invalid.length||!p.additions.length||backupBusy.value||mapCorrectionBusy.value)return;const seen=new Set(events.value.map(importKey));if(p.additions.some(e=>seen.has(importKey(e)))){processImportSafe();return alert('原有行程已變更，請重新確認預覽。');}const merged=[...events.value,...p.additions.map(({row,...e})=>e)];let serialized='';try{serialized=JSON.stringify(merged);JSON.parse(serialized);}catch(e){return alert('匯入資料無法完整序列化，原有資料未變更。');}backupBusy.value=true;try{await testStorage.commit({idolGuestEvents:serialized});events.value=JSON.parse(serialized);importJson.value='';showImportModal.value=false;alert('已匯入 '+p.additions.length+' 筆行程，略過 '+p.duplicates.length+' 筆重複行程。');}catch(e){alert('本機儲存失敗，原有資料保留。');}finally{backupBusy.value=false;}};
 // Base64 檔案上傳處理函數
                 const imageUploadBusy=ref(false);
 let imageUploadToken=0;
