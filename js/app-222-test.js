@@ -704,6 +704,7 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                 };
 
                 const closeFandomModal = () => {
+                    cancelImageUpload();
                     showFandomModal.value = false;
                     fandomForm.value = {...defaultFandomForm};
                 };
@@ -763,6 +764,8 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                 };
 
                 const addFandom = () => {
+                    if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
+                    if(backupBusy.value||mapCorrectionBusy.value)return alert('目前有資料寫入作業進行中，請完成後再儲存。');
                     if (!fandomForm.value.name.trim()) {
                         return alert('錯誤：偶像名稱不能為空！');
                     }
@@ -1642,7 +1645,7 @@ const editEvent = (evt) => {
                     showModal.value = true;
                 };
 
-                const closeModal = () => {resetActivityLookup();showModal.value=false;};
+                const closeModal = () => {cancelImageUpload();resetActivityLookup();showModal.value=false;};
                 const saveEvent = () => {
                     if(backupBusy.value||mapCorrectionBusy.value)return alert('目前有資料寫入作業進行中，請完成後再儲存。');
                     if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
@@ -2242,9 +2245,14 @@ importPreview.value={additions,duplicates,invalid,originalCount:events.value.len
 // Base64 檔案上傳處理函數
                 const imageUploadBusy=ref(false);
 let imageUploadToken=0;
+let cancelImageDecode=null;
+const cancelImageUpload=()=>{imageUploadToken++;cancelImageDecode?.();cancelImageDecode=null;imageUploadBusy.value=false;};
 const handleFileUpload=async(event,type)=>{
  const input=event.target,file=input.files?.[0];if(!file)return;
  input.value='';
+ if(!['event','ticket','fandom'].includes(type))return;
+ if(file.size===0){alert('圖片檔案沒有內容，原圖片保留。');return;}
+ if(file.type&&!file.type.startsWith('image/')){alert('請選擇圖片檔案，原圖片保留。');return;}
  if(file.size>20*1024*1024){alert('圖片超過 20 MB，請先縮小後再試。原圖片保留。');return;}
  const target=type==='event'||type==='ticket'?form:fandomForm,field=type==='ticket'?'ticketPhoto':'coverUrl',original=target.value,oldCover=original[field],token=++imageUploadToken;
  imageUploadBusy.value=true;
@@ -2252,7 +2260,9 @@ const handleFileUpload=async(event,type)=>{
  try{
   url=URL.createObjectURL(file);
   const img=new Image();
-  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('無法解碼圖片'));img.src=url;});
+  await new Promise((resolve,reject)=>{let timer;const finish=error=>{clearTimeout(timer);img.onload=img.onerror=null;if(token===imageUploadToken)cancelImageDecode=null;if(error)reject(error);else resolve();};cancelImageDecode=()=>finish(new Error('已取消圖片處理'));timer=setTimeout(()=>finish(new Error('圖片讀取逾時')),20000);img.onload=()=>finish();img.onerror=()=>finish(new Error('無法解碼圖片'));img.src=url;});
+  if(token!==imageUploadToken||target.value!==original)return;
+  if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>80000000)throw new Error('圖片尺寸過大或無效');
   const ratio=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('無法處理圖片');
@@ -2263,7 +2273,7 @@ const handleFileUpload=async(event,type)=>{
   if(data.length>900000||!data.startsWith('data:image/jpeg'))throw new Error('圖片壓縮失敗');
   if(token===imageUploadToken&&target.value===original&&original[field]===oldCover&&(type==='ticket'||!original.useUrl))original[field]=data;
  }catch(error){if(token===imageUploadToken)alert('圖片處理失敗，請改用 JPG 或 PNG 後重試。原圖片保留。');}
- finally{if(url)URL.revokeObjectURL(url);if(token===imageUploadToken)imageUploadBusy.value=false;}
+ finally{if(url)URL.revokeObjectURL(url);if(token===imageUploadToken){cancelImageDecode=null;imageUploadBusy.value=false;}}
 };
                 
                 const { formatMoney, getDay, getMonth, getDaysDiff } = window.IdolPlannerEvents;
