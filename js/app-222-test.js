@@ -423,19 +423,22 @@ const cleanActivitySources=raw=>{
 const lookupSources=item=>cleanActivitySources(Array.isArray(item?.sources)&&item.sources.length?item.sources:[item?.source]);
 const removeActivitySource=index=>{form.value.activitySources=cleanActivitySources(form.value.activitySources).filter((_,i)=>i!==index);};
 let lookupRequestId=0,lookupController=null;
+const invalidateLookupResults=()=>{const hadResults=lookupLoading.value||lookupResults.value.length||lookupSelected.value||lookupApiMessage.value;lookupRequestId++;lookupController?.abort();lookupController=null;lookupLoading.value=false;lookupResults.value=[];lookupSelected.value=null;lookupChosenArtists.value=[];lookupWarnings.value=[];lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};lookupApiMessage.value=hadResults?'搜尋條件已變更，請重新搜尋':'';};
+watch([lookupQuery,lookupCountry,lookupYear],invalidateLookupResults,{flush:'sync'});
 const resetActivityLookup=()=>{lookupSort.value='newest';lookupYear.value='';lookupWarnings.value=[];lookupRequestId++;lookupController?.abort();lookupController=null;lookupLoading.value=false;lookupQuery.value='';lookupCountry.value='global';lookupApiMessage.value='';lookupResults.value=[];lookupSelected.value=null;lookupChosenArtists.value=[];lookupFields.value={title:true,date:true,time:true,location:true,coverUrl:false};lookupDraft.value={date:'',time:'',location:'',coverUrl:''};};
 const searchActivityApi=async()=>{
  const q=(lookupQuery.value||form.value.title||artistDraft.value||form.value.artist||'').trim();
  lookupWarnings.value=[];lookupRequestId++;const id=lookupRequestId;lookupController?.abort();lookupController=null;lookupLoading.value=false;lookupResults.value=[];lookupSelected.value=null;lookupChosenArtists.value=[];
  if(lookupYear.value&&(!/^\d{4}$/.test(String(lookupYear.value))||Number(lookupYear.value)<1900||Number(lookupYear.value)>new Date().getFullYear()+5)){lookupApiMessage.value='請輸入有效的四位數年份';return;}
  if(q.length<2){lookupApiMessage.value='請輸入至少兩個字元的活動名稱或藝人';return;}
+ if(q.length>100){lookupApiMessage.value='搜尋文字最多 100 個字元';return;}
  if(!ACTIVITY_API_BASE){lookupApiMessage.value='線上活動資料庫尚未啟用，可先使用網頁搜尋';return;}
  lookupLoading.value=true;lookupApiMessage.value='';const controller=new AbortController();lookupController=controller;const timer=setTimeout(()=>controller.abort(),12000);
  try{const u=new URL('/api/events/search',ACTIVITY_API_BASE);u.searchParams.set('q',q);u.searchParams.set('country',lookupCountry.value);u.searchParams.set('limit','20');if(lookupYear.value)u.searchParams.set('year',String(lookupYear.value));const response=await fetch(u.toString(),{signal:controller.signal});if(!response.ok)throw Error(response.status===503?'此地區的資料庫尚未啟用，或服務暫時無法使用；可改用網頁搜尋':response.status===429?'搜尋次數暫時達上限':'搜尋服務暫時無法使用');const data=await response.json();if(id!==lookupRequestId)return;lookupWarnings.value=Array.isArray(data.warnings)?data.warnings.filter(x=>typeof x==='string').map(x=>x==='文化部 17'?'文化部演唱會':x==='文化部 1'?'文化部音樂表演':x).slice(0,10):[];lookupResults.value=Array.isArray(data.results)?data.results.map(cleanLookupResult).filter(Boolean).slice(0,20):[];lookupApiMessage.value=lookupResults.value.length?'請選擇正確場次，確認資料來源':'資料庫未找到場次，不代表沒有活動，可改用網頁搜尋';}catch(e){if(id===lookupRequestId)lookupApiMessage.value='搜尋失敗：'+(e.name==='AbortError'?'連線逾時':e.message);}finally{clearTimeout(timer);if(id===lookupRequestId){lookupLoading.value=false;lookupController=null;}}
 };
-const selectLookupResult=item=>{if(!lookupResults.value.includes(item))return;lookupSelected.value=item;lookupChosenArtists.value=[];lookupFields.value={title:true,date:!!item.date,time:!!item.startTime,location:!!item.venue?.name,coverUrl:false};lookupDraft.value={date:item.date||'',time:item.startTime||'',location:item.venue?.name||'',coverUrl:''};lookupApiMessage.value='請核對來源及勾選要帶入的資料';};
+const selectLookupResult=item=>{if(!lookupResults.value.includes(item))return;lookupSelected.value=item;lookupChosenArtists.value=[];lookupFields.value={title:true,date:!!item.date,time:!!item.startTime,location:!!item.venue?.name,coverUrl:false};lookupDraft.value={date:item.date||'',time:item.startTime||'',location:item.venue?.name||'',coverUrl:''};lookupMessage.value='';lookupApiMessage.value='請核對來源及勾選要帶入的資料';};
 const applySelectedLookup=()=>{
- const item=lookupSelected.value;if(!item)return;
+ const item=lookupSelected.value;if(!item||lookupLoading.value||!lookupResults.value.includes(item))return;
  let applied=false;
  if(lookupFields.value.title&&item.title&&(!form.value.title||form.value.title===item.title||confirm('覆蓋原本的活動名稱？'))){form.value.title=item.title;applied=true;}
  if(applyLookupDraft()>0)applied=true;
