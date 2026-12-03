@@ -22,13 +22,14 @@ async function cultureSearch(category,q){
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),8000);
  try{const response=await fetch(u,{signal:controller.signal,cf:{cacheEverything:true,cacheTtl:1800}});if(!response.ok)throw Error('culture_unavailable');return cultureRows(await response.json(),q,category);}finally{clearTimeout(timer);}
 }
-async function ticketSearch(q,country,limit,env){
+async function ticketSearch(q,country,limit,env,year){
   const endpoint=new URL('https://app.ticketmaster.com/discovery/v2/events.json');
   endpoint.searchParams.set('apikey',env.TICKETMASTER_API_KEY);
   endpoint.searchParams.set('keyword',q);
   endpoint.searchParams.set('size',String(limit));
   endpoint.searchParams.set('sort','date,desc');
   if(country!=='global')endpoint.searchParams.set('countryCode',country);
+  if(year){endpoint.searchParams.set('localStartEndDateTime',year+'-01-01T00:00:00,'+year+'-12-31T23:59:59');}
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),8000);
   try{
@@ -58,6 +59,8 @@ export default {
   if(q.length>100)return json({error:'query_too_long'},400);
   if(request.headers.get('Origin')!==ORIGIN)return json({error:'origin_not_allowed'},403);
   const country=u.searchParams.get('country')||'global';
+  const year=u.searchParams.get('year')||'';
+  if(year&&(!/^\d{4}$/.test(year)||Number(year)<1900||Number(year)>new Date().getUTCFullYear()+5))return json({error:'invalid_year'},400);
   const limit=Math.min(20,Math.max(1,Math.floor(Number(u.searchParams.get('limit'))||20)));
   if(q.length<2)return json({error:'query_too_short'},400);
   if(!['global','KR','JP','TW'].includes(country))return json({error:'invalid_country'},400);
@@ -65,14 +68,14 @@ export default {
   try{const result=await env.SEARCH_LIMITER.limit({key:request.headers.get('CF-Connecting-IP')||'unknown'});if(!result.success)return json({error:'rate_limited'},429,{'retry-after':'60'});}catch{return json({error:'rate_limit_unavailable'},503);}
   const sources=[];
   if(country==='TW'||country==='global')for(const category of [17,1])sources.push({name:'文化部 '+category,run:()=>cultureSearch(category,q)});
-  if(env.TICKETMASTER_API_KEY)sources.push({name:'Ticketmaster',run:()=>ticketSearch(q,country,limit,env)});
+  if(env.TICKETMASTER_API_KEY)sources.push({name:'Ticketmaster',run:()=>ticketSearch(q,country,limit,env,year)});
   if(!sources.length)return json({error:'api_key_not_configured'},503);
   const settled=await Promise.allSettled(sources.map(x=>x.run()));
   const warnings=settled.flatMap((r,i)=>r.status==='rejected'?[sources[i].name]:[]);
   if(!env.TICKETMASTER_API_KEY)warnings.push('Ticketmaster 尚未設定');
   if(settled.every(r=>r.status==='rejected'))return json({error:'sources_unavailable'},settled.some(r=>r.reason?.status===429)?429:502);
-  const results=deduplicate(settled.flatMap(r=>r.status==='fulfilled'?r.value:[])).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,limit);
-  return json({query:{q,country},results,nextCursor:null,warnings,provider:'multi'});
+  const results=deduplicate(settled.flatMap(r=>r.status==='fulfilled'?r.value:[]).filter(r=>!year||String(r.date||'').slice(0,4)===year)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,limit);
+  return json({query:{q,country,year:year||null},results,nextCursor:null,warnings,provider:'multi'});
 
  }
 };
