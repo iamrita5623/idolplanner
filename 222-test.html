@@ -601,8 +601,8 @@
   </div>
   <div v-if="mapCorrectionCoords" class="text-[10px] text-slate-500">{{mapCorrectionCoords[0].toFixed(6)}}，{{mapCorrectionCoords[1].toFixed(6)}}</div>
   <div class="flex gap-2">
-    <button type="button" @click="cancelMapCorrection" class="flex-1 rounded-lg bg-slate-100 py-2 text-xs">取消</button>
-    <button type="button" @click="saveMapCorrection" class="flex-1 rounded-lg py-2 text-xs font-bold" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'#fff'}">儲存位置</button>
+    <button type="button" @click="cancelMapCorrection" :disabled="mapCorrectionBusy" class="flex-1 disabled:opacity-40 rounded-lg bg-slate-100 py-2 text-xs">取消</button>
+    <button type="button" @click="saveMapCorrection" :disabled="mapCorrectionBusy" class="flex-1 disabled:opacity-40 rounded-lg py-2 text-xs font-bold" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'#fff'}">{{mapCorrectionBusy?'儲存中…':'儲存位置'}}</button>
   </div>
 </div>
 <div class="absolute top-3 left-3 right-3 z-30 bg-white/95 backdrop-blur-sm p-2 rounded-xl shadow-lg border border-slate-100 space-y-1.5">
@@ -1428,7 +1428,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/app-222-test.js?v=86"></script>
+<script src="./js/app-222-test.js?v=87"></script>
     
 </body>
 </html>
