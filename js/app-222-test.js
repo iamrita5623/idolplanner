@@ -290,7 +290,8 @@ const filteredMapEventsCount = computed(() => {
 // 更新：totalDistance 也要隨著年份變動
 // Annual route estimate: home -> chronologically ordered geocoded events -> home.
 // Each calendar year is a separate round trip, including in ALL view.
-const validVenueCoords=e=>e&&e.lat!==null&&e.lng!==null&&e.lat!==''&&e.lng!==''&&Number.isFinite(Number(e.lat))&&Number.isFinite(Number(e.lng))&&Math.abs(Number(e.lat))<=90&&Math.abs(Number(e.lng))<=180;
+const validCoordinate=(v,max)=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))&&Math.abs(Number(v))<=max;
+const validVenueCoords=e=>!!e&&validCoordinate(e.lat,90)&&validCoordinate(e.lng,180);
 const venueRawName=e=>String(e?.location||'').trim();
 const exactVenueMatch=name=>(window.IDOL_VENUES||[]).find(v=>[v.label,v.search].some(n=>String(n||'').trim().toLowerCase()===String(name||'').trim().toLowerCase()));
 const venueName=e=>exactVenueMatch(venueRawName(e))?.label||venueRawName(e);
@@ -1548,7 +1549,7 @@ const idolNagging = computed(() => {
     return selectedPool[Math.floor(Math.random() * selectedPool.length)];
 });
 
-                const mappedEventsCount = computed(() => events.value.filter(e => e.lat && e.lng).length);
+                const mappedEventsCount = computed(() => events.value.filter(validVenueCoords).length);
                 const missingCoordsCount = computed(() => mapFilteredEvents.value.filter(e=>!validVenueCoords(e)).length);
                 const { calculateTotal, getTicketPrice } = window.IdolPlannerEvents;
                 const addExpenseItem = (n) => form.value.expenses.push({ item: n, amount: '' });
@@ -1645,7 +1646,9 @@ const editEvent = (evt) => {
                 const saveEvent = () => {
                     if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
                     if(artistDraft.value.trim())addFormArtist();form.value.artists=normalizedArtists(form.value);form.value.artist=form.value.artists[0]||'';
-                    if (!form.value.title || !form.value.date) return alert('請填寫活動名稱與日期 🥺');
+                    if (!String(form.value.title||'').trim() || !cleanLookupDate(form.value.date)) return alert('請填寫活動名稱與有效日期 🥺');
+                    if(isEditing.value&&!events.value.some(e=>e.id===form.value.id))return alert('此行程已不存在，請關閉表單後重新確認。');
+                    form.value.title=String(form.value.title).trim();
                     if(formActivityCategory.value==='other'&&!formCustomCategory.value.trim())return alert('請填寫自訂活動類型');
                     form.value.expenses = form.value.expenses.filter(e => e.item && e.item.trim() !== '');
                     form.value.checklist = form.value.checklist.filter(c => c.text && c.text.trim() !== '');
@@ -1667,7 +1670,8 @@ const editEvent = (evt) => {
                             pruneActivityMetadata();
                         }
                     } else {
-                        events.value.push({ ...eventToSave, id: Date.now().toString() });
+                        let newId=Date.now();while(events.value.some(e=>String(e.id)===String(newId)))newId++;
+                        events.value.push({ ...eventToSave, id: String(newId) });
                     }
                     closeModal();
                 };
@@ -1943,6 +1947,8 @@ watch(activeTab, tab => {
     }
 });
 watch(events, stopReplay, { deep: true });
+// Map markers are snapshots, unlike computed statistics; refresh when visible data changes.
+watch([mapFilteredEvents,themeColor],()=>{if(activeTab.value==='map'&&!mapCorrectionBusy.value){nextTick(()=>{if(activeTab.value==='map'&&!mapCorrectionBusy.value&&!replayPlaying.value&&!replayPaused.value)initMap(true);});}},{deep:true});
 watch(showVenueList,open=>{if(open)cancelMapCorrection();});
 
                 // Calendar
