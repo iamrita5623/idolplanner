@@ -1,0 +1,12 @@
+name = "rita-activity-search-test"
+main = "worker.js"
+compatibility_date = "2026-12-03"
+workers_dev = true
+
+# Verify this namespace is unused in your Cloudflare account before deployment.
+[[ratelimits]]
+name = "SEARCH_LIMITER"
+namespace_id = "562301"
+[ratelimits.simple]
+limit = 10
+period = 60
