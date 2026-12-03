@@ -1,0 +1,24 @@
+/* Test-only, provider-neutral cover helpers. No network or credentials. */
+(function(root){
+'use strict';
+const MAX_DATA_LENGTH=900000, MAX_FILE_BYTES=20*1024*1024, MAX_PIXELS=80000000, MAX_EDGE=1600;
+const allowedKinds=new Set(['event','fandom']);
+const jpegData=value=>typeof value==='string'&&value.length<=MAX_DATA_LENGTH&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(value)&&value.slice(23).length%4===0;
+const validateFile=file=>{if(!file||!Number.isFinite(file.size)||file.size<=0)return '圖片檔案沒有內容，原圖片保留。';if(file.type&&!file.type.startsWith('image/'))return '請選擇圖片檔案，原圖片保留。';if(file.size>MAX_FILE_BYTES)return '圖片超過 20 MB，請先縮小後再試。原圖片保留。';return '';};
+const encodeCover=(img,makeCanvas)=>{
+ const w=img.naturalWidth,h=img.naturalHeight;
+ if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||w*h>MAX_PIXELS)throw Error('圖片尺寸過大或無效');
+ const ratio=Math.min(1,MAX_EDGE/Math.max(w,h));
+ const canvas=makeCanvas();const ctx=canvas.getContext('2d');if(!ctx)throw Error('無法處理圖片');
+ const draw=(width,height)=>{canvas.width=width;canvas.height=height;ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);};
+ draw(Math.max(1,Math.round(w*ratio)),Math.max(1,Math.round(h*ratio)));
+ let data=canvas.toDataURL('image/jpeg',0.85);
+ for(let q=0.75;data.length>MAX_DATA_LENGTH&&q>=0.35;q-=0.1)data=canvas.toDataURL('image/jpeg',q);
+ while(data.length>MAX_DATA_LENGTH&&Math.max(canvas.width,canvas.height)>320){draw(Math.max(1,Math.round(canvas.width*0.75)),Math.max(1,Math.round(canvas.height*0.75)));data=canvas.toDataURL('image/jpeg',0.65);}
+ if(!jpegData(data))throw Error('圖片壓縮失敗');return data;
+};
+// Only newly generated local JPEG covers are candidates for a future upload.
+// External URLs and older backup formats remain untouched in local data.
+const describeCover=(kind,value)=>{if(!allowedKinds.has(kind))return {kind:'excluded'};if(!value)return {kind:'empty'};if(jpegData(value)){const raw=value.slice(23);return {kind:'local-jpeg',bytes:raw.length/4*3-(raw.endsWith('==')?2:raw.endsWith('=')?1:0)};}return {kind:'existing-reference'};};
+root.IdolPlannerCoverMedia=Object.freeze({validateFile,encodeCover,describeCover});
+})(typeof window!=='undefined'?window:globalThis);
