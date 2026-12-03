@@ -394,7 +394,7 @@ const totalDistance = computed(() => mapDistanceDetails.value.km);
                 const defaultForm = {
                     id: null, title: '', artist: '', date: '', time: '19:00', location: '', 
                     seat: '', color: '#63b3b0', expenses: [], checklist: [], memo: '', lat: null, lng: null,
-                    coverUrl: '', ticketPhoto: '', sticker: '',
+                    coverUrl: '', ticketPhoto: '', sticker: '', activitySources: [],
                     useUrl: false
                 };
                 const form = ref({ ...defaultForm });
@@ -404,7 +404,18 @@ const lookupFields=ref({title:true,date:true,time:true,location:true,coverUrl:fa
 const lookupQuery=ref(''),lookupCountry=ref('global'),lookupLoading=ref(false),lookupApiMessage=ref(''),lookupResults=ref([]),lookupSelected=ref(null),lookupChosenArtists=ref([]);
 const ACTIVITY_API_BASE=''; // Test Worker HTTPS origin; never embed provider credentials.
 const lookupWarnings=ref([]);
-const lookupSources=item=>{const rows=Array.isArray(item?.sources)&&item.sources.length?item.sources:[item?.source];return rows.filter(x=>x&&typeof x.provider==='string').map(x=>({provider:x.provider,url:typeof x.url==='string'&&/^https:\/\//i.test(x.url)?x.url:''}));};
+const cleanActivitySources=raw=>{
+ const result=[],seen=new Set();
+ for(const x of Array.isArray(raw)?raw:[]){
+  if(!x||typeof x.provider!=='string')continue;
+  const provider=x.provider.trim().slice(0,80);if(!provider)continue;
+  let url='';try{if(typeof x.url==='string'&&x.url.length<=2048){const u=new URL(x.url);if(u.protocol==='https:'&&!u.username&&!u.password)url=u.href;}}catch{}
+  const key=JSON.stringify([provider,url]);if(seen.has(key))continue;seen.add(key);
+  result.push({provider,url});if(result.length>=20)break;
+ }return result;
+};
+const lookupSources=item=>cleanActivitySources(Array.isArray(item?.sources)&&item.sources.length?item.sources:[item?.source]);
+const removeActivitySource=index=>{form.value.activitySources=cleanActivitySources(form.value.activitySources).filter((_,i)=>i!==index);};
 let lookupRequestId=0,lookupController=null;
 const resetActivityLookup=()=>{lookupWarnings.value=[];lookupRequestId++;lookupController?.abort();lookupController=null;lookupLoading.value=false;lookupQuery.value='';lookupCountry.value='global';lookupApiMessage.value='';lookupResults.value=[];lookupSelected.value=null;lookupChosenArtists.value=[];lookupFields.value={title:true,date:true,time:true,location:true,coverUrl:false};lookupDraft.value={date:'',time:'',location:'',coverUrl:''};};
 const searchActivityApi=async()=>{
@@ -416,7 +427,15 @@ const searchActivityApi=async()=>{
  try{const u=new URL('/api/events/search',ACTIVITY_API_BASE);u.searchParams.set('q',q);u.searchParams.set('country',lookupCountry.value);u.searchParams.set('limit','20');const response=await fetch(u.toString(),{signal:controller.signal});if(!response.ok)throw Error(response.status===503?'活動資料庫尚未設定':response.status===429?'搜尋次數暫時達上限':'搜尋服務暫時無法使用');const data=await response.json();if(id!==lookupRequestId)return;lookupWarnings.value=Array.isArray(data.warnings)?data.warnings.filter(x=>typeof x==='string').map(x=>x==='文化部 17'?'文化部演唱會':x==='文化部 1'?'文化部音樂表演':x).slice(0,10):[];lookupResults.value=Array.isArray(data.results)?data.results.filter(x=>x&&typeof x.title==='string'&&x.title.trim()).slice(0,20):[];lookupApiMessage.value=lookupResults.value.length?'請選擇正確場次，確認資料來源':'資料庫未找到場次，不代表沒有活動，可改用網頁搜尋';}catch(e){if(id===lookupRequestId)lookupApiMessage.value='搜尋失敗：'+(e.name==='AbortError'?'連線逾時':e.message);}finally{clearTimeout(timer);if(id===lookupRequestId){lookupLoading.value=false;lookupController=null;}}
 };
 const selectLookupResult=item=>{lookupSelected.value=item;lookupChosenArtists.value=[];lookupDraft.value={date:item.date||'',time:item.startTime||'',location:item.venue?.name||'',coverUrl:''};lookupApiMessage.value='請核對來源及勾選要帶入的資料';};
-const applySelectedLookup=()=>{const item=lookupSelected.value;if(!item)return;if(lookupFields.value.title&&item.title&&(!form.value.title||form.value.title===item.title||confirm('覆蓋原本的活動名稱？')))form.value.title=item.title;applyLookupDraft();if(lookupChosenArtists.value.length){const existing=normalizedArtists(form.value);form.value.artists=Array.from(new Set([...existing,...lookupChosenArtists.value]));form.value.artist=form.value.artists[0]||'';}lookupApiMessage.value='已處理所選欄位，請檢查場館定位與資料後再儲存';};
+const applySelectedLookup=()=>{
+ const item=lookupSelected.value;if(!item)return;
+ let applied=false;
+ if(lookupFields.value.title&&item.title&&(!form.value.title||form.value.title===item.title||confirm('覆蓋原本的活動名稱？'))){form.value.title=item.title;applied=true;}
+ if(applyLookupDraft()>0)applied=true;
+ if(lookupChosenArtists.value.length){const existing=normalizedArtists(form.value);form.value.artists=Array.from(new Set([...existing,...lookupChosenArtists.value]));form.value.artist=form.value.artists[0]||'';applied=true;}
+ if(applied){form.value.activitySources=cleanActivitySources([...cleanActivitySources(form.value.activitySources),...lookupSources(item)]);lookupApiMessage.value='已帶入所選資料及來源，請確認後再儲存';}
+ else lookupApiMessage.value='未帶入任何資料，原有來源保留';
+};
 const normalizedArtists=e=>{
     const raw=Array.isArray(e.artists)&&e.artists.length?e.artists:String(e.artist||'').split(/[、,，;；\n]/);
     const names=raw.map(x=>String(x||'').trim()).filter(Boolean);
@@ -434,7 +453,7 @@ const removeFormArtist=a=>{form.value.artists=normalizedArtists(form.value).filt
 const activitySearchUrl=()=>{const q=(lookupQuery.value||form.value.title||artistDraft.value||form.value.artist||'').trim();const country=({KR:'韓國',JP:'日本',TW:'台灣'})[lookupCountry.value]||'';return 'https://www.google.com/search?q='+encodeURIComponent([q,country,form.value.date,'演出 時間 場館 官方'].filter(Boolean).join(' '));};
 const openActivitySearch=()=>{window.open(activitySearchUrl(),'_blank','noopener,noreferrer');};
 const openHistoricalSearch=()=>{const q=(lookupQuery.value||form.value.title||artistDraft.value||form.value.artist||'').trim();if(!q){lookupApiMessage.value='請先輸入藝人或活動名稱';return;}const country=({KR:'Korea',JP:'Japan',TW:'Taiwan'})[lookupCountry.value]||'';window.open('https://www.google.com/search?q='+encodeURIComponent(['site:setlist.fm',q,country,form.value.date].filter(Boolean).join(' ')),'_blank','noopener,noreferrer');};
-const applyLookupDraft=()=>{let n=0;for(const k of ['date','time','location','coverUrl']){const v=String(lookupDraft.value[k]||'').trim();if(!lookupFields.value[k]||!v)continue;if(form.value[k]&&form.value[k]!==v&&!confirm('覆蓋原本的'+({date:'日期',time:'時間',location:'地點',coverUrl:'封面'}[k])+'？'))continue;form.value[k]=v;n++;if(k==='location'){form.value.lat=null;form.value.lng=null;searchError.value='請使用原本的定位按鈕確認座標';}if(k==='coverUrl')form.value.useUrl=true;}lookupMessage.value=n?'已帶入 '+n+' 個欄位，請確認後儲存':'未帶入資料';};
+const applyLookupDraft=()=>{let n=0;for(const k of ['date','time','location','coverUrl']){const v=String(lookupDraft.value[k]||'').trim();if(!lookupFields.value[k]||!v)continue;if(form.value[k]&&form.value[k]!==v&&!confirm('覆蓋原本的'+({date:'日期',time:'時間',location:'地點',coverUrl:'封面'}[k])+'？'))continue;form.value[k]=v;n++;if(k==='location'){form.value.lat=null;form.value.lng=null;searchError.value='請使用原本的定位按鈕確認座標';}if(k==='coverUrl')form.value.useUrl=true;}lookupMessage.value=n?'已帶入 '+n+' 個欄位，請確認後儲存':'未帶入資料';return n;};
 
 const activityTypes=[['concert','專場演唱會'],['festival','拼盤演唱會／音樂節'],['fanmeeting','見面會'],['birthday','生日會'],['fansign','簽售會／簽名會'],['prerecord','事前錄製'],['broadcast','生放／公開放送'],['other','自訂活動類型'],['unknown','尚未分類']].map(([value,label])=>({value,label}));
 const activityCategoryMap=ref({});
@@ -1538,7 +1557,7 @@ const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>St
                 const openModal = () => {
                     isEditing.value = false;
                     artistDraft.value='';resetActivityLookup();lookupExpanded.value=false;lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};
-                    form.value = { ...defaultForm, artists:[], date: new Date().toLocaleDateString('sv-SE'), color: themeColor.value, expenses: [{item:'門票', amount:''}], checklist:[], memo:'', useUrl: false };
+                    form.value = { ...defaultForm, activitySources:[], artists:[], date: new Date().toLocaleDateString('sv-SE'), color: themeColor.value, expenses: [{item:'門票', amount:''}], checklist:[], memo:'', useUrl: false };
                     formActivityCategory.value='unknown';
                     formCustomCategory.value='';
                     formCategoryTouched.value=false;
@@ -1594,6 +1613,7 @@ const editEvent = (evt) => {
                         checklist: (Array.isArray(evt.checklist)?evt.checklist:[]).map(x=>({...x})),
                         coverUrl: evt.coverUrl || '',
                         ticketPhoto: evt.ticketPhoto || '',
+                        activitySources: cleanActivitySources(evt.activitySources),
                         sticker: evt.sticker || ''
                     };
                     form.value.artists=normalizedArtists(evt);artistDraft.value='';resetActivityLookup();lookupExpanded.value=false;lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};
@@ -1620,6 +1640,7 @@ const editEvent = (evt) => {
                     const key=activityKey(eventToSave);
                     if(formCategoryTouched.value && activityTypes.some(t=>t.value===formActivityCategory.value))setActivityGroupCategory(key,formActivityCategory.value);
                     delete eventToSave.useUrl;
+                    eventToSave.activitySources=cleanActivitySources(eventToSave.activitySources);
 
                     if (isEditing.value) {
                         const idx = events.value.findIndex(e => e.id === form.value.id);
@@ -2026,7 +2047,7 @@ const addToGoogleCalendar=()=>{
                                 '。\n還原後會取代測試版本機對應資料，不會同步到雲端。\n確定繼續嗎？';
                             if (!confirm(summary)) return;
                             const validMap = v => v && typeof v === 'object' && !Array.isArray(v);
-                            const restoredEvents = JSON.parse(JSON.stringify(restoreData.events));
+                            const restoredEvents = JSON.parse(JSON.stringify(restoreData.events)).map(e=>({...e,activitySources:cleanActivitySources(e.activitySources)}));
                             const restoredFandoms = isFull ? JSON.parse(JSON.stringify(restoreData.fandoms)) : null;
                             const liveActivityKeys = new Set(restoredEvents.map(activityKey));
                             const cleanRestoredMap = value => Object.fromEntries(Object.entries(validMap(value) ? value : {}).filter(([key]) => liveActivityKeys.has(key)));
@@ -2178,6 +2199,7 @@ const incoming = valid.map(({d,row}) => {
                                 lat: d.lat == null || String(d.lat).trim()==='' ? null : Number(d.lat),
                                 lng: d.lng == null || String(d.lng).trim()==='' ? null : Number(d.lng),
                                 coverUrl: d.coverUrl || '',
+                                activitySources: cleanActivitySources(d.activitySources),
                                 ticketPhoto: typeof d.ticketPhoto==='string'&&d.ticketPhoto.startsWith('data:image/jpeg;base64,')?d.ticketPhoto:'',
                                 sticker: d.sticker || ''
                             };
@@ -2405,7 +2427,7 @@ const generateShareImageLegacy = () => {
                     events, activeTab, viewMode, themeColor, selectedYear, expandedEventId, customTitle, 
                     activityTypes,activityCategoryMap,confirmedSeries,rejectedSeries,showSeriesReview,seriesCandidateGroups,acceptSeries,rejectSeries,resetSeries,activityCategoryQuery,activityCategoryFilter,showActivityCategories,showCategoryPreview,activityGroups,filteredActivityGroups,setActivityGroupCategory,confirmSuggestedCategory,activityCategoryPending,categoryPreview,categoryFor,suggestActivityCategory,useCategoryStats,formActivityCategory,formCustomCategory,formCategoryTouched,confirmCategoryStats,revertCategoryStats,
                     showModal, showSettingsModal, showImportModal, openImportModal, diagnoseImport, showTicketModal, showCalendarModal, showChangelogModal, showFandomModal, fandomForm, isFandomEditing, editFandomIndex,
-                    calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupMessage, lookupDraft, lookupFields, lookupQuery, lookupCountry, lookupLoading, lookupApiMessage, lookupResults, lookupSelected, lookupChosenArtists, lookupWarnings, lookupSources, openHistoricalSearch, searchActivityApi, selectLookupResult, applySelectedLookup, activitySearchUrl, openActivitySearch, applyLookupDraft, importJson, importMode, readImportFile, searchQuery,
+                    calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupMessage, lookupDraft, lookupFields, lookupQuery, lookupCountry, lookupLoading, lookupApiMessage, lookupResults, lookupSelected, lookupChosenArtists, lookupWarnings, lookupSources, cleanActivitySources, removeActivitySource, openHistoricalSearch, searchActivityApi, selectLookupResult, applySelectedLookup, activitySearchUrl, openActivitySearch, applyLookupDraft, importJson, importMode, readImportFile, searchQuery,
                   
                     cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, presetColors, 
               
