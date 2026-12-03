@@ -1,12 +1,12 @@
-// Cloudflare Worker: Ticketmaster Discovery API proxy for TEST 222.html.
+// Cloudflare Worker: multi-source activity search for 222-test.html only.
 // Configure TICKETMASTER_API_KEY as a Worker secret. Never commit a real key.
 const ORIGIN='https://iamrita5623.github.io';
 const json=(value,status=200,extra={})=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json; charset=utf-8','access-control-allow-origin':ORIGIN,'vary':'Origin','cache-control':'no-store',...extra}});
 
 // Only merge exact normalized title/date/time/venue matches with complete fields.
 const norm=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/臺/g,'台').replace(/\s+/g,'').trim();
-const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'||u.protocol==='http:'?u.href:null;}catch{return null;}};
-const deduplicate=rows=>{const out=[],seen=new Map();for(const r of rows){const parts=[r.title,r.date,r.startTime,r.venue?.name].map(norm);const key=parts.every(Boolean)?JSON.stringify(parts):null;if(key&&seen.has(key)){const old=seen.get(key);old.sources.push(r.source);continue;}const item={...r,sources:[r.source]};out.push(item);if(key)seen.set(key,item);}return out;};
+const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}};
+const deduplicate=rows=>{const out=[],seen=new Map();for(const r of rows){const parts=[r.title,r.date,r.startTime,r.venue?.name,r.countryCode].map(norm);const key=parts.every(Boolean)?JSON.stringify(parts):null;if(key&&seen.has(key)){const old=seen.get(key);old.sources.push(r.source);continue;}const item={...r,sources:[r.source]};out.push(item);if(key)seen.set(key,item);}return out;};
 const cultureRows=(data,q,category)=>{
  if(!Array.isArray(data))throw Error('invalid_culture_response');
  const terms=norm(q);const rows=[];
@@ -37,6 +37,7 @@ async function ticketSearch(q,country,limit,env,year){
    if(response.status===429)throw Object.assign(Error('provider_rate_limited'),{status:429});
    if(!response.ok)throw Error('provider_error');
    const data=await response.json();
+   if(!data||typeof data!=='object'||!data.page)throw Error('invalid_ticketmaster_response');
    const events=Array.isArray(data._embedded?.events)?data._embedded.events:[];
    const results=events.map(e=>{
     const v=e._embedded?.venues?.[0]||{};
@@ -53,7 +54,7 @@ export default {
   const u=new URL(request.url);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'access-control-allow-origin':ORIGIN,'access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'Content-Type','access-control-max-age':'3600'}});
   if(request.method!=='GET')return json({error:'method_not_allowed'},405);
-  if(u.pathname==='/api/health')return json({ok:true,provider:'ticketmaster',configured:!!env.SEARCH_LIMITER, ticketmasterConfigured:!!env.TICKETMASTER_API_KEY});
+  if(u.pathname==='/api/health')return json({ok:true,provider:'multi',configured:!!env.SEARCH_LIMITER, ticketmasterConfigured:!!env.TICKETMASTER_API_KEY});
   if(u.pathname!=='/api/events/search')return json({error:'not_found'},404);
   const q=(u.searchParams.get('q')||'').trim();
   if(q.length>100)return json({error:'query_too_long'},400);
@@ -74,7 +75,7 @@ export default {
   const warnings=settled.flatMap((r,i)=>r.status==='rejected'?[sources[i].name]:[]);
   if(!env.TICKETMASTER_API_KEY)warnings.push('Ticketmaster 尚未設定');
   if(settled.every(r=>r.status==='rejected'))return json({error:'sources_unavailable'},settled.some(r=>r.reason?.status===429)?429:502);
-  const results=deduplicate(settled.flatMap(r=>r.status==='fulfilled'?r.value:[]).filter(r=>!year||String(r.date||'').slice(0,4)===year)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,limit);
+  const results=deduplicate(settled.flatMap(r=>r.status==='fulfilled'?r.value:[]).filter(r=>r&&typeof r.title==='string'&&r.title.trim()&&(!year||String(r.date||'').slice(0,4)===year))).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,limit);
   return json({query:{q,country,year:year||null},results,nextCursor:null,warnings,provider:'multi'});
 
  }
