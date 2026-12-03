@@ -402,8 +402,17 @@ const artistDraft=ref(''),lookupExpanded=ref(false),lookupMessage=ref('');
 const lookupDraft=ref({date:'',time:'',location:'',coverUrl:''});
 const lookupFields=ref({title:true,date:true,time:true,location:true,coverUrl:false});
 const lookupQuery=ref(''),lookupCountry=ref('global'),lookupLoading=ref(false),lookupApiMessage=ref(''),lookupResults=ref([]),lookupSelected=ref(null),lookupChosenArtists=ref([]);
-const ACTIVITY_API_BASE=''; // Set to deployed Cloudflare Worker URL after deployment.
-const searchActivityApi=async()=>{const q=(lookupQuery.value||form.value.title||artistDraft.value||form.value.artist||'').trim();if(!q){lookupApiMessage.value='請先輸入活動名稱或藝人';return;}if(!ACTIVITY_API_BASE){lookupApiMessage.value='活動 API 後端尚未部署；可先使用下方網頁搜尋';return;}lookupLoading.value=true;lookupApiMessage.value='';lookupResults.value=[];lookupSelected.value=null;try{const u=new URL('/api/events/search',ACTIVITY_API_BASE);u.searchParams.set('q',q);u.searchParams.set('country',lookupCountry.value);u.searchParams.set('limit','20');const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);let response;try{response=await fetch(u.toString(),{signal:controller.signal});}finally{clearTimeout(timer);}if(!response.ok)throw Error('API HTTP '+response.status);const data=await response.json();lookupResults.value=Array.isArray(data.results)?data.results.slice(0,20):[];lookupApiMessage.value=lookupResults.value.length?'請選擇正確場次，確認資料來源':'沒有找到符合的場次，可改用網頁搜尋';}catch(e){lookupApiMessage.value='搜尋失敗：'+(e.name==='AbortError'?'連線逾時':e.message);}finally{lookupLoading.value=false;}};
+const ACTIVITY_API_BASE=''; // Test Worker HTTPS origin; never embed provider credentials.
+let lookupRequestId=0,lookupController=null;
+const resetActivityLookup=()=>{lookupRequestId++;lookupController?.abort();lookupController=null;lookupLoading.value=false;lookupQuery.value='';lookupCountry.value='global';lookupApiMessage.value='';lookupResults.value=[];lookupSelected.value=null;lookupChosenArtists.value=[];lookupFields.value={title:true,date:true,time:true,location:true,coverUrl:false};lookupDraft.value={date:'',time:'',location:'',coverUrl:''};};
+const searchActivityApi=async()=>{
+ const q=(lookupQuery.value||form.value.title||artistDraft.value||form.value.artist||'').trim();
+ lookupRequestId++;const id=lookupRequestId;lookupController?.abort();lookupController=null;lookupLoading.value=false;lookupResults.value=[];lookupSelected.value=null;lookupChosenArtists.value=[];
+ if(q.length<2){lookupApiMessage.value='請輸入至少兩個字元的活動名稱或藝人';return;}
+ if(!ACTIVITY_API_BASE){lookupApiMessage.value='線上活動資料庫尚未啟用，可先使用網頁搜尋';return;}
+ lookupLoading.value=true;lookupApiMessage.value='';const controller=new AbortController();lookupController=controller;const timer=setTimeout(()=>controller.abort(),12000);
+ try{const u=new URL('/api/events/search',ACTIVITY_API_BASE);u.searchParams.set('q',q);u.searchParams.set('country',lookupCountry.value);u.searchParams.set('limit','20');const response=await fetch(u.toString(),{signal:controller.signal});if(!response.ok)throw Error(response.status===503?'活動資料庫尚未設定':response.status===429?'搜尋次數暫時達上限':'搜尋服務暫時無法使用');const data=await response.json();if(id!==lookupRequestId)return;lookupResults.value=Array.isArray(data.results)?data.results.filter(x=>x&&typeof x.title==='string'&&x.title.trim()).slice(0,20):[];lookupApiMessage.value=lookupResults.value.length?'請選擇正確場次，確認資料來源':'資料庫未找到場次，不代表沒有活動，可改用網頁搜尋';}catch(e){if(id===lookupRequestId)lookupApiMessage.value='搜尋失敗：'+(e.name==='AbortError'?'連線逾時':e.message);}finally{clearTimeout(timer);if(id===lookupRequestId){lookupLoading.value=false;lookupController=null;}}
+};
 const selectLookupResult=item=>{lookupSelected.value=item;lookupChosenArtists.value=[];lookupDraft.value={date:item.date||'',time:item.startTime||'',location:item.venue?.name||'',coverUrl:''};lookupApiMessage.value='請核對來源及勾選要帶入的資料';};
 const applySelectedLookup=()=>{const item=lookupSelected.value;if(!item)return;if(lookupFields.value.title&&item.title&&(!form.value.title||form.value.title===item.title||confirm('覆蓋原本的活動名稱？')))form.value.title=item.title;applyLookupDraft();if(lookupChosenArtists.value.length){const existing=normalizedArtists(form.value);form.value.artists=Array.from(new Set([...existing,...lookupChosenArtists.value]));form.value.artist=form.value.artists[0]||'';}lookupApiMessage.value='已處理所選欄位，請檢查場館定位與資料後再儲存';};
 const normalizedArtists=e=>{
@@ -420,8 +429,8 @@ const normalizedArtists=e=>{
 };
 const addFormArtist=()=>{const a=artistDraft.value.trim();if(!a)return;form.value.artists=Array.from(new Set([...normalizedArtists(form.value),a]));form.value.artist=form.value.artists[0]||'';artistDraft.value='';};
 const removeFormArtist=a=>{form.value.artists=normalizedArtists(form.value).filter(x=>x!==a);form.value.artist=form.value.artists[0]||'';};
-const activitySearchUrl=()=>{const q=(lookupQuery.value||'').trim();const country=({KR:'韓國',JP:'日本',TW:'台灣'})[lookupCountry.value]||'';return 'https://www.google.com/search?q='+encodeURIComponent([q,country,form.value.date,'演出 時間 場館 官方'].filter(Boolean).join(' '));};
-const openActivitySearch=()=>{window.location.href=activitySearchUrl();};
+const activitySearchUrl=()=>{const q=(lookupQuery.value||form.value.title||artistDraft.value||form.value.artist||'').trim();const country=({KR:'韓國',JP:'日本',TW:'台灣'})[lookupCountry.value]||'';return 'https://www.google.com/search?q='+encodeURIComponent([q,country,form.value.date,'演出 時間 場館 官方'].filter(Boolean).join(' '));};
+const openActivitySearch=()=>{window.open(activitySearchUrl(),'_blank','noopener,noreferrer');};
 const applyLookupDraft=()=>{let n=0;for(const k of ['date','time','location','coverUrl']){const v=String(lookupDraft.value[k]||'').trim();if(!lookupFields.value[k]||!v)continue;if(form.value[k]&&form.value[k]!==v&&!confirm('覆蓋原本的'+({date:'日期',time:'時間',location:'地點',coverUrl:'封面'}[k])+'？'))continue;form.value[k]=v;n++;if(k==='location'){form.value.lat=null;form.value.lng=null;searchError.value='請使用原本的定位按鈕確認座標';}if(k==='coverUrl')form.value.useUrl=true;}lookupMessage.value=n?'已帶入 '+n+' 個欄位，請確認後儲存':'未帶入資料';};
 
 const activityTypes=[['concert','專場演唱會'],['festival','拼盤演唱會／音樂節'],['fanmeeting','見面會'],['birthday','生日會'],['fansign','簽售會／簽名會'],['prerecord','事前錄製'],['broadcast','生放／公開放送'],['other','自訂活動類型'],['unknown','尚未分類']].map(([value,label])=>({value,label}));
@@ -1525,7 +1534,7 @@ const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>St
                 const updateCustomTheme = (e) => setTheme(e.target.value);
                 const openModal = () => {
                     isEditing.value = false;
-                    artistDraft.value='';lookupExpanded.value=false;lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};
+                    artistDraft.value='';resetActivityLookup();lookupExpanded.value=false;lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};
                     form.value = { ...defaultForm, artists:[], date: new Date().toLocaleDateString('sv-SE'), color: themeColor.value, expenses: [{item:'門票', amount:''}], checklist:[], memo:'', useUrl: false };
                     formActivityCategory.value='unknown';
                     formCustomCategory.value='';
@@ -1584,7 +1593,7 @@ const editEvent = (evt) => {
                         ticketPhoto: evt.ticketPhoto || '',
                         sticker: evt.sticker || ''
                     };
-                    form.value.artists=normalizedArtists(evt);artistDraft.value='';lookupExpanded.value=false;lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};
+                    form.value.artists=normalizedArtists(evt);artistDraft.value='';resetActivityLookup();lookupExpanded.value=false;lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};
                     formActivityCategory.value=categoryFor(evt);
                     formCustomCategory.value=String(evt.customCategory||'');
                     formCategoryTouched.value=false; 
@@ -1593,7 +1602,7 @@ const editEvent = (evt) => {
                     showModal.value = true;
                 };
 
-                const closeModal = () => showModal.value = false;
+                const closeModal = () => {resetActivityLookup();showModal.value=false;};
                 const saveEvent = () => {
                     if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
                     if(artistDraft.value.trim())addFormArtist();form.value.artists=normalizedArtists(form.value);form.value.artist=form.value.artists[0]||'';
