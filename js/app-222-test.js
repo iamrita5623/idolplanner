@@ -312,21 +312,23 @@ const toggleFavoriteVenue=g=>{if(isFavoriteVenue(g))favoriteVenues.value=favorit
 const focusVenue=g=>{if(!validVenueCoords(g)||!map)return;showVenueList.value=false;stopReplay();map.setView([Number(g.lat),Number(g.lng)],15);};
 const mapCorrectionVenue=ref(null);
 const mapCorrectionCoords=ref(null);
+const mapCorrectionBusy=ref(false);
 let mapCorrectionMarker=null;
-const clearMapCorrectionMarker=()=>{if(map&&mapCorrectionMarker){map.removeLayer(mapCorrectionMarker);}mapCorrectionMarker=null;};
-const cancelMapCorrection=()=>{clearMapCorrectionMarker();mapCorrectionVenue.value=null;mapCorrectionCoords.value=null;if(map)map.off('click',onMapCorrectionClick);};
+const clearMapCorrectionMarker=()=>{if(map&&mapCorrectionMarker)map.removeLayer(mapCorrectionMarker);mapCorrectionMarker=null;};
+const cancelMapCorrection=()=>{if(mapCorrectionBusy.value)return;clearMapCorrectionMarker();mapCorrectionVenue.value=null;mapCorrectionCoords.value=null;if(map)map.off('click',onMapCorrectionClick);};
 const setMapCorrectionCoords=(latlng)=>{
- if(!latlng||!Number.isFinite(Number(latlng.lat))||!Number.isFinite(Number(latlng.lng)))return;
+ if(mapCorrectionBusy.value||!validVenueCoords(latlng))return;
  mapCorrectionCoords.value=[Number(latlng.lat),Number(latlng.lng)];
- clearMapCorrectionMarker();
  if(!map)return;
- mapCorrectionMarker=L.marker(mapCorrectionCoords.value,{draggable:true,title:'拖曳調整場館位置'}).addTo(map);
- mapCorrectionMarker.on('dragend',()=>{const p=mapCorrectionMarker.getLatLng();mapCorrectionCoords.value=[p.lat,p.lng];});
+ if(mapCorrectionMarker){mapCorrectionMarker.setLatLng(mapCorrectionCoords.value);return;}
+ mapCorrectionMarker=L.marker(mapCorrectionCoords.value,{draggable:true,zIndexOffset:1000,title:'拖曳調整場館位置'}).addTo(map);
+ mapCorrectionMarker.on('dragend',()=>{const p=mapCorrectionMarker.getLatLng();if(validVenueCoords(p)&&!mapCorrectionBusy.value)mapCorrectionCoords.value=[p.lat,p.lng];else if(mapCorrectionCoords.value)mapCorrectionMarker.setLatLng(mapCorrectionCoords.value);});
 };
 function onMapCorrectionClick(e){if(mapCorrectionVenue.value)setMapCorrectionCoords(e.latlng);}
 const startMapCorrection=g=>{
- if(!g||!validVenueCoords(g)||!map)return;
+ if(mapCorrectionBusy.value||!g||!validVenueCoords(g)||!map)return;
  stopReplay();
+ map.closePopup();
  showVenueList.value=false;
  cancelMapCorrection();
  mapCorrectionVenue.value={key:g.key||venueKey(g),location:g.location,lat:Number(g.lat),lng:Number(g.lng)};
@@ -334,20 +336,24 @@ const startMapCorrection=g=>{
  map.setView([Number(g.lat),Number(g.lng)],16);
  map.on('click',onMapCorrectionClick);
 };
-const saveMapCorrection=()=>{
+const saveMapCorrection=async()=>{
  const d=mapCorrectionVenue.value,c=mapCorrectionCoords.value;
- if(!d||!Array.isArray(c)||c.length!==2||!Number.isFinite(c[0])||!Number.isFinite(c[1]))return;
+ if(mapCorrectionBusy.value||!d||!Array.isArray(c)||!validVenueCoords({lat:c[0],lng:c[1]}))return;
  const rows=events.value.filter(e=>venueKey(e)===d.key);
- if(!rows.length){alert('找不到要更新的場館資料。');cancelMapCorrection();return;}
- if(!confirm('將「'+d.location+'」的 '+rows.length+' 筆行程更新為目前地圖位置？'))return;
- const oldFavorite=favoriteVenues.value.find(g=>venueKey(g)===d.key);
- for(const e of rows){e.lat=c[0];e.lng=c[1];}
- if(oldFavorite){
-   favoriteVenues.value=favoriteVenues.value.filter(g=>venueKey(g)!==d.key);
-   favoriteVenues.value.push({location:d.location,lat:c[0],lng:c[1]});
- }
+ const favorite=favoriteVenues.value.some(g=>venueKey(g)===d.key);
+ if(!rows.length&&!favorite){alert('找不到要更新的場館資料。');cancelMapCorrection();return;}
+ if(!confirm('將「'+d.location+'」'+(rows.length?'所有年度共 '+rows.length+' 筆行程':'收藏場館')+'更新為目前地圖位置？'))return;
+ const nextEvents=events.value.map(e=>venueKey(e)===d.key?{...e,lat:c[0],lng:c[1]}:e);
+ const nextFavorites=[...new Map(favoriteVenues.value.map(g=>venueKey(g)===d.key?{...g,lat:c[0],lng:c[1]}:g).map(g=>[venueKey(g),g])).values()];
+ mapCorrectionBusy.value=true;
+ if(mapCorrectionMarker)mapCorrectionMarker.dragging.disable();
+ try{
+  await testStorage.commit({idolGuestEvents:JSON.stringify(nextEvents),idolFavoriteVenues:JSON.stringify(nextFavorites)});
+  events.value=nextEvents;favoriteVenues.value=nextFavorites;
+ }catch(e){alert('位置儲存失敗，原有資料保留，請再試一次。');return;}
+ finally{mapCorrectionBusy.value=false;if(mapCorrectionMarker)mapCorrectionMarker.dragging.enable();}
  cancelMapCorrection();
- nextTick(()=>initMap(true));
+ if(activeTab.value==='map')nextTick(()=>initMap(true));
 };
 const useFavoriteVenue=g=>{form.value.location=g.location;form.value.lat=g.lat;form.value.lng=g.lng;searchError.value='已帶入收藏場館座標，請確認地點';};
 const venueMergeUndo=ref(null);
@@ -1851,7 +1857,7 @@ const pauseReplay = () => {
     if (map) map.stop();
 };
 const startReplay = () => {
-    if (replayPlaying.value || !replayStops.value.length || !map) return;
+    if (mapCorrectionVenue.value || replayPlaying.value || !replayStops.value.length || !map) return;
     showVenueList.value = false;
     map.closePopup();
     if (replayPaused.value && replayIndex.value >= 0) {
@@ -1866,7 +1872,7 @@ const startReplay = () => {
     advanceReplay();
 };
 const jumpReplayStop = (index) => {
-    if (!map || !replayStops.value.length || index < 0 || index >= replayStops.value.length) return;
+    if (mapCorrectionVenue.value || !map || !replayStops.value.length || index < 0 || index >= replayStops.value.length) return;
     showVenueList.value = false;
     map.closePopup();
     clearReplayTimer();
@@ -1878,15 +1884,17 @@ const jumpReplayStop = (index) => {
 const previousReplayStop = () => jumpReplayStop(replayIndex.value - 1);
 const nextReplayStop = () => jumpReplayStop(replayIndex.value < 0 ? 0 : replayIndex.value + 1);
 const openReplayEvent = () => { if(replayEvent.value) openEventPreview(replayEvent.value,{sheet:true}); };
-watch([selectedMapYear,selectedMapArtist,selectedMapCategory], stopReplay);
+watch([selectedMapYear,selectedMapArtist,selectedMapCategory], ()=>{cancelMapCorrection();stopReplay();});
 watch(activeTab, tab => {
     if (tab === 'map') mapMarkerHintVisible.value = true;
     else {
         mapMarkerHintVisible.value = false;
+        cancelMapCorrection();
         stopReplay();
     }
 });
 watch(events, stopReplay, { deep: true });
+watch(showVenueList,open=>{if(open)cancelMapCorrection();});
 
                 // Calendar
                 const showCalendarOptions = (event) => {
@@ -2399,7 +2407,7 @@ const generateShareImageLegacy = () => {
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomColor, suggestedArtistColor, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats,
                     handleFileUpload, imageUploadBusy, storageStatus, storageError, retryStorage, 
-replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, mapSummaryExpanded, mapMarkerHintVisible, dismissMapMarkerHint, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, selectedMapArtist, selectedMapCategory, mapArtists, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, mapCorrectionVenue, mapCorrectionCoords, startMapCorrection, saveMapCorrection, cancelMapCorrection, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, venueMergeUndo, undoVenueMerge, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, expenseEdit, saveExpenseEdit, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
+replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, mapSummaryExpanded, mapMarkerHintVisible, dismissMapMarkerHint, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, selectedMapArtist, selectedMapCategory, mapArtists, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, favoriteVenues, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, mapCorrectionVenue, mapCorrectionCoords, mapCorrectionBusy, startMapCorrection, saveMapCorrection, cancelMapCorrection, useFavoriteVenue, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, mergeSelectedVenues, venueMergeUndo, undoVenueMerge, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, yearlyBudgets, currentBudgetYear, budgetEditYear, budgetEditValue, openBudgetSettings, expenseCategoryStats, expenseBarBase, expenseLabels, expenseCategories, showExpenseManager, expenseDraft, expenseTransfers, openExpenseManager, moveExpenseDraft, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, expenseUndo, expenseRemoved, saveExpenseManager, resolveExpenseCategory, expenseOpen, expenseEdit, saveExpenseEdit, changeExpenseCategory, resetExpenseCategory, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
 
                 };
             }
