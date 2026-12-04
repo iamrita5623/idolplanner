@@ -35,5 +35,6 @@ export function createQuotaLedger({limitBytes,headroomBytes,enabled=false,usageK
   if(action==='release'&&['uploading','uncertain'].includes(r.state)&&evidence.verifiedMissing===true&&evidence.noOutstandingWrite===true){reserved-=r.bytes;r.state='released';return copy(r);}
   return deny('invalid-transition');
  }
- return Object.freeze({reserve,transition,usage:()=>({reservedBytes:reserved,storedBytes:stored,baselineBytes})});
+ const lookup=(owner,id)=>{const row=records.get(id);return row&&row.owner===owner?{...copy(row),digest:row.digest}:deny('not-found');};
+ return Object.freeze({reserve,transition,lookup,usage:()=>({reservedBytes:reserved,storedBytes:stored,baselineBytes})});
 }
