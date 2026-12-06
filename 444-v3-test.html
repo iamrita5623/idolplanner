@@ -973,7 +973,8 @@ try{
 for(const [storageKey,value] of staged){previous.push(snapshots.get(storageKey));const target=await persistStructured(storageKey,value);if(target==='indexedDB')structuredFallbackCount++}
 }catch(writeError){
 let rollbackFailed=false;
-for(const [storageKey,before,beforeDb] of previous.reverse()){try{if(before===null)localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,before);if(beforeDb&&typeof beforeDb.value==='string')await saveStateDb(storageKey,beforeDb.value);else await deleteStateDb(storageKey)}catch(e){rollbackFailed=true}}
+for(const [storageKey,before,beforeDb] of previous.reverse()){try{if(before===null)localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,before)}catch(e){rollbackFailed=true}try{if(beforeDb&&typeof beforeDb.value==='string')await saveStateDb(storageKey,beforeDb.value);else await deleteStateDb(storageKey)}catch(e){rollbackFailed=true}}
+if(rollbackFailed){overflowRecoveryFailed=true;eventStorageUnsafe=true;taskStorageUnsafe=true;showV3Failure('備份匯入失敗且部分儲存資料未能回復，請保留頁面並下載原始救援備份。')}
 const detail=String(writeError?.name||'')+': '+String(writeError?.message||writeError||'未知錯誤');
 backupStatus.value=(rollbackFailed?'主要資料匯入失敗，且部分回復未完成。':'主要資料匯入失敗，已還原原有資料。')+' 錯誤：'+detail;return
 }
