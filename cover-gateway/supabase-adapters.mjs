@@ -14,6 +14,11 @@ export function createSupabaseCoverAdapters({projectUrl,authClient,storageClient
   const u=data?.user;
   return !error&&uuid(u?.id)&&u.is_anonymous===false?{id:u.id,verified:true,anonymous:false}:null;
  },
+ // Owner is verified by HTTP runtime. Deny on malformed response or DB failure.
+ rateLimit:async (owner,action)=>{
+  if(!uuid(owner)||!['upload','download'].includes(action))return false;
+  try{const result=await query('select rita_cover_test_private.take_rate($1::uuid,$2::text) as allowed',[owner,action]);return result?.rows?.[0]?.allowed===true;}catch{return false;}
+ },
  ledger:{
   reserve:(owner,r)=>call('select rita_cover_test_private.reserve_cover($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::integer) as result',[owner,r.id,r.key,r.digest,r.kind,r.bytes]),
   lookup:(owner,id)=>call('select rita_cover_test_private.lookup_cover($1::uuid,$2::uuid) as result',[owner,id]),
