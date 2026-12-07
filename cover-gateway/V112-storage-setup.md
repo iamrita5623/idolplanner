@@ -1,0 +1,5 @@
+# V112 test cover bucket
+Provisioned only in approved test project wyghdwjloncxlgynbzhv (idolplanner-test), never production glnucmilbncytgvrrjqo.
+Bucket: rita-test-covers. Private, file_size_limit=1000000 bytes, allowed_mime_types=['image/jpeg']. Verified via database query: public=false, object_count=0, storage.objects RLS enabled, zero storage.objects policies. No client read/write policy granted. Quota remains disabled with zero allocation and no media rows. No user images uploaded.
+Bucket creation uses SQL INSERT into storage.buckets as documented at https://supabase.com/docs/guides/storage/buckets/creating-buckets . Never manipulate storage.objects to upload or delete files.
+Before activation: implement verified identity and bounded server-side JPEG validation, persistent quota adapter, server-only immutable Storage operations, explicit rate limits, and real authorization tests with two test accounts. Recheck all storage policies before activation. Shared organization quota still needs confirmed allocation. Keep frontend cloud stub in place.
