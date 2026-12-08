@@ -1200,7 +1200,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                                     
                                     <label v-else class="w-full py-3 bg-slate-50 text-slate-500 text-sm rounded-xl border-2 border-dashed border-slate-300 hover:bg-slate-100 cursor-pointer flex items-center justify-center gap-2">
                                         <i class="ph ph-image-square text-lg"></i> {{ imageUploadBusy ? '圖片處理中…' : '選擇圖片（自動縮小）' }}
-                                        <input type="file" @change="handleFileUpload($event, 'fandom')" accept="image/*" :disabled="imageUploadBusy" class="hidden">
+                                        <input type="file" @change="handleFileUpload($event, 'fandom')" accept="image/*,.heic,.heif,.hif" :disabled="imageUploadBusy" class="hidden">
                                     </label>
 
                                     <button @click="fandomForm.useUrl = !fandomForm.useUrl; fandomForm.coverUrl = ''" class="mt-2 text-xs font-medium text-slate-500 hover:text-slate-700 underline">
@@ -1275,7 +1275,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                                     
                                     <label v-else class="w-full py-3 bg-slate-50 text-slate-500 text-sm rounded-xl border-2 border-dashed border-slate-300 hover:bg-slate-100 cursor-pointer flex items-center justify-center gap-2">
                                         <i class="ph ph-image-square text-lg"></i> {{ imageUploadBusy ? '圖片處理中…' : '選擇圖片（自動縮小）' }}
-                                        <input type="file" @change="handleFileUpload($event, 'event')" accept="image/*" :disabled="imageUploadBusy" class="hidden">
+                                        <input type="file" @change="handleFileUpload($event, 'event')" accept="image/*,.heic,.heif,.hif" :disabled="imageUploadBusy" class="hidden">
                                     </label>
 
                                     <button @click="form.useUrl = !form.useUrl; form.coverUrl = ''" class="mt-2 text-xs font-medium text-slate-500 hover:text-slate-700 underline">
@@ -1454,8 +1454,8 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap-222-test.js?v=1"></script>
     <script src="./js/events-222-test.js?v=1"></script>
     <script src="./js/venues-222-test.js?v=1"></script>
-<script src="./js/cover-media-222-test.js?v=103"></script>
-<script src="./js/app-222-test.js?v=102"></script>
+<script src="./js/cover-media-222-test.js?v=117"></script>
+<script src="./js/app-222-test.js?v=117"></script>
     
 </body>
 </html>
