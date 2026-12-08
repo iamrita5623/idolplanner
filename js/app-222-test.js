@@ -2258,13 +2258,13 @@ const handleFileUpload=async(event,type)=>{
  imageUploadBusy.value=true;
  let url='';
  try{
-  url=URL.createObjectURL(file);
+  url=URL.createObjectURL(media.nativeDecodeFile?media.nativeDecodeFile(file):file);
   const img=new Image();
   await new Promise((resolve,reject)=>{let timer;const finish=error=>{clearTimeout(timer);img.onload=img.onerror=null;if(token===imageUploadToken)cancelImageDecode=null;if(error)reject(error);else resolve();};cancelImageDecode=()=>finish(new Error('已取消圖片處理'));timer=setTimeout(()=>finish(new Error('圖片讀取逾時')),20000);img.onload=()=>finish();img.onerror=()=>finish(new Error('無法解碼圖片'));img.src=url;});
   if(token!==imageUploadToken||target.value!==original)return;
   const data=media.encodeCover(img,()=>document.createElement('canvas'));
   if(token===imageUploadToken&&target.value===original&&original[field]===oldCover&&!original.useUrl)original[field]=data;
- }catch(error){if(token===imageUploadToken)alert('圖片處理失敗，請改用 JPG 或 PNG 後重試。原圖片保留。');}
+ }catch(error){if(token===imageUploadToken)alert(media.decodeErrorMessage?media.decodeErrorMessage(file):'圖片處理失敗，原圖片保留。');}
  finally{if(url)URL.revokeObjectURL(url);if(token===imageUploadToken){cancelImageDecode=null;imageUploadBusy.value=false;}}
 };
                 
