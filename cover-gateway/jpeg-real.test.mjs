@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import jpeg from 'jpeg-js';
+import {createBoundedJpegDecoder} from './jpeg-decoder.mjs';
+import {createJpegValidator} from './http-runtime.mjs';
+const valid=createJpegValidator(createBoundedJpegDecoder(jpeg.decode));
+const make=(width,height)=>new Uint8Array(jpeg.encode({width,height,data:Buffer.alloc(width*height*4,120)},85).data);
+const good=make(32,48);
+assert.equal(await valid(good),true);
+assert.equal(await valid(make(1600,1)),true);
+assert.equal(await valid(make(1601,1)),false);
+assert.equal(await valid(Uint8Array.of(255,216,255,217)),false);
+assert.equal(await valid(good.slice(0,-2)),false);
+assert.equal(await valid(new Uint8Array(1000001)),false);
+console.log('6 actual JPEG checks passed');
