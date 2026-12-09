@@ -805,6 +805,7 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                     }
                 };
                 // 初始化 Supabase 客戶端
+const TEST_CLOUD_ENABLED = false; // Explicit release gate: no live login or sync in this build.
 const supabase = { auth: { getUser: async () => ({data:{user:null},error:null}), signInWithOtp: async () => ({error:{message:'測試版不提供雲端登入'}}), signOut: async () => ({error:null}) }, from: () => { throw new Error('測試版禁止雲端存取'); } };
 
 // 測試版保留同步介面，但 Supabase stub 會阻止實際雲端讀寫。
@@ -815,22 +816,23 @@ const lastSyncTime = ref(''); // 宣告時間變數
 let cloudSyncTimer = null;
 let cloudWriteQueue = Promise.resolve();
 const syncToCloud = () => {
-    if (isInitializing.value || !cloudReady.value || !currentUser.value) return;
+    if (!TEST_CLOUD_ENABLED || isInitializing.value || !cloudReady.value || !currentUser.value) return;
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(() => {
         if (isInitializing.value || !cloudReady.value || !currentUser.value) return;
         const userId = currentUser.value.id;
-        const snapshot = {
-            schemaVersion: 3,
-            activityCategories: JSON.parse(JSON.stringify(activityCategoryMap.value)),
-            confirmedSeries: JSON.parse(JSON.stringify(confirmedSeries.value)),
-            rejectedSeries: JSON.parse(JSON.stringify(rejectedSeries.value)),
-            events: JSON.parse(JSON.stringify(events.value)),
-            fandoms: JSON.parse(JSON.stringify(fandoms.value)),
-            customTitle: customTitle.value,
-            themeColor: themeColor.value,
-            yearlyBudget: yearlyBudget.value
-        };
+        // Shared v4 snapshot covers the complete manual-backup field set.
+        const planner=window.IdolPlannerSyncPlan;
+        if(!planner){cloudReady.value=false;return;}
+        let snapshot;
+        try{snapshot=planner.snapshot({
+            events:events.value,fandoms:fandoms.value,customTitle:customTitle.value,
+            themeColor:themeColor.value,yearlyBudget:yearlyBudget.value,yearlyBudgets:yearlyBudgets.value,
+            expenseRules:expenseRules.value,expenseCategories:expenseCategories.value,
+            commonChecklist:commonChecklist.value,favoriteVenues:favoriteVenues.value,
+            recapHomeCity:recapHomeCity.value,recapHomePoint:recapHomePoint.value,
+            activityCategories:activityCategoryMap.value,confirmedSeries:confirmedSeries.value,rejectedSeries:rejectedSeries.value
+        });}catch(error){cloudReady.value=false;console.error('完整同步快照驗證失敗',error);return;}
         cloudWriteQueue = cloudWriteQueue.catch(console.error).then(async () => {
             if (!cloudReady.value || !cloudRevision || !currentUser.value || currentUser.value.id !== userId) return;
             // A zero-event snapshot must never silently replace an existing populated backup.
