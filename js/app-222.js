@@ -420,7 +420,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
 
                 const presetColors = ['#27243B', '#63B3B0', '#C5F442', '#C9A1FF'];
                 const customTitle = ref(localStorage.getItem('appTitle') || '追星日記 ✨');
-                const appVersion = ref('v1.0.7'); // 更新版本號
+                const appVersion = ref('v1.0.8'); // 更新版本號
                 
                 // --- FANDOM STATES ---
                 const fandoms = ref(JSON.parse(localStorage.getItem('fandomFandoms') || '[]'));
@@ -439,6 +439,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
                 // --- END FANDOM STATES ---
 
                 const changelogContent = ref([ 
+{version:'v1.0.8',date:'2026/12/09',items:['行程與藝人封面支援較大原始圖片（20 MB 以內），自動壓縮為 JPEG。','改善 iPhone HEIC／HEIF 原生解碼相容性；讀取失敗時保留原封面。','設定新增 App 安裝引導，說明 iPhone、Android 與電腦的安裝方式。']},
 {
     version: 'v1.0.7',
     date: '2026/11/05',
@@ -514,6 +515,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
                 };
 
                 const closeFandomModal = () => {
+                    cancelImageUpload();
                     showFandomModal.value = false;
                     fandomForm.value = {...defaultFandomForm};
                 };
@@ -535,6 +537,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
                 };
 
                 const addFandom = () => {
+                    if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
                     if (!fandomForm.value.name.trim()) {
                         return alert('錯誤：偶像名稱不能為空！');
                     }
@@ -1446,8 +1449,9 @@ const idolNagging = computed(() => {
                     showModal.value = true;
                 };
 
-                const closeModal = () => showModal.value = false;
+                const closeModal = () => {cancelImageUpload();showModal.value = false;};
                 const saveEvent = () => {
+                    if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
                     if(artistDraft.value.trim())addFormArtist();form.value.artists=normalizedArtists(form.value);form.value.artist=form.value.artists[0]||'';
                     if (!form.value.title || !form.value.date) return alert('請填寫活動名稱與日期 🥺');
                     if(formActivityCategory.value==='other'&&!formCustomCategory.value.trim())return alert('請填寫自訂活動類型');
@@ -2058,35 +2062,30 @@ watch(events, stopReplay, { deep: true });
                 };
 
                 // Base64 檔案上傳處理函數
-                const handleFileUpload = (event, type) => {
-                    const file = event.target.files[0];
-                    if (!file) return;
-
-                    // 檢查檔案大小，限制在 1MB (1024 * 1024 bytes)
-                    if (file.size > 1024 * 1024) {
-                        alert('檔案大小超過 1MB 限制，請選擇更小的圖片。');
-                        event.target.value = ''; 
-                        if (type === 'event') form.value.coverUrl = '';
-                        else if (type === 'fandom') fandomForm.value.coverUrl = '';
-                        return;
-                    }
-
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const base64String = e.target.result;
-                        if (type === 'event') {
-                            form.value.coverUrl = base64String;
-                        } else if (type === 'fandom') {
-                            fandomForm.value.coverUrl = base64String;
-                        }
-                    };
-                    reader.onerror = (error) => {
-                        console.error("FileReader 錯誤:", error);
-                        alert('讀取圖片失敗，請重試。');
-                    };
-                    
-                    reader.readAsDataURL(file);
-                };
+                const imageUploadBusy=ref(false);
+let imageUploadToken=0;
+let cancelImageDecode=null;
+const cancelImageUpload=()=>{imageUploadToken++;cancelImageDecode?.();cancelImageDecode=null;imageUploadBusy.value=false;};
+const handleFileUpload=async(event,type)=>{
+ const input=event.target,file=input.files?.[0];if(!file)return;
+ input.value='';
+ if(!['event','fandom'].includes(type))return;
+ const media=window.IdolPlannerCoverMedia;if(!media){alert('圖片模組未載入，原圖片保留。請重新整理後再試。');return;}
+ const validation=media.validateFile(file);if(validation){alert(validation);return;}
+ if(imageUploadBusy.value)return;
+ const target=type==='event'?form:fandomForm,field='coverUrl',original=target.value,oldCover=original[field],token=++imageUploadToken;
+ imageUploadBusy.value=true;
+ let url='';
+ try{
+  url=URL.createObjectURL(media.nativeDecodeFile?media.nativeDecodeFile(file):file);
+  const img=new Image();
+  await new Promise((resolve,reject)=>{let timer;const finish=error=>{clearTimeout(timer);img.onload=img.onerror=null;if(token===imageUploadToken)cancelImageDecode=null;if(error)reject(error);else resolve();};cancelImageDecode=()=>finish(new Error('已取消圖片處理'));timer=setTimeout(()=>finish(new Error('圖片讀取逾時')),20000);img.onload=()=>finish();img.onerror=()=>finish(new Error('無法解碼圖片'));img.src=url;});
+  if(token!==imageUploadToken||target.value!==original)return;
+  const data=media.encodeCover(img,()=>document.createElement('canvas'));
+  if(token===imageUploadToken&&target.value===original&&original[field]===oldCover&&!original.useUrl)original[field]=data;
+ }catch(error){if(token===imageUploadToken)alert(media.decodeErrorMessage?media.decodeErrorMessage(file):'圖片處理失敗，原圖片保留。');}
+ finally{if(url)URL.revokeObjectURL(url);if(token===imageUploadToken){cancelImageDecode=null;imageUploadBusy.value=false;}}
+};
                 
                 const { formatMoney, getDay, getMonth, getDaysDiff } = window.IdolPlannerEvents;
 
@@ -2287,7 +2286,7 @@ const generateShareImageLegacy = () => {
                     downloadBackup, restoreBackup, idolNagging, showCalendarOptions, addToiCal, addToGoogleCalendar, showTicket, getTicketPrice, updateAppTitle,
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats,
-                    handleFileUpload, 
+                    handleFileUpload, imageUploadBusy, 
 replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
 
                 };
