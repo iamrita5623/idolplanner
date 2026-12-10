@@ -1,4 +1,4 @@
-const CACHE='idolplanner-static-v65';
+const CACHE='idolplanner-static-v66';
 const ASSETS=['./index.html','./css/main.css','./js/app.js','./js/cover-media.js','./js/events.js','./js/recap.js','./js/map.js','./js/venues.js','./manifest.webmanifest','./icons/idolplanner.svg','./icons/idolplanner-180.png','./icons/idolplanner-192.png','./icons/idolplanner-512.png'];
 const absolute=p=>new URL(p,self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(async cache=>{await Promise.allSettled(ASSETS.map(p=>cache.add(new Request(absolute(p),{cache:'reload'}))));await self.skipWaiting();})));
