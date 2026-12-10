@@ -1186,7 +1186,8 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 
                 <hr class="border-slate-100">
 
-                <div class="space-y-2">
+                <div v-if="coverUsage" class="border-b border-slate-100 pb-3 text-xs space-y-1"><p class="font-medium text-slate-600">照片使用量</p><p>本機內嵌封面 {{coverUsage.localCount}} 張 · {{(coverUsage.localBytes/1048576).toFixed(2)}} MB</p><p>外部網址 {{coverUsage.externalCount}} 張<span v-if="coverUsage.otherCount"> · 其他 {{coverUsage.otherCount}} 張</span></p><p class="text-slate-400">僅計算封面圖片，不包含其他資料或瀏覽器儲存額度。</p></div>
+<div class="space-y-2">
                     <p class="text-xs text-slate-500">App 安裝</p>
                     <details class="rounded-xl border border-slate-200 p-3">
                         <summary class="cursor-pointer text-sm font-medium" :style="{color:themeColor}"><i class="ph ph-device-mobile"></i> 如何加入主畫面／安裝 App</summary>
@@ -1292,10 +1293,10 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                             <div><label class="block text-sm font-medium text-slate-500 mb-1">活動名稱</label><input v-model="form.title" type="text" placeholder="例如: 2024 世界巡迴演唱會" class="w-full bg-slate-50 border-none rounded-xl p-3 focus:ring-2 focus:ring-primary/50 text-slate-800"></div>
                             <div class="rounded-xl border border-slate-200 p-2 space-y-2">
 <button type="button" @click="lookupExpanded=!lookupExpanded" :aria-expanded="lookupExpanded" class="w-full flex items-center justify-between text-sm font-medium" :style="{color:themeColor}"><span><i class="ph ph-magnifying-glass mr-1"></i>搜尋活動資訊</span><i class="ph" :class="lookupExpanded?'ph-caret-up':'ph-caret-down'"></i></button>
-<div v-if="lookupExpanded" class="space-y-2">
+<div v-if="lookupExpanded" class="space-y-2"><p v-if="!activityApiAvailable" class="text-xs text-slate-500">線上活動資料庫尚未正式啟用，可先使用網頁搜尋或歷史演出搜尋。</p>
 <input v-model="lookupQuery" aria-label="搜尋活動名稱或藝人" maxlength="100" placeholder="活動名稱或藝人（留空使用已填名稱）" class="w-full rounded-lg bg-slate-50 p-2 text-sm">
 <select v-model="lookupCountry" aria-label="搜尋地區" class="w-full rounded-lg bg-slate-50 p-2 text-sm"><option value="global">不限地區</option><option value="TW">台灣</option><option value="KR">韓國</option><option value="JP">日本</option></select>
-<input v-model.trim="lookupYear" inputmode="numeric" maxlength="4" placeholder="活動年份（選填，例如 2024）" aria-label="搜尋活動年份" class="w-full rounded-lg bg-slate-50 p-2 text-sm"><div class="flex gap-2"><button type="button" @click="searchActivityApi" :disabled="lookupLoading" class="flex-1 rounded-lg p-2 text-xs disabled:opacity-50" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}">{{lookupLoading?'搜尋中…':'搜尋活動資料庫'}}</button><button type="button" @click="openActivitySearch" class="flex-1 bg-slate-100 rounded-lg p-2 text-xs">網頁搜尋 <i class="ph ph-arrow-square-out"></i></button></div>
+<input v-model.trim="lookupYear" inputmode="numeric" maxlength="4" placeholder="活動年份（選填，例如 2024）" aria-label="搜尋活動年份" class="w-full rounded-lg bg-slate-50 p-2 text-sm"><div class="flex gap-2"><button type="button" @click="searchActivityApi" :disabled="lookupLoading||!activityApiAvailable" class="flex-1 rounded-lg p-2 text-xs disabled:opacity-50" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#263238':'white'}">{{lookupLoading?'搜尋中…':'搜尋活動資料庫'}}</button><button type="button" @click="openActivitySearch" class="flex-1 bg-slate-100 rounded-lg p-2 text-xs">網頁搜尋 <i class="ph ph-arrow-square-out"></i></button></div>
 <p v-if="lookupApiMessage" role="status" class="text-xs text-slate-500">{{lookupApiMessage}}</p><p v-if="lookupWarnings.length" role="status" class="text-xs text-slate-500">部分來源暫未提供結果：{{lookupWarnings.join("、")}}。可繼續查看其他來源。</p><button type="button" @click="openHistoricalSearch" class="w-full text-left text-xs py-1" :style="{color:themeColor}"><i class="ph ph-clock-counter-clockwise mr-1"></i>搜尋歷史演出（Setlist.fm） <i class="ph ph-arrow-square-out"></i></button>
 <p class="text-xs text-slate-500">資料庫涵蓋範圍有限，請核對官方場次。網頁搜尋會另開分頁，不會清除目前表單。</p>
 <div v-if="lookupResults.length" class="flex items-center justify-between text-xs"><span>{{lookupResults.length}} 筆場次</span><select v-model="lookupSort" aria-label="場次排序" class="bg-slate-50 rounded-lg p-1"><option value="newest">日期新到舊</option><option value="oldest">日期舊到新</option></select></div><div v-if="lookupResults.length" class="max-h-48 overflow-y-auto space-y-1"><button v-for="(item,index) in sortedLookupResults" :key="item.id||index" type="button" @click="selectLookupResult(item)" class="w-full rounded-lg p-2 text-left text-xs border" :style="lookupSelected===item?{borderColor:themeColor}:{}"><b class="break-words">{{item.title}}</b><p>{{[item.date,item.startTime,item.venue?.name].filter(Boolean).join(' · ')}}</p><p class="text-[10px] text-slate-500">{{lookupSources(item).map(x=>x.provider).join(" · ")}}</p></button></div>
@@ -1500,10 +1501,10 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/recap.js?v=1.1.4"></script>
     <script src="./js/events.js?v=1.1.5"></script>
     <script src="./js/venues.js?v=1.0.0"></script>
-<script src="./js/cover-media.js?v=1"></script>
+<script src="./js/cover-media.js?v=2"></script>
 
 
-<script src="./js/app.js?v=1.1.88"></script>
+<script src="./js/app.js?v=1.1.89"></script>
     
 <script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));</script></body>
 </html>
