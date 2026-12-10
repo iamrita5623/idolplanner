@@ -723,10 +723,10 @@ const syncToCloud = async (dataToSync) => {
 let cloudSyncTimer = null;
 let cloudWriteQueue = Promise.resolve();
 const syncToCloud = () => {
-    if (isInitializing.value || !cloudReady.value || !currentUser.value) return;
+    if (storageStatus.value==='error'||isInitializing.value || !cloudReady.value || !currentUser.value) return;
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(() => {
-        if (isInitializing.value || !cloudReady.value || !currentUser.value) return;
+        if (storageStatus.value==='error'||isInitializing.value || !cloudReady.value || !currentUser.value) return;
         const userId = currentUser.value.id;
         const snapshot = {
             schemaVersion: 3,
@@ -1352,7 +1352,7 @@ const recapHomeCoords=computed(()=>recapHomePoint.value?.location===recapHomeCit
 let homeGeoSeq=0;
 const clearHomeSearch=()=>{homeGeoSeq++;homeGeoResults.value=[];homeGeoBusy.value=false;homeGeoMessage.value='';};
 const searchHomeCity=async()=>{const q=recapHomeDraft.value.trim();clearHomeSearch();if(!q)return;const seq=homeGeoSeq,key=recapNormalizeCity(q);if(key)homeGeoResults.value=[{location:key,lat:recapCityCoordinates[key][0],lng:recapCityCoordinates[key][1]}];homeGeoBusy.value=true;try{if(Date.now()-lastGeoAt<1100)throw Error('請稍後再搜尋');lastGeoAt=Date.now();const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&addressdetails=1&featureType=settlement&accept-language=zh-TW,zh-Hant,en&q='+encodeURIComponent(q));if(!res.ok)throw Error('搜尋服務暫時無法使用');const rows=(await res.json()).filter(x=>['city','town','municipality','village','county','administrative'].includes(x.addresstype||x.type)).map(x=>({location:String(x.display_name||q),lat:Number(x.lat),lng:Number(x.lon)})).filter(validVenueCoords);if(seq!==homeGeoSeq)return;homeGeoResults.value=[...new Map([...homeGeoResults.value,...rows].map(x=>[x.location,x])).values()].slice(0,5);homeGeoMessage.value=homeGeoResults.value.length?'請確認出發城市':'找不到城市，請加上國家名稱';}catch(e){if(seq===homeGeoSeq)homeGeoMessage.value=homeGeoResults.value.length?'可選擇內建城市':e.message;}finally{if(seq===homeGeoSeq)homeGeoBusy.value=false;}};
-const saveHomePoint=g=>{if(g&&!validVenueCoords(g))return;const name=g?String(g.location):'',point=g?{location:name,lat:Number(g.lat),lng:Number(g.lng)}:null;const old=localStorage.getItem('idolRecapHomeCity'),oldPoint=localStorage.getItem('idolRecapHomePoint');try{localStorage.setItem('idolRecapHomeCity',name);localStorage.setItem('idolRecapHomePoint',JSON.stringify(point));}catch(e){try{old===null?localStorage.removeItem('idolRecapHomeCity'):localStorage.setItem('idolRecapHomeCity',old);oldPoint===null?localStorage.removeItem('idolRecapHomePoint'):localStorage.setItem('idolRecapHomePoint',oldPoint);}catch{}return alert('儲存失敗，未套用設定');}recapHomeCity.value=name;recapHomePoint.value=point;recapHomeDraft.value=name;clearHomeSearch();};
+const saveHomePoint=g=>{if(g&&!validVenueCoords(g))return;const name=g?String(g.location):'',point=g?{location:name,lat:Number(g.lat),lng:Number(g.lng)}:null;const old=localStorage.getItem('idolRecapHomeCity'),oldPoint=localStorage.getItem('idolRecapHomePoint');try{localStorage.setItem('idolRecapHomeCity',name);localStorage.setItem('idolRecapHomePoint',JSON.stringify(point));}catch(e){try{old===null?localStorage.removeItem('idolRecapHomeCity'):localStorage.setItem('idolRecapHomeCity',old);oldPoint===null?localStorage.removeItem('idolRecapHomePoint'):localStorage.setItem('idolRecapHomePoint',oldPoint);}catch{}return alert('儲存失敗，未套用設定');}recapHomeCity.value=name;recapHomePoint.value=point;recapHomeDraft.value=name;clearHomeSearch();clearGeo();};
 // Compare actual saved event coordinates first; the city list is only a fallback for older events.
 const recapFarthestCity = computed(() => {
   const home = recapHomeCoords.value;
@@ -1725,9 +1725,14 @@ const lookupVenue=async q=>{if(Date.now()-lastGeoAt<1100)throw Error('請稍後�
 const openVenueEdit=g=>{clearGeo();venueEdit.value={key:g?venueKey(g):null,location:g?.location||'',lat:g?.lat??'',lng:g?.lng??''};};
 const searchVenueGeo=async()=>{const q=String(venueEdit.value?.location||'').trim();if(!q)return;clearGeo();const seq=geoSeq;geoBusy.value=true;try{const rows=await lookupVenue(q);if(seq!==geoSeq)return;geoResults.value=rows;geoMessage.value=rows.length?'請選擇正確位置':'找不到位置';}catch(e){if(seq===geoSeq)geoMessage.value=e.message;}finally{if(seq===geoSeq)geoBusy.value=false;}};
 const selectVenueGeo=g=>{if(!venueEdit.value)return;venueEdit.value.lat=g.lat;venueEdit.value.lng=g.lng;clearGeo();};
-const saveVenueEdit=()=>{const d=venueEdit.value;if(!d||!venueName(d)||!validVenueCoords(d))return alert('請確認名稱及有效座標');const v={location:venueName(d),lat:Number(d.lat),lng:Number(d.lng)};const rows=d.key?events.value.filter(e=>venueKey(e)===d.key):[];if(rows.length&&!confirm('同步更新此場館所有年度的 '+rows.length+' 筆行程？'))return;const next=events.value.map(e=>d.key&&venueKey(e)===d.key?{...e,...v}:e);const fav=cleanFavoriteVenues(d.key?favoriteVenues.value.map(g=>venueKey(g)===d.key?v:g):[...favoriteVenues.value,v]);if(persistVenueChanges(next,fav)){venueEdit.value=null;clearGeo();}};
+const saveVenueEdit=()=>{if(backupBusy.value)return alert('資料還原進行中');const d=venueEdit.value;if(!d||!venueName(d)||!validVenueCoords(d))return alert('請確認名稱及有效座標');const v={location:venueName(d),lat:Number(d.lat),lng:Number(d.lng)};const rows=d.key?events.value.filter(e=>venueKey(e)===d.key):[];if(rows.length&&!confirm('同步更新此場館所有年度的 '+rows.length+' 筆行程？'))return;const next=events.value.map(e=>d.key&&venueKey(e)===d.key?{...e,...v}:e);const fav=cleanFavoriteVenues(d.key?favoriteVenues.value.map(g=>venueKey(g)===d.key?v:g):[...favoriteVenues.value,v]);if(persistVenueChanges(next,fav)){venueEdit.value=null;clearGeo();}};
 const selectFormGeo=g=>{if(!validVenueCoords(g))return;form.value.lat=g.lat;form.value.lng=g.lng;formGeoResults.value=[];searchError.value='定位成功！請確認地點';};
-const geoMode=ref('home');const clearHomeDraft=()=>{recapHomeDraft.value='';clearHomeSearch();clearGeo();};const clearHomePoint=()=>saveHomePoint(null);const searchGeo=async mode=>{geoMode.value=mode;if(mode==='venue')return searchVenueGeo();await searchHomeCity();geoResults.value=homeGeoResults.value;geoMessage.value=homeGeoMessage.value;};const chooseVenueSuggestion=v=>{form.value.location=v.label;form.value.lat=null;form.value.lng=null;formGeoResults.value=[];searchError.value='';};
+const geoMode=ref('home');const clearHomeDraft=()=>{recapHomeDraft.value='';clearHomeSearch();clearGeo();};const clearHomePoint=()=>saveHomePoint(null);const traditionalGeoName=value=>{const str=String(value||'');return window.OpenCC?.Converter?window.OpenCC.Converter({from:'cn',to:'tw'})(str):str;};
+const citySearchKey=v=>traditionalGeoName(v).replace(/臺/g,'台').replace(/[市縣]$/,'').trim().toLowerCase();
+const knownCityResult=q=>{const key=recapNormalizeCity(q)||Object.keys(recapCityCoordinates).find(k=>citySearchKey(k)===citySearchKey(q));if(!key)return null;const groups=[['臺灣','台北 新北 桃園 新竹 苗栗 台中 彰化 南投 雲林 嘉義 台南 高雄 屏東 宜蘭 花蓮 台東 基隆 澎湖 金門 連江'],['韓國','首爾 釜山 仁川 大邱'],['日本','東京 大阪 名古屋 福岡 橫濱 千葉 埼玉 札幌 神戶 京都 廣島 仙台'],['泰國','曼谷'],['英國','倫敦'],['法國','巴黎'],['美國','紐約 洛杉磯 舊金山 芝加哥'],['加拿大','多倫多 溫哥華'],['澳洲','雪梨 墨爾本'],['菲律賓','馬尼拉'],['馬來西亞','吉隆坡'],['印尼','雅加達'],['西班牙','馬德里 巴塞隆納 塞維亞 瓦倫西亞']];const country=groups.find(g=>g[1].split(' ').includes(key))?.[0];const name=country==='臺灣'?key.replace(/台/g,'臺')+('台北 新北 桃園 新竹 台中 嘉義 台南 高雄 基隆'.split(' ').includes(key)?'市':'縣'):key;return {location:[name,country].filter(Boolean).join('，'),lat:recapCityCoordinates[key][0],lng:recapCityCoordinates[key][1],countryCode:country==='臺灣'?'tw':'',rank:0};};
+const cityGeoResult=x=>{const a=x.address||{},type=x.addresstype||x.type;const major=['city','town','municipality'],minor=['borough','city_district','district','county','state','province'];if(![...major,...minor,'administrative'].includes(type)||!a.country)return null;if(type==='administrative'&&!(Number(x.place_rank)>=8&&Number(x.place_rank)<=18))return null;const name=x.name||a[type]||String(x.display_name||'').split(',')[0];if(!name)return null;const parent=minor.includes(type)?a.city||a.municipality||a.county||a.state:'';return {location:[...new Set([name,parent,a.country].filter(Boolean).map(traditionalGeoName))].join('，'),lat:Number(x.lat),lng:Number(x.lon),countryCode:a.country_code,rank:major.includes(type)?1:2};};
+const searchGeo=async(mode)=>{clearGeo();geoMode.value=mode;const q=String(mode==='home'?recapHomeDraft.value:venueEdit.value?.location||'').trim();if(!q){geoMessage.value='請輸入地點名稱';return;}const id=geoSeq;const home=mode==='home',known=home?knownCityResult(q):null;const includeCN=/中國|中国|\bchina\b/i.test(q)||traditionalGeoName(q)!==q&&/[\u3400-\u9fff]/.test(q);geoBusy.value=true;if(known)geoResults.value=[known];try{if(Date.now()-lastGeoAt<1100)throw Error('請稍後再搜尋');lastGeoAt=Date.now();const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=zh-TW,zh-Hant,ja,ko,en&'+(home?'limit=40&addressdetails=1&featureType=settlement&':'limit=5&')+'q='+encodeURIComponent(q));if(!res.ok)throw Error('搜尋服務暫時無法使用');const data=await res.json();if(id!==geoSeq)return;let rows=data.map(x=>home?cityGeoResult(x):({location:traditionalGeoName(x.display_name||q),lat:Number(x.lat),lng:Number(x.lon)})).filter(validVenueCoords);if(home){if(known)rows.unshift(known);if(!includeCN){const others=rows.filter(x=>x.countryCode!=='cn');if(others.length)rows=others;else rows=rows.filter(x=>x.rank===1&&citySearchKey(x.location.split('，')[0])===citySearchKey(q));}rows.sort((a,b)=>a.rank-b.rank);}geoResults.value=[...new Map(rows.reverse().map(x=>[x.location,x])).values()].reverse().slice(0,5);if(!geoResults.value.length)geoMessage.value='找不到城市，請輸入完整城市名稱或加上國家';}catch(e){if(id===geoSeq)geoMessage.value=known?'已顯示內建城市，線上搜尋暫時無法使用':'搜尋失敗，原有設定保留';}finally{if(id===geoSeq)geoBusy.value=false;}};
+const chooseVenueSuggestion=v=>{form.value.location=v.label;form.value.lat=null;form.value.lng=null;formGeoResults.value=[];searchError.value='';};
 const showVenueList=ref(false),venueListMode=ref('visited'),venueListQuery=ref(''),mergeVenueKeys=ref([]),mergeTargetKey=ref('');
 const allVenueGroups=computed(()=>{const groups=new Map();for(const e of events.value){if(!venueName(e))continue;const key=venueKey(e);if(!groups.has(key))groups.set(key,{key,location:venueName(e),lat:e.lat,lng:e.lng,events:[]});groups.get(key).events.push(e);}return [...groups.values()];});
 const visibleVenueGroups=computed(()=>{const rows=venueListMode.value==='favorites'?favoriteVenues.value.map(g=>({...g,key:venueKey(g),events:allVenueGroups.value.find(x=>x.key===venueKey(g))?.events||[]})):venueListMode.value==='merge'?allVenueGroups.value:allVenueGroups.value.map(g=>({...g,events:g.events.filter(e=>mapFilteredEvents.value.includes(e))})).filter(g=>g.events.length);const q=venueListQuery.value.trim().toLowerCase();return rows.filter(g=>!q||g.location.toLowerCase().includes(q)).sort((a,b)=>b.events.length-a.events.length||a.location.localeCompare(b.location));});
@@ -1735,7 +1740,7 @@ const resetVenueSelection=()=>{mergeVenueKeys.value=[];mergeTargetKey.value='';}
 watch([venueListQuery,venueListMode,showVenueList],resetVenueSelection);
 watch(mergeVenueKeys,keys=>{if(!keys.includes(mergeTargetKey.value))mergeTargetKey.value='';},{deep:true});
 const selectedMergeVenues=computed(()=>visibleVenueGroups.value.filter(g=>mergeVenueKeys.value.includes(g.key)));
-const persistVenueChanges=(next,fav)=>{const key=currentUser.value?'idolEvents':'idolGuestEvents',old=localStorage.getItem(key),oldFav=localStorage.getItem('idolFavoriteVenues');try{localStorage.setItem(key,JSON.stringify(next));localStorage.setItem('idolFavoriteVenues',JSON.stringify(fav));}catch(err){try{old===null?localStorage.removeItem(key):localStorage.setItem(key,old);oldFav===null?localStorage.removeItem('idolFavoriteVenues'):localStorage.setItem('idolFavoriteVenues',oldFav);}catch(e){}alert('儲存失敗，未套用變更');return false;}events.value=next;favoriteVenues.value=fav;if(activeTab.value==='map')nextTick(()=>initMap(true));return true;};
+const persistVenueChanges=(next,fav)=>{if(backupBusy.value){alert('資料還原進行中');return false;}const key=currentUser.value?'idolEvents':'idolGuestEvents',old=localStorage.getItem(key),oldFav=localStorage.getItem('idolFavoriteVenues');try{localStorage.setItem(key,JSON.stringify(next));localStorage.setItem('idolFavoriteVenues',JSON.stringify(fav));}catch(err){try{old===null?localStorage.removeItem(key):localStorage.setItem(key,old);oldFav===null?localStorage.removeItem('idolFavoriteVenues'):localStorage.setItem('idolFavoriteVenues',oldFav);}catch(e){}alert('儲存失敗，未套用變更');return false;}events.value=next;favoriteVenues.value=fav;if(activeTab.value==='map')nextTick(()=>initMap(true));return true;};
 const venueMergeUndo=ref(null);
 const venueSnapshot=e=>({id:e.id,location:e.location,lat:e.lat,lng:e.lng});
 const mergeSelectedVenues=()=>{const groups=selectedMergeVenues.value,target=groups.find(g=>g.key===mergeTargetKey.value);if(groups.length<2||!target||!validVenueCoords(target))return alert('請選擇至少兩個場館及有座標的保留場館');if(!confirm('將 '+groups.filter(g=>g.key!==target.key).map(g=>g.location).join('、')+' 合併至 '+target.location+'？將更新所有年度的相關行程。'))return;const keys=new Set(groups.map(g=>g.key)),before=events.value.filter(e=>keys.has(venueKey(e))).map(venueSnapshot),favoritesBefore=JSON.parse(JSON.stringify(favoriteVenues.value));const fields={location:target.location,lat:Number(target.lat),lng:Number(target.lng)};const next=events.value.map(e=>keys.has(venueKey(e))?{...e,...fields}:e);const fav=cleanFavoriteVenues(favoriteVenues.value.map(g=>keys.has(venueKey(g))?fields:g));if(!persistVenueChanges(next,fav))return;venueMergeUndo.value={before,after:next.filter(e=>before.some(b=>b.id===e.id)).map(venueSnapshot),favoritesBefore,favoritesAfter:JSON.parse(JSON.stringify(fav))};resetVenueSelection();};
@@ -1749,7 +1754,7 @@ const startVenueCorrection=g=>{correctionVenue.value={...g,key:venueKey(g)};corr
 let correctionMarker=null;
 const cancelVenueCorrection=()=>{if(map){map.off('click',onCorrectionClick);if(correctionMarker)map.removeLayer(correctionMarker);}correctionMarker=null;correctionVenue.value=null;};
 const startDragCorrection=g=>{if(!map||!validVenueCoords(g))return;stopReplay();map.closePopup();startVenueCorrection(g);showVenueList.value=false;if(correctionMarker)map.removeLayer(correctionMarker);map.setView([Number(g.lat),Number(g.lng)],16);correctionMarker=L.marker([Number(g.lat),Number(g.lng)],{draggable:true,zIndexOffset:1000}).addTo(map);map.off('click',onCorrectionClick);map.on('click',onCorrectionClick);correctionMarker.on('dragend',()=>{const p=correctionMarker.getLatLng();correctionLat.value=p.lat;correctionLng.value=p.lng;});};
-const saveVenueCorrection=()=>{const g=correctionVenue.value,c={lat:correctionLat.value,lng:correctionLng.value};if(!g||!validVenueCoords(c))return alert('請輸入有效座標');const rows=events.value.filter(e=>venueKey(e)===g.key);if(!confirm('更新「'+g.location+'」所有年度共 '+rows.length+' 筆活動及相符收藏場館的位置？'))return;const coords={lat:Number(c.lat),lng:Number(c.lng)};const next=events.value.map(e=>venueKey(e)===g.key?{...e,...coords}:e);const fav=favoriteVenues.value.map(e=>venueKey(e)===g.key?{...e,...coords}:e);const key=currentUser.value?'idolEvents':'idolGuestEvents';const old=localStorage.getItem(key),oldFav=localStorage.getItem('idolFavoriteVenues');try{localStorage.setItem(key,JSON.stringify(next));localStorage.setItem('idolFavoriteVenues',JSON.stringify(fav));}catch(err){try{old===null?localStorage.removeItem(key):localStorage.setItem(key,old);oldFav===null?localStorage.removeItem('idolFavoriteVenues'):localStorage.setItem('idolFavoriteVenues',oldFav);}catch(e){}return alert('儲存失敗，未套用位置');}events.value=next;favoriteVenues.value=cleanFavoriteVenues(fav);cancelVenueCorrection();if(activeTab.value==='map')nextTick(()=>initMap(true));};
+const saveVenueCorrection=()=>{if(backupBusy.value)return alert('資料還原進行中');const g=correctionVenue.value,c={lat:correctionLat.value,lng:correctionLng.value};if(!g||!validVenueCoords(c))return alert('請輸入有效座標');const rows=events.value.filter(e=>venueKey(e)===g.key);if(!confirm('更新「'+g.location+'」所有年度共 '+rows.length+' 筆活動及相符收藏場館的位置？'))return;const coords={lat:Number(c.lat),lng:Number(c.lng)};const next=events.value.map(e=>venueKey(e)===g.key?{...e,...coords}:e);const fav=favoriteVenues.value.map(e=>venueKey(e)===g.key?{...e,...coords}:e);const key=currentUser.value?'idolEvents':'idolGuestEvents';const old=localStorage.getItem(key),oldFav=localStorage.getItem('idolFavoriteVenues');try{localStorage.setItem(key,JSON.stringify(next));localStorage.setItem('idolFavoriteVenues',JSON.stringify(fav));}catch(err){try{old===null?localStorage.removeItem(key):localStorage.setItem(key,old);oldFav===null?localStorage.removeItem('idolFavoriteVenues'):localStorage.setItem('idolFavoriteVenues',oldFav);}catch(e){}return alert('儲存失敗，未套用位置');}events.value=next;favoriteVenues.value=cleanFavoriteVenues(fav);cancelVenueCorrection();if(activeTab.value==='map')nextTick(()=>initMap(true));};
 
 const initMap = (preserveView = false) => {
     if (!map) {
@@ -1848,13 +1853,51 @@ const stopReplay = () => {
     replayEvent.value = null;
     clearReplayMarker();
 };
-const showReplayStop = (index) => {const stop=replayStops.value[index];if(!stop||!map){stopReplay();return;}clearReplayMarker();replayIndex.value=index;replayEvent.value=stop;const coords=[Number(stop.lat),Number(stop.lng)];const zoom=Math.max(map.getZoom(),15);const target=map.project(L.latLng(coords),zoom).add([0,-65]);map.flyTo(map.unproject(target,zoom),zoom,{duration:0.65});};
+const showReplayStop = (index, focus=true) => {
+    const stop = replayStops.value[index];
+    if (!stop || !map) { stopReplay(); return; }
+    replayIndex.value = index;
+    replayEvent.value = stop;
+    const coords = [Number(stop.lat), Number(stop.lng)];
+    if (focus) {
+        const zoom = Math.max(map.getZoom(), 15);
+        const target = map.project(L.latLng(coords), zoom).add([0, -65]);
+        map.flyTo(map.unproject(target, zoom), zoom, { duration: 0.65 });
+    }
+};
+const replaySameYear = (a,b) => /^\d{4}-/.test(String(a?.date||'')) && String(a.date).slice(0,4) === String(b?.date||'').slice(0,4);
+const animateReplayTravel = (from,to,done) => {
+    if (!map || !validVenueCoords(from) || !validVenueCoords(to) || !replaySameYear(from,to)) { done(); return; }
+    const start=[Number(from.lat),Number(from.lng)], end=[Number(to.lat),Number(to.lng)];
+    const km=calculateKm(start[0],start[1],end[0],end[1]);
+    if (!Number.isFinite(km) || km < 40) {
+        map.flyTo(end, Math.max(map.getZoom(),14), {duration:0.7});
+        replayTimer=setTimeout(done,720);
+        return;
+    }
+    const bounds=L.latLngBounds([start,end]);
+    map.fitBounds(bounds,{padding:[70,70],maxZoom:8,animate:true,duration:0.55});
+    replayTimer=setTimeout(() => {
+        if(!replayPlaying.value) return;
+        map.flyTo(end, 15, {duration:1.25});
+        replayTimer=setTimeout(done,1280);
+    },580);
+};
 const advanceReplay = () => {
     if (!replayPlaying.value) return;
     const next = replayIndex.value + 1;
-    if (next >= replayStops.value.length) { replayPlaying.value = false; clearReplayTimer(); return; }
-    showReplayStop(next);
-    replayTimer = setTimeout(advanceReplay, 2500);
+    if (next >= replayStops.value.length) { replayPlaying.value = false; replayPaused.value = false; clearReplayTimer(); return; }
+    const previous = replayIndex.value >= 0 ? replayStops.value[replayIndex.value] : null;
+    const arrive = () => {
+        if (!replayPlaying.value) return;
+        showReplayStop(next, false);
+        replayTimer = setTimeout(advanceReplay, 2200);
+    };
+    if (previous) animateReplayTravel(previous,replayStops.value[next],arrive);
+    else {
+        showReplayStop(next,true);
+        replayTimer=setTimeout(advanceReplay,2200);
+    }
 };
 const pauseReplay = () => {
     if (!replayPlaying.value) return;
@@ -1864,11 +1907,13 @@ const pauseReplay = () => {
     if (map) map.stop();
 };
 const startReplay = () => {
-    if (replayPlaying.value || !replayStops.value.length || !map) return;
+    if (mapCorrectionVenue.value || replayPlaying.value || !replayStops.value.length || !map) return;
+    showVenueList.value = false;
+    map.closePopup();
     if (replayPaused.value && replayIndex.value >= 0) {
         replayPaused.value = false;
         replayPlaying.value = true;
-        replayTimer = setTimeout(advanceReplay, 2500);
+        replayTimer = setTimeout(advanceReplay, 900);
         return;
     }
     stopReplay();
@@ -1877,12 +1922,14 @@ const startReplay = () => {
     advanceReplay();
 };
 const jumpReplayStop = (index) => {
-    if (!map || !replayStops.value.length || index < 0 || index >= replayStops.value.length) return;
+    if (mapCorrectionVenue.value || !map || !replayStops.value.length || index < 0 || index >= replayStops.value.length) return;
+    showVenueList.value = false;
+    map.closePopup();
     clearReplayTimer();
     replayPlaying.value = false;
     replayPaused.value = true;
     map.stop();
-    showReplayStop(index);
+    showReplayStop(index,true);
 };
 const previousReplayStop = () => jumpReplayStop(replayIndex.value - 1);
 const nextReplayStop = () => jumpReplayStop(replayIndex.value < 0 ? 0 : replayIndex.value + 1);
@@ -1996,7 +2043,7 @@ watch(events, stopReplay, { deep: true });
                             }
                             const restoreData = isLegacy ? { events: parsed } : parsed.data;
                             if(currentUser.value&&!cloudReady.value){alert('雲端尚未載入完成，已取消還原。');return;}
-                            if (!restoreData.events.every(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && (item.expenses==null||Array.isArray(item.expenses)) && (item.checklist==null||Array.isArray(item.checklist))) || (isFull&&!restoreData.fandoms.every(f=>f&&typeof f==='object'&&!Array.isArray(f)&&typeof f.name==='string'))) {
+                            if (!restoreData.events.every(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && (item.expenses==null||Array.isArray(item.expenses)&&item.expenses.every(x=>x&&typeof x==='object'&&!Array.isArray(x))) && (item.checklist==null||Array.isArray(item.checklist)&&item.checklist.every(x=>x&&typeof x==='object'&&!Array.isArray(x)))) || (isFull&&!restoreData.fandoms.every(f=>f&&typeof f==='object'&&!Array.isArray(f)&&typeof f.name==='string'))) {
                                 alert('行程資料格式異常，已取消還原。');
                                 return;
                             }
@@ -2006,7 +2053,7 @@ watch(events, stopReplay, { deep: true });
                                 '。\n還原後會取代目前對應的資料並同步到雲端。\n確定繼續嗎？';
                             if (!confirm(summary+'\n建議先下載目前的完整備份。')) return;
                             const isMap=v=>v&&typeof v==='object'&&!Array.isArray(v);
-                            const nextEvents=restoreData.events;
+                            const nextEvents=restoreData.events.map(e=>({...e,expenses:Array.isArray(e.expenses)?e.expenses:[],checklist:Array.isArray(e.checklist)?e.checklist:[]}));
                             const nextFandoms=isFull?restoreData.fandoms:fandoms.value;
                             const nextTitle=isFull&&typeof restoreData.customTitle==='string'?restoreData.customTitle:customTitle.value;
                             const nextTheme=isFull&&/^#[0-9a-fA-F]{6}$/.test(restoreData.themeColor||'')?restoreData.themeColor:themeColor.value;
