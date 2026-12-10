@@ -6,23 +6,24 @@ const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
                 // 追蹤當前登入使用者狀態
 const currentUser = ref(null);
 
-// 1. Email 免密碼一鍵登入 (Magic Link)
-const loginEmail = ref('');
-const loginWithEmail = async () => {
-    if (!loginEmail.value || !loginEmail.value.includes('@')) {
-        return alert('請輸入有效的 Email 地址！');
-    }
-    const { error } = await supabase.auth.signInWithOtp({
-        email: loginEmail.value,
-        options: {
-            // 請將這裡換成你目前實際開啟網頁的網址，例如 'https://iamrita5623.github.io/idolplanner'
-            emailRedirectTo: window.location.origin + window.location.pathname, 
-        }
-    });
-    if (error) alert("發送失敗: " + error.message);
-    else alert("登入連結已發送到您的信箱，請至信箱點擊連結完成登入！");
+// Email one-time code; same account and existing session storage.
+const loginEmail=ref(''),loginCode=ref(''),loginSentEmail=ref(''),loginBusy=ref(false),loginMessage=ref('');
+const loginWithEmail=async()=>{
+ const email=loginEmail.value.trim();
+ if(loginBusy.value||isInitializing.value||currentUser.value)return;
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){loginMessage.value='請輸入有效的 Email 地址';return;}
+ loginBusy.value=true;loginMessage.value='';
+ try{const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false}});if(error)throw error;loginSentEmail.value=email;loginCode.value='';loginMessage.value='請查看信箱，將收到的六位數驗證碼填入下方。';}catch(e){loginMessage.value='無法發送驗證碼，請確認 Email 或稍後再試。';}finally{loginBusy.value=false;}
 };
-
+const verifyLoginCode=async()=>{
+ if(loginBusy.value||!loginSentEmail.value||currentUser.value)return;
+ const token=loginCode.value.trim();
+ if(loginEmail.value.trim()!==loginSentEmail.value){loginMessage.value='Email 已變更，請重新發送驗證碼。';return;}
+ if(!/^\d{6}$/.test(token)){loginMessage.value='請輸入六位數驗證碼';return;}
+ if(storageStatus.value==='error'||backupBusy.value||migrationState.value==='running'){loginMessage.value='請先完成本機備份或儲存，再登入。';return;}
+ loginBusy.value=true;loginMessage.value='';
+ try{const {data,error}=await supabase.auth.verifyOtp({email:loginSentEmail.value,token,type:'email'});if(error||!data?.session)throw error||Error('Session unavailable');loginCode.value='';loginMessage.value='驗證成功，正在載入帳號資料。';window.location.reload();}catch(e){loginMessage.value='驗證失敗，請確認驗證碼是否正確或重新發送。';}finally{loginBusy.value=false;}
+};
 
 // 2. 登出
 const logout = async () => {
@@ -2471,7 +2472,7 @@ const generateShareImageLegacy = () => {
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats, fandomColor, cleanActivitySources, removeActivitySource,
                     handleFileUpload, imageUploadBusy, 
-replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, budgetNagging, currentUser, loginEmail, loginWithEmail, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
+replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, budgetNagging, currentUser, loginEmail, loginWithEmail, loginCode, loginSentEmail, loginBusy, loginMessage, verifyLoginCode, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
 
                 };
             }
