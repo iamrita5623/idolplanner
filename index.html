@@ -630,7 +630,7 @@
 <div class="min-w-0 flex-1"><div class="font-bold text-slate-800 text-sm">追星足跡</div><div class="text-[10px] text-slate-500 truncate">{{selectedMapYear==='ALL'?'全部年度':selectedMapYear+' 年'}} · {{filteredMapEventsCount}} 個地點 · {{totalDistance===null?'—':Number(totalDistance).toLocaleString('zh-TW')+' km'}}</div></div>
 <i :class="mapSummaryExpanded?'ph ph-caret-up':'ph ph-caret-down'" class="text-slate-400 shrink-0"></i>
 </button>
-<button type="button" @click="showVenueList=true;venueListMode='visited'" class="text-xs text-slate-600 bg-slate-100 rounded-lg px-2 min-h-[32px] shrink-0 theme-soft-hover"><i class="ph ph-list"></i> 地點清單</button>
+<button type="button" @click="showVenueList=true;venueListMode='visited';venueListQuery=''" class="text-xs text-slate-600 bg-slate-100 rounded-lg px-2 min-h-[32px] shrink-0 theme-soft-hover"><i class="ph ph-list"></i> 地點清單</button>
 </div>
 <div v-if="mapSummaryExpanded" class="space-y-1.5 pt-1 border-t border-slate-100">
 <div class="grid grid-cols-3 gap-1.5"><select v-model="selectedMapYear" aria-label="地圖年度篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px] map-filter-select"><option value="ALL">全部年度</option><option v-for="year in availableYears" :key="year" :value="year">{{year}} 年</option></select><select v-model="selectedMapArtist" aria-label="地圖藝人篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px] map-filter-select"><option value="ALL">全部藝人</option><option v-for="a in mapArtists" :key="a" :value="a">{{a}}</option></select><select v-model="selectedMapCategory" aria-label="地圖活動類型篩選" class="min-w-0 w-full bg-slate-100 rounded-lg text-xs px-2 min-h-[36px] map-filter-select"><option value="ALL">全部類型</option><option v-for="t in activityTypes" :key="t.value" :value="t.value">{{t.label}}</option></select></div>
@@ -1473,7 +1473,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 <script src="./js/cover-media.js?v=2"></script>
 
 
-<script src="./js/app.js?v=1.1.92"></script>
+<script src="./js/app.js?v=1.1.93"></script>
     
 <script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));</script></body>
 </html>
