@@ -216,7 +216,7 @@ const openImportModal = () => { showImportModal.value = true; };
                 let markers = [];
 
 const isStatsPrivacy = ref(true); 
-const storageStatus=ref('saved'),storageError=ref('');const retryStorage=()=>{try{localStorage.setItem(currentUser.value?'idolEvents':'idolGuestEvents',JSON.stringify(events.value));localStorage.setItem('fandomFandoms',JSON.stringify(fandoms.value));storageStatus.value='saved';storageError.value='';syncToCloud();}catch(e){storageStatus.value='error';storageError.value='本機儲存失敗';}};
+const storageStatus=ref('saved'),storageError=ref('');const retryStorage=()=>{if(isInitializing.value||loadError.value||backupBusy.value)return;try{const values={[currentUser.value?'idolEvents':'idolGuestEvents']:JSON.stringify(events.value),fandomFandoms:JSON.stringify(fandoms.value),appTitle:customTitle.value,idolTheme:themeColor.value,idolYearlyBudgets:JSON.stringify(yearlyBudgets.value),idolYearlyBudget:String(yearlyBudget.value),idolExpenseCategories:JSON.stringify(expenseCategories.value),idolExpenseRules:JSON.stringify(expenseRules.value),idolFavoriteVenues:JSON.stringify(favoriteVenues.value),idolCommonChecklist:JSON.stringify(commonChecklist.value),idolActivityCategories:JSON.stringify(activityCategoryMap.value),idolConfirmedSeries:JSON.stringify(confirmedSeries.value),idolRejectedSeries:JSON.stringify(rejectedSeries.value)};for(const [k,v] of Object.entries(values))localStorage.setItem(k,v);storageStatus.value='saved';storageError.value='';syncToCloud();}catch(e){storageStatus.value='error';storageError.value='本機儲存失敗，請先匯出備份';}};
 const readFormalSetting=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch(e){return fallback;}};
 const currentBudgetYear=ref(String(new Date().getFullYear()));
 const cleanBudgets=raw=>Object.fromEntries(Object.entries(raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}).filter(([y,v])=>/^\d{4}$/.test(y)&&Number.isFinite(Number(v))&&Number(v)>0).map(([y,v])=>[y,Number(v)]));
@@ -290,7 +290,8 @@ const artistDraft=ref(''),lookupExpanded=ref(false),lookupMessage=ref('');
 const lookupDraft=ref({date:'',time:'',location:'',coverUrl:''});
 const lookupFields=ref({title:true,date:true,time:true,location:true,coverUrl:false});
 const lookupQuery=ref(''),lookupCountry=ref('global'),lookupLoading=ref(false),lookupApiMessage=ref(''),lookupResults=ref([]),lookupSelected=ref(null),lookupChosenArtists=ref([]);
-const ACTIVITY_API_BASE=''; // Formal endpoint not yet configured.
+const ACTIVITY_API_BASE=''; // Production endpoint intentionally disabled until independently verified.
+const activityApiAvailable=!!ACTIVITY_API_BASE;
 const lookupWarnings=ref([]),lookupYear=ref(''),lookupSort=ref('newest');
 const cleanLookupDate=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v?v:'';};
 const cleanLookupTime=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:'';
@@ -460,7 +461,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
                 const appVersion = ref('v1.0.17'); // 更新版本號
                 
                 // --- FANDOM STATES ---
-                const fandoms = ref(JSON.parse(localStorage.getItem('fandomFandoms') || '[]'));
+                const fandoms = ref((()=>{const raw=readFormalSetting('fandomFandoms',[]);return Array.isArray(raw)?raw.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[];})());
                 const currentFandomIndex = ref(0);
 const validFandomColor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const fandomColor=f=>validFandomColor(f?.supportColor)?f.supportColor:themeColor.value;
@@ -564,9 +565,7 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                         '優化加入日曆多選單。'
                     ] },
                 ]);
-                const saveFandoms = () => {
-                    localStorage.setItem('fandomFandoms', JSON.stringify(fandoms.value));
-                };
+                const saveFandoms = () => {try{localStorage.setItem('fandomFandoms',JSON.stringify(fandoms.value));}catch(e){storageStatus.value='error';storageError.value='本機藝人儲存失敗';}};
 
                 const openFandomModal = () => {
                     isFandomEditing.value = false;
@@ -642,7 +641,7 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                     rejectedSeries.value=nextRejected;
                 };
 
-                const addFandom = () => {if(backupBusy.value)return alert('資料還原進行中');
+                const addFandom = () => {if(isInitializing.value||loadError.value||backupBusy.value)return alert('資料尚未就緒，請先確認備份');
                     if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
                     if (!fandomForm.value.name.trim()) {
                         return alert('錯誤：偶像名稱不能為空！');
@@ -879,7 +878,7 @@ onMounted(async () => {
             const saved = JSON.parse(localStorage.getItem('idolGuestEvents') || localStorage.getItem('idolEvents') || '[]');
             if (Array.isArray(saved)) events.value = saved;
         } catch (error) {
-            console.error('訪客暫存資料無法解析:', error);
+            console.error('訪客暫存資料無法解析:', error);loadError.value=true;storageStatus.value='error';storageError.value='原有行程無法讀取，已停止自動儲存';
         }
         // The active startup path must restore the guest's full local settings,
         // not just their events. Do not overwrite these keys with empty defaults.
@@ -911,10 +910,12 @@ const retryCloudLoad = async () => {
     isInitializing.value = false;
 };
 watch(events, (value) => {
+    if(isInitializing.value||loadError.value)return;
     try{localStorage.setItem(currentUser.value ? 'idolEvents' : 'idolGuestEvents', JSON.stringify(value));}catch(e){storageStatus.value='error';storageError.value='本機行程儲存失敗';return;}
     syncToCloud();
 }, { deep: true });
 watch(fandoms, (value) => {
+    if(isInitializing.value||loadError.value)return;
     try{localStorage.setItem('fandomFandoms', JSON.stringify(value));}catch(e){storageStatus.value='error';storageError.value='本機藝人儲存失敗';return;}
     syncToCloud();
 }, { deep: true });
@@ -1655,7 +1656,7 @@ const previewSheetTouchEnd=()=>{
                 };
 
                 const closeModal = () => {cancelImageUpload();formGeoResults.value=[];showModal.value = false;};
-                const saveEvent = () => {if(backupBusy.value)return alert('資料還原進行中');
+                const saveEvent = () => {if(isInitializing.value||loadError.value||backupBusy.value)return alert('資料尚未就緒，請先確認備份');
                     if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
                     if(artistDraft.value.trim())addFormArtist();form.value.artists=normalizedArtists(form.value);form.value.artist=form.value.artists[0]||'';
                     if (!form.value.title || !form.value.date) return alert('請填寫活動名稱與日期 🥺');
@@ -1680,7 +1681,7 @@ const previewSheetTouchEnd=()=>{
                     closeModal();
                 };
 
-                const deleteEvent = (id) => {if(backupBusy.value)return alert('資料還原進行中');
+                const deleteEvent = (id) => {if(isInitializing.value||loadError.value||backupBusy.value)return alert('資料尚未就緒，請先確認備份');
                     if (confirm('確定要刪除此行程嗎？此操作無法恢復。')) {
                         events.value = events.value.filter(e => e.id !== id);
                         if(expandedEventId.value === id) expandedEventId.value = null;
@@ -2025,7 +2026,7 @@ watch(events, stopReplay, { deep: true });
                 const backupBusy=ref(false);
                 const restoreBackup = (event) => {
                     const file = event.target.files && event.target.files[0];
-                    if (!file||backupBusy.value) return;backupBusy.value=true;
+                    if (!file||backupBusy.value||isInitializing.value) return;backupBusy.value=true;
                     // 還原前必須先驗證格式；絕不把不認識的 JSON 當成空資料。
                     const reader = new FileReader();
                     reader.onload = (e) => {
@@ -2252,9 +2253,10 @@ importPreview.value={additions,duplicates,invalid,originalCount:events.value.len
                     }
                 };
 
-const confirmImportPreview=()=>{if(backupBusy.value)return;const p=importPreview.value;if(!p||p.invalid.length||!p.additions.length)return;if(currentUser.value&&!cloudReady.value)return alert('雲端尚未就緒');const seen=new Set(events.value.map(importKey));if(p.additions.some(e=>seen.has(importKey(e)))){processImportSafe();return alert('原有資料已變更，請重新確認預覽');}const merged=[...events.value,...p.additions.map(({row,...e})=>e)];try{const serialized=JSON.stringify(merged);localStorage.setItem(currentUser.value?'idolEvents':'idolGuestEvents',serialized);}catch(e){return alert('本機儲存失敗，原有行程未變更。');}events.value=merged;importJson.value='';showImportModal.value=false;alert('已匯入 '+p.additions.length+' 筆行程，略過 '+p.duplicates.length+' 筆重複行程。');};
+const confirmImportPreview=()=>{if(backupBusy.value||isInitializing.value||loadError.value)return;const p=importPreview.value;if(!p||p.invalid.length||!p.additions.length)return;if(currentUser.value&&!cloudReady.value)return alert('雲端尚未就緒');const seen=new Set(events.value.map(importKey));if(p.additions.some(e=>seen.has(importKey(e)))){processImportSafe();return alert('原有資料已變更，請重新確認預覽');}const merged=[...events.value,...p.additions.map(({row,...e})=>e)];try{const serialized=JSON.stringify(merged);localStorage.setItem(currentUser.value?'idolEvents':'idolGuestEvents',serialized);}catch(e){return alert('本機儲存失敗，原有行程未變更。');}events.value=merged;importJson.value='';showImportModal.value=false;alert('已匯入 '+p.additions.length+' 筆行程，略過 '+p.duplicates.length+' 筆重複行程。');};
                 // Base64 檔案上傳處理函數
                 const imageUploadBusy=ref(false);
+const coverUsage=computed(()=>window.IdolPlannerCoverMedia?.summarizeCovers(events.value,fandoms.value)||null);
 let imageUploadToken=0;
 let cancelImageDecode=null;
 const cancelImageUpload=()=>{imageUploadToken++;cancelImageDecode?.();cancelImageDecode=null;imageUploadBusy.value=false;};
@@ -2461,7 +2463,7 @@ const generateShareImageLegacy = () => {
 
                 const getMapLink = (l) => l ?
                     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l)}` : '#';
-                return { backupBusy,storageStatus,storageError,retryStorage,lookupWarnings,lookupYear,lookupSort,sortedLookupResults,lookupSources,openHistoricalSearch,normalizedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,recapHomeCoords,geoMode,clearHomeDraft,searchGeo,clearHomePoint,chooseVenueSuggestion,suggestedArtistColor,mapCorrectionVenue,mapCorrectionCoords,mapCorrectionBusy,startMapCorrection,saveMapCorrection,cancelMapCorrection,yearlyBudgets,currentBudgetYear,resolveExpenseCategory,changeExpenseCategory,resetExpenseCategory,
+                return { activityApiAvailable,coverUsage,backupBusy,storageStatus,storageError,retryStorage,lookupWarnings,lookupYear,lookupSort,sortedLookupResults,lookupSources,openHistoricalSearch,normalizedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,recapHomeCoords,geoMode,clearHomeDraft,searchGeo,clearHomePoint,chooseVenueSuggestion,suggestedArtistColor,mapCorrectionVenue,mapCorrectionCoords,mapCorrectionBusy,startMapCorrection,saveMapCorrection,cancelMapCorrection,yearlyBudgets,currentBudgetYear,resolveExpenseCategory,changeExpenseCategory,resetExpenseCategory,
                     events, activeTab, viewMode, themeColor, selectedYear, expandedEventId, customTitle, 
                     activityTypes,activityCategoryMap,confirmedSeries,rejectedSeries,showSeriesReview,seriesCandidateGroups,acceptSeries,rejectSeries,resetSeries,activityCategoryQuery,activityCategoryFilter,showActivityCategories,showCategoryPreview,activityGroups,filteredActivityGroups,setActivityGroupCategory,confirmSuggestedCategory,activityCategoryPending,categoryPreview,categoryFor,suggestActivityCategory,useCategoryStats,formActivityCategory,formCustomCategory,formCategoryTouched,confirmCategoryStats,revertCategoryStats,
                     showModal, showSettingsModal, showImportModal, openImportModal, diagnoseImport, showTicketModal, showCalendarModal, showChangelogModal, showFandomModal, fandomForm, isFandomEditing, editFandomIndex,
