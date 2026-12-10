@@ -2,7 +2,7 @@
   "name": "追星日記｜IDOL PLANNER",
   "short_name": "IDOL PLANNER",
   "description": "收藏每一次追星的行程與回憶",
-  "start_url": "./222.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f8fafc",
