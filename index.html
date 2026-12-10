@@ -1066,10 +1066,12 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
         </template>
         <template v-else>
             <div class="flex flex-col gap-2 w-full max-w-xs mx-auto">
-                <input v-model="loginEmail" type="email" placeholder="輸入 Email" class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 text-left focus:ring-2 focus:ring-primary/50">
-                <button @click="loginWithEmail" :style="{ backgroundColor: themeColor, color: isThemeColorLight ? '#1f2937' : '#ffffff' }" class="text-xs px-4 py-2 rounded-xl font-bold shadow-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5">
-                    <i class="ph ph-envelope-simple text-sm"></i> 發送 Email 登入連結
-                </button>
+                <input v-model="loginEmail" type="email" autocomplete="email" :disabled="loginBusy" placeholder="輸入 Email" class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 text-left focus:ring-2 focus:ring-primary/50">
+<button type="button" @click="loginWithEmail" :disabled="loginBusy||isInitializing" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#1f2937':'#ffffff'}" class="text-xs px-4 py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"><i class="ph ph-envelope-simple text-sm"></i>{{loginSentEmail?'重新發送驗證碼':'發送 Email 驗證碼'}}</button>
+<template v-if="loginSentEmail">
+<input v-model="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :disabled="loginBusy" aria-label="六位數驗證碼" placeholder="輸入六位數驗證碼" class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-sm text-center tracking-widest">
+<button type="button" @click="verifyLoginCode" :disabled="loginBusy||loginCode.trim().length!==6" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#1f2937':'#ffffff'}" class="text-xs px-4 py-2 rounded-xl font-bold disabled:opacity-50">驗證並登入</button>
+</template><p v-if="loginMessage" role="status" class="text-xs text-slate-500 break-words">{{loginMessage}}</p>
             </div>
         </template>
     </div>
@@ -1477,7 +1479,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 <script src="./js/cover-media.js?v=2"></script>
 
 
-<script src="./js/app.js?v=1.1.97"></script>
+<script src="./js/app.js?v=1.1.98"></script>
     
 <script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));</script></body>
 </html>
