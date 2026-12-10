@@ -1811,13 +1811,13 @@ const pinIcon = L.divIcon({
         let popup = `<div style="min-width:210px;max-width:280px;"><div style="max-height:min(45dvh,380px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;">`;
         [...eventsAtLoc].reverse().forEach(ev => {
             popup += `<div style="border-bottom:1px dashed #eee; margin-bottom:5px; padding-bottom:5px;">
-                <b style="color:${getEventColor(ev)}">${escapePopupText(ev.artist)}</b><br>
-                <button type="button" data-preview-index="${eventsAtLoc.indexOf(ev)}" style="text-align:left;text-decoration:underline;font-size:12px">${escapePopupText(ev.title)}</button><br>
+                <b style="color:${escapePopupText(getEventColor(ev))}">${escapePopupText(ev.artist)}</b><br>
+                <button type="button" data-preview-index="${eventsAtLoc.indexOf(ev)}" style="display:inline-block;text-align:left;font-size:12px;color:inherit;background:transparent;border:0;padding:0;cursor:pointer">${escapePopupText(ev.title)}</button><br>
                 <small style="color:#666">📅 ${escapePopupText(ev.date)}</small>
             </div>`;
         });
         popup += `</div></div>`;
-        marker.on('click',()=>{dismissMapMarkerHint();showVenueList.value=true;venueListMode.value='visited';venueListQuery.value=String(latest.location||'');});
+        marker.bindPopup(popup, { maxWidth: 320, autoPan: true, keepInView: true, className: "event-map-popup" });
         marker.on('popupopen', (evt) => { const root=evt.popup.getElement();root?.querySelectorAll('[data-preview-index]').forEach(btn=>{btn.onclick=()=>{const e=eventsAtLoc[Number(btn.dataset.previewIndex)];if(e)openEventPreview(e);};}); const scroller = root?.querySelector('[style*="overflow-y:auto"]'); if (scroller) { scroller.scrollTop = 0; L.DomEvent.disableScrollPropagation(scroller); L.DomEvent.disableClickPropagation(scroller); requestAnimationFrame(() => { scroller.scrollTop = 0; }); } });
         markers.push(marker);
     });
