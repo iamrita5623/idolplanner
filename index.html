@@ -1067,12 +1067,13 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
         <template v-else>
             <div class="flex flex-col gap-2 w-full max-w-xs mx-auto">
                 <input v-model="loginEmail" type="email" autocomplete="email" :disabled="loginBusy" placeholder="輸入 Email" class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 text-left focus:ring-2 focus:ring-primary/50">
-<button type="button" @click="loginWithEmail" :disabled="loginBusy||isInitializing" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#1f2937':'#ffffff'}" class="text-xs px-4 py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"><i class="ph ph-envelope-simple text-sm"></i>{{loginSentEmail?'重新發送登入連結':'發送 Email 登入連結'}}</button>
+<button type="button" @click="loginWithEmail(false)" :disabled="loginBusy||isInitializing" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#1f2937':'#ffffff'}" class="text-xs px-4 py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"><i class="ph ph-envelope-simple text-sm"></i>{{loginSentEmail?'重新發送登入連結':'發送 Email 登入連結'}}</button>
 <template v-if="appLoginMode&&loginSentEmail">
-<p class="text-xs text-slate-500">點擊信件連結後，複製網頁顯示的授權碼，返回此 App 貼上。</p>
+<template v-if="relayPairCode"><p class="text-xs text-slate-500">確認網頁顯示相同配對碼後，返回 App 自動登入。</p><p class="text-center font-mono font-bold tracking-widest text-sm">{{relayPairCode}}</p></template>
+<p class="text-xs text-slate-500">若未自動登入，可複製網頁授權碼並貼上。</p>
 <input v-model="loginCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" :disabled="loginBusy" aria-label="一次性授權碼" placeholder="貼上授權碼" class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-sm">
 <button type="button" @click="verifyLoginCode" :disabled="loginBusy||loginCode.trim().length<20" :style="{backgroundColor:themeColor,color:isThemeColorLight?'#1f2937':'#ffffff'}" class="text-xs px-4 py-2 rounded-xl font-bold disabled:opacity-50">完成登入</button>
-</template><p v-if="loginMessage" role="status" class="text-xs text-slate-500 break-words">{{loginMessage}}</p>
+</template><button v-if="appLoginMode" type="button" @click="loginWithEmail(true)" :disabled="loginBusy||isInitializing" class="text-xs text-slate-500 underline disabled:opacity-50">改用手動授權登入</button><p v-if="loginMessage" role="status" class="text-xs text-slate-500 break-words">{{loginMessage}}</p>
             </div>
         </template>
     </div>
@@ -1480,7 +1481,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 <script src="./js/cover-media.js?v=2"></script>
 
 
-<script src="./js/app.js?v=1.1.99"></script>
+<script src="./js/app.js?v=1.1.100"></script>
     
 <script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));</script></body>
 </html>
