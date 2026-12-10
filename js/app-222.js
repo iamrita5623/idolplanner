@@ -420,7 +420,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
 
                 const presetColors = ['#27243B', '#63B3B0', '#C5F442', '#C9A1FF'];
                 const customTitle = ref(localStorage.getItem('appTitle') || '追星日記 ✨');
-                const appVersion = ref('v1.0.8'); // 更新版本號
+                const appVersion = ref('v1.0.9'); // 更新版本號
                 
                 // --- FANDOM STATES ---
                 const fandoms = ref(JSON.parse(localStorage.getItem('fandomFandoms') || '[]'));
@@ -438,7 +438,8 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
                 const fandomForm = ref({...defaultFandomForm});
                 // --- END FANDOM STATES ---
 
-                const changelogContent = ref([ 
+                const changelogContent = ref([
+{version:'v1.0.9',date:'2026/12/10',items:['年度回顧新增費用分類統計，依支出名稱自動分類並保留未分類項目。','隱藏金額時仍保留分類比例線條。','行程首頁支出標題改為今年支出。']}, 
 {version:'v1.0.8',date:'2026/12/09',items:['行程與藝人封面支援較大原始圖片（20 MB 以內），自動壓縮為 JPEG。','改善 iPhone HEIC／HEIF 原生解碼相容性；讀取失敗時保留原封面。','設定新增 App 安裝引導，說明 iPhone、Android 與電腦的安裝方式。']},
 {
     version: 'v1.0.7',
@@ -1105,6 +1106,27 @@ const availableYears = computed(() => {
    return Array.from(years).sort((a, b) => b - a);
 });
 
+const defaultExpenseCategories=[{name:'票券',keywords:'門票,票券,ticket,票價'},{name:'交通',keywords:'交通,機票,車票,計程車,捷運,高鐵,uber,flight,train,巴士,公車,地鐵,租車,接駁,行李費,機場快線'},{name:'住宿',keywords:'住宿,飯店,旅館,hotel,酒店,民宿,airbnb'},{name:'周邊',keywords:'周邊,週邊,專輯,手燈,merch,小卡,應援棒,娃娃,寫真,應援物,md'},{name:'其他',keywords:'其他,餐飲,餐費,餐點,飲食,飲料,網卡,sim,esim,旅遊保險'}];
+
+const expenseCategoryStats = computed(() => {
+  const labels = [...defaultExpenseCategories.map(x=>x.name), '未分類支出'];
+  const rows=labels.map(label=>({label,amount:0,count:0}));
+  for(const event of events.value){
+    if(selectedYear.value!=='ALL' && !String(event.date||'').startsWith(selectedYear.value)) continue;
+    const seen=new Set();
+    for(const item of Array.isArray(event.expenses)?event.expenses:[]){
+      const amount=Number(item?.amount);
+      if(!Number.isFinite(amount)||!amount) continue;
+      const name=String(item?.item||'').trim().toLowerCase();
+      const matches=defaultExpenseCategories.filter(x=>x.name===name||x.keywords.split(',').some(k=>/^[a-z]+$/.test(k)?name.split(/[^a-z]+/).includes(k):name.includes(k)));
+      const label=labels.includes(item?.categoryOverride)?item.categoryOverride:(!/機\s*[+＋加]\s*酒|機酒|機票.*住宿/.test(name)&&matches.length===1?matches[0].name:'未分類支出');
+      const row=rows[labels.indexOf(label)];row.amount+=amount;seen.add(row);
+    }
+    for(const row of seen)row.count++;
+  }
+  return rows;
+});
+const expenseBarBase=computed(()=>Math.max(1,...expenseCategoryStats.value.map(x=>x.amount),expenseCategoryStats.value.reduce((sum,x)=>sum+Math.max(0,x.amount),0)));
                 const statsData = computed(() => {
                     let targetEvents = events.value;
       
@@ -2275,7 +2297,7 @@ const generateShareImageLegacy = () => {
                     showModal, showSettingsModal, showImportModal, openImportModal, diagnoseImport, showTicketModal, showCalendarModal, showChangelogModal, showFandomModal, fandomForm, isFandomEditing, editFandomIndex,
                     calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupMessage, lookupDraft, lookupFields, lookupQuery, lookupCountry, lookupLoading, lookupApiMessage, lookupResults, lookupSelected, lookupChosenArtists, searchActivityApi, selectLookupResult, applySelectedLookup, activitySearchUrl, openActivitySearch, applyLookupDraft, importJson, importMode, readImportFile, searchQuery,
                   
-                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, presetColors, 
+                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, presetColors, 
               
                     openModal, editEvent, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
