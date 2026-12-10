@@ -106,7 +106,9 @@ const checkUserAndFetchData = async () => {
             if (Array.isArray(raw.fandoms)) fandoms.value = raw.fandoms;
             if (typeof raw.customTitle === 'string') customTitle.value = raw.customTitle;
             if (typeof raw.themeColor === 'string') themeColor.value = raw.themeColor;
-            if (Number(raw.yearlyBudget) > 0) yearlyBudget.value = Number(raw.yearlyBudget);
+            if(raw.yearlyBudgets && typeof raw.yearlyBudgets==='object') yearlyBudgets.value=cleanBudgets(raw.yearlyBudgets); else if(Number(raw.yearlyBudget)>0 && !yearlyBudgets.value[currentBudgetYear.value]) yearlyBudget.value=Number(raw.yearlyBudget);
+            if(Array.isArray(raw.expenseCategories)) expenseCategories.value=cleanExpenseCategories(raw.expenseCategories);
+            if(raw.expenseRules && typeof raw.expenseRules==='object') expenseRules.value=cleanExpenseRules(raw.expenseRules);
             if (raw.activityCategories && typeof raw.activityCategories==='object' && !Array.isArray(raw.activityCategories)) activityCategoryMap.value=raw.activityCategories;
             else { try { const localCategories=JSON.parse(localStorage.getItem('idolActivityCategories')||'{}'); if(localCategories && typeof localCategories==='object' && !Array.isArray(localCategories)) activityCategoryMap.value=localCategories; } catch(e) { console.warn('本機分類設定讀取失敗',e); } }
             if (raw.confirmedSeries && typeof raw.confirmedSeries==='object' && !Array.isArray(raw.confirmedSeries)) confirmedSeries.value=raw.confirmedSeries;
@@ -208,14 +210,22 @@ const openImportModal = () => { showImportModal.value = true; };
                 let markers = [];
 
 const isStatsPrivacy = ref(true); 
-// 初始化預算，預設 50000
-const yearlyBudget = ref(Number(localStorage.getItem('idolYearlyBudget')) || 50000); 
-
-// 監聽並存入本地儲存
-watch(yearlyBudget, (newVal) => localStorage.setItem('idolYearlyBudget', newVal));
+const readFormalSetting=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch(e){return fallback;}};
+const currentBudgetYear=ref(String(new Date().getFullYear()));
+const cleanBudgets=raw=>Object.fromEntries(Object.entries(raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}).filter(([y,v])=>/^\d{4}$/.test(y)&&Number.isFinite(Number(v))&&Number(v)>0).map(([y,v])=>[y,Number(v)]));
+const legacyBudget=Number(localStorage.getItem('idolYearlyBudget'));
+const yearlyBudgets=ref(cleanBudgets(readFormalSetting('idolYearlyBudgets',legacyBudget>0?{[currentBudgetYear.value]:legacyBudget}:{})));
+const budgetEditYear=ref(currentBudgetYear.value);
+const setYearBudget=(year,v)=>{const n=Number(v),next={...yearlyBudgets.value};if(Number.isFinite(n)&&n>0)next[year]=n;else delete next[year];yearlyBudgets.value=next;};
+const yearlyBudget=computed({get:()=>yearlyBudgets.value[currentBudgetYear.value]||0,set:v=>setYearBudget(currentBudgetYear.value,v)});
+const budgetEditValue=computed({get:()=>yearlyBudgets.value[budgetEditYear.value]||'',set:v=>setYearBudget(budgetEditYear.value,v)});
+const openBudgetSettings=()=>{budgetEditYear.value=currentBudgetYear.value;showSettingsModal.value=true;};
+const refreshBudgetYear=()=>{const y=String(new Date().getFullYear());if(y!==currentBudgetYear.value){const old=currentBudgetYear.value;if(selectedYear.value===old)selectedYear.value=y;if(selectedMapYear.value===old)selectedMapYear.value=y;if(budgetEditYear.value===old)budgetEditYear.value=y;currentBudgetYear.value=y;}};
+window.addEventListener('focus',refreshBudgetYear);document.addEventListener('visibilitychange',refreshBudgetYear);setInterval(refreshBudgetYear,60000);
 
 // 級距碎碎念邏輯
 const budgetNagging = computed(() => {
+    if(!yearlyBudget.value)return '設定預算';
     const percent = (currentYearExpense.value / yearlyBudget.value) * 100;
     if (percent >= 100) return "⚠️ 預算炸裂！請開始吃土模式";
     if (percent >= 80) return "🚨 亮紅燈！再買要喝西北風了";
@@ -420,7 +430,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
 
                 const presetColors = ['#27243B', '#63B3B0', '#C5F442', '#C9A1FF'];
                 const customTitle = ref(localStorage.getItem('appTitle') || '追星日記 ✨');
-                const appVersion = ref('v1.0.9'); // 更新版本號
+                const appVersion = ref('v1.0.10'); // 更新版本號
                 
                 // --- FANDOM STATES ---
                 const fandoms = ref(JSON.parse(localStorage.getItem('fandomFandoms') || '[]'));
@@ -439,6 +449,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
                 // --- END FANDOM STATES ---
 
                 const changelogContent = ref([
+{version:'v1.0.10',date:'2026/12/10',items:['新增費用分類管理、分類明細、同名規則與分類復原。','年度預算可依年份獨立設定，未設定時提示設定預算。','回顧支出明細及地圖足跡回放改為唯讀預覽。','新增分類與年度預算的備份及雲端同步欄位。']},
 {version:'v1.0.9',date:'2026/12/10',items:['年度回顧新增費用分類統計，依支出名稱自動分類並保留未分類項目。','隱藏金額時仍保留分類比例線條。','行程首頁支出標題改為今年支出。']}, 
 {version:'v1.0.8',date:'2026/12/09',items:['行程與藝人封面支援較大原始圖片（20 MB 以內），自動壓縮為 JPEG。','改善 iPhone HEIC／HEIF 原生解碼相容性；讀取失敗時保留原封面。','設定新增 App 安裝引導，說明 iPhone、Android 與電腦的安裝方式。']},
 {
@@ -631,7 +642,10 @@ const syncToCloud = () => {
             fandoms: JSON.parse(JSON.stringify(fandoms.value)),
             customTitle: customTitle.value,
             themeColor: themeColor.value,
-            yearlyBudget: yearlyBudget.value
+            yearlyBudget: yearlyBudget.value,
+            yearlyBudgets: {...yearlyBudgets.value},
+            expenseCategories: JSON.parse(JSON.stringify(expenseCategories.value)),
+            expenseRules: {...expenseRules.value},
         };
         cloudWriteQueue = cloudWriteQueue.catch(console.error).then(async () => {
             if (!cloudReady.value || !cloudRevision || !currentUser.value || currentUser.value.id !== userId) return;
@@ -815,10 +829,8 @@ watch(themeColor, (value) => {
     localStorage.setItem('idolTheme', value);
     syncToCloud();
 });
-watch(yearlyBudget, (value) => {
-    localStorage.setItem('idolYearlyBudget', value);
-    syncToCloud();
-});
+watch(yearlyBudgets,()=>{localStorage.setItem('idolYearlyBudgets',JSON.stringify(yearlyBudgets.value));localStorage.setItem('idolYearlyBudget',String(yearlyBudget.value));syncToCloud();},{deep:true});
+watch([expenseCategories,expenseRules],()=>syncToCloud(),{deep:true});
 // 新增此段落：監聽地圖年份篩選
 watch(selectedMapYear, () => {
     if (activeTab.value === 'map') {
@@ -1092,41 +1104,55 @@ watch(activeTab, (newTab) => {
 
                 const upcomingCount = computed(() => events.value.filter(e => e.date >= new Date().toLocaleDateString('sv-SE')).length);
                 const currentYearExpense = computed(() => {
-                    const y = new Date().getFullYear().toString();
+                    const y = currentBudgetYear.value;
                     return events.value.filter(e => e.date.startsWith(y)).reduce((sum, e) => sum + calculateTotal(e.expenses), 0);
                 });
 const availableYears = computed(() => {
-    const currentYear = new Date().getFullYear().toString();
+    const currentYear = currentBudgetYear.value;
     const years = new Set(events.value.map(e => {
         const match = e.date.match(/^(\d{4})/);
         return match ? match[1] : null;
     }).filter(y => y !== null));
 
-    years.add(currentYear); 
+    years.add(currentYear); Object.keys(yearlyBudgets.value).forEach(y=>years.add(y)); years.add(String(Number(currentYear)+1)); 
    return Array.from(years).sort((a, b) => b - a);
 });
 
 const defaultExpenseCategories=[{name:'票券',keywords:'門票,票券,ticket,票價'},{name:'交通',keywords:'交通,機票,車票,計程車,捷運,高鐵,uber,flight,train,巴士,公車,地鐵,租車,接駁,行李費,機場快線'},{name:'住宿',keywords:'住宿,飯店,旅館,hotel,酒店,民宿,airbnb'},{name:'周邊',keywords:'周邊,週邊,專輯,手燈,merch,小卡,應援棒,娃娃,寫真,應援物,md'},{name:'其他',keywords:'其他,餐飲,餐費,餐點,飲食,飲料,網卡,sim,esim,旅遊保險'}];
+const cleanExpenseCategories=raw=>{const seen=new Set(['未分類支出']);return (Array.isArray(raw)?raw:defaultExpenseCategories).filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&!seen.has(x.name.trim())&&seen.add(x.name.trim())).map(x=>({name:x.name.trim(),keywords:String(x.keywords||''),systemKey:x.systemKey|| (defaultExpenseCategories.some(d=>d.name===x.name.trim())?x.name.trim():'')}));};
+const expenseCategories=ref(cleanExpenseCategories(readFormalSetting('idolExpenseCategories',null)));
+const expenseLabels=computed(()=>[...expenseCategories.value.map(x=>x.name),'未分類支出']);
+watch(expenseCategories,v=>localStorage.setItem('idolExpenseCategories',JSON.stringify(v)),{deep:true});
+const showExpenseManager=ref(false),expenseDraft=ref([]),expenseTransfers=ref({});
+const openExpenseManager=()=>{expenseDraft.value=expenseCategories.value.map(x=>({...x,original:x.name}));expenseTransfers.value={};expenseRemoved.value=[];showExpenseManager.value=true;};
+const expenseUndo=ref(null),expenseRemoved=ref([]);
+try{expenseUndo.value=JSON.parse(localStorage.getItem('idolExpenseUndo')||'null')}catch(e){}
+const removeExpenseDraft=i=>{const x=expenseDraft.value[i];if(!x)return;if(!confirm('確定移除分類「'+x.name+'」？原始支出不會刪除。'))return;expenseRemoved.value.push({row:{...x},index:i});expenseDraft.value.splice(i,1);};
+const undoExpenseDraft=()=>{const x=expenseRemoved.value.pop();if(x)expenseDraft.value.splice(x.index,0,x.row);};
+const restoreExpenseDefaults=()=>{for(const d of defaultExpenseCategories){const row=expenseDraft.value.find(x=>x.systemKey===d.name||x.name===d.name);if(row){row.systemKey=d.name;row.keywords=[...new Set([...row.keywords.split(/[,，、\n]/),...d.keywords.split(',')].map(x=>x.trim()).filter(Boolean))].join(',');}else expenseDraft.value.push({...d,systemKey:d.name,original:''});}};
+const snapshotExpenseSettings=()=>({categories:expenseCategories.value.map(x=>({...x})),rules:{...expenseRules.value},overrides:events.value.flatMap(e=>(Array.isArray(e.expenses)?e.expenses:[]).map((x,i)=>({id:e.id,i,name:x.item,amount:x.amount,before:x.categoryOverride||null})))});
+const undoExpenseSettings=()=>{const snap=expenseUndo.value;if(!snap||!confirm('復原上一次分類設定？原始支出不會變更。'))return;for(const x of snap.overrides||[]){const e=events.value.find(e=>e.id===x.id);const item=e?.expenses?.[x.i];if(item&&item.item===x.name&&item.amount===x.amount&&(item.categoryOverride||null)===x.after){if(x.before)item.categoryOverride=x.before;else delete item.categoryOverride;}}expenseCategories.value=cleanExpenseCategories(snap.categories);expenseRules.value=cleanExpenseRules(snap.rules);expenseUndo.value=null;localStorage.setItem('idolExpenseUndo','null');openExpenseManager();};
+const moveExpenseDraft=(i,d)=>{const a=expenseDraft.value;if(i+d<0||i+d>=a.length)return;[a[i],a[i+d]]=[a[i+d],a[i]];};
+const saveExpenseManager=()=>{const rows=expenseDraft.value.map(x=>({...x,name:x.name.trim()}));if(rows.some(x=>!x.name||x.name==='未分類支出')||new Set(rows.map(x=>x.name)).size!==rows.length){alert('分類名稱不可空白、重複或使用未分類支出');return;}const snap=snapshotExpenseSettings();const map=new Map(rows.filter(x=>x.original).map(x=>[x.original,x.name]));const valid=new Set(rows.map(x=>x.name));const translate=v=>map.get(v)||(expenseCategories.value.some(x=>x.name===v)?(expenseTransfers.value[v]==='__auto__'?null:(valid.has(expenseTransfers.value[v])?expenseTransfers.value[v]:'未分類支出')):(valid.has(v)?v:'未分類支出'));for(const e of events.value)for(const x of Array.isArray(e.expenses)?e.expenses:[])if(x.categoryOverride){const v=translate(x.categoryOverride);if(v)x.categoryOverride=v;else delete x.categoryOverride;}expenseRules.value=Object.fromEntries(Object.entries(expenseRules.value).map(([k,v])=>[k,translate(v)]).filter(([,v])=>v));expenseCategories.value=cleanExpenseCategories(rows);for(const x of snap.overrides){const e=events.value.find(e=>e.id===x.id);x.after=e?.expenses?.[x.i]?.categoryOverride||null;}expenseUndo.value=snap;localStorage.setItem('idolExpenseUndo',JSON.stringify(snap));expenseOpen.value='';showExpenseManager.value=false;};
+const resolveExpenseCategory=item=>{const name=String(item?.item||'').trim().toLowerCase();if(expenseLabels.value.includes(item?.categoryOverride))return item.categoryOverride;if(Object.prototype.hasOwnProperty.call(expenseRules.value,name)&&expenseLabels.value.includes(expenseRules.value[name]))return expenseRules.value[name];const exact=expenseCategories.value.filter(x=>x.name.toLowerCase()===name);if(exact.length===1)return exact[0].name;if(/機\s*[+＋加]\s*酒|機酒|機票.*住宿/.test(name)&&!expenseCategories.value.some(x=>x.keywords.split(/[,，、\n]/).some(k=>k.trim().toLowerCase()===name)))return '未分類支出';const hits=expenseCategories.value.filter(x=>x.keywords.split(/[,，、\n]/).map(k=>k.trim().toLowerCase()).filter(Boolean).some(k=>/^[a-z]+$/.test(k)?name.split(/[^a-z]+/).includes(k):name.includes(k)));return hits.length===1?hits[0].name:'未分類支出';};
+const cleanExpenseRules=raw=>Object.fromEntries(Object.entries(raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}).filter(([k,v])=>k&&expenseLabels.value.includes(v)));
+const expenseRules=ref(cleanExpenseRules(readFormalSetting('idolExpenseRules',{})));
+watch(expenseRules,v=>localStorage.setItem('idolExpenseRules',JSON.stringify(v)),{deep:true});
+const expenseOpen=ref('');
+const expenseEdit=ref(null);
+const saveExpenseEdit=()=>{const x=expenseEdit.value;if(!x)return;const d=x.detail;if(x.label==='__auto__'){if(x.scope==='all'&&d.name){resetExpenseCategory(d);for(const e of events.value)for(const item of Array.isArray(e.expenses)?e.expenses:[])if(String(item.item||'').trim().toLowerCase()===d.name.toLowerCase())delete item.categoryOverride;}else{const item=d.event.expenses[d.index];if(item)delete item.categoryOverride;}}else changeExpenseCategory(d,x.label,x.scope==='all');expenseEdit.value=null;};
 
-const expenseCategoryStats = computed(() => {
-  const labels = [...defaultExpenseCategories.map(x=>x.name), '未分類支出'];
-  const rows=labels.map(label=>({label,amount:0,count:0}));
-  for(const event of events.value){
-    if(selectedYear.value!=='ALL' && !String(event.date||'').startsWith(selectedYear.value)) continue;
-    const seen=new Set();
-    for(const item of Array.isArray(event.expenses)?event.expenses:[]){
-      const amount=Number(item?.amount);
-      if(!Number.isFinite(amount)||!amount) continue;
-      const name=String(item?.item||'').trim().toLowerCase();
-      const matches=defaultExpenseCategories.filter(x=>x.name===name||x.keywords.split(',').some(k=>/^[a-z]+$/.test(k)?name.split(/[^a-z]+/).includes(k):name.includes(k)));
-      const label=labels.includes(item?.categoryOverride)?item.categoryOverride:(!/機\s*[+＋加]\s*酒|機酒|機票.*住宿/.test(name)&&matches.length===1?matches[0].name:'未分類支出');
-      const row=rows[labels.indexOf(label)];row.amount+=amount;seen.add(row);
-    }
-    for(const row of seen)row.count++;
-  }
-  return rows;
+const expenseCategoryStats=computed(()=>{
+const totals=expenseLabels.value.map(label=>({label,amount:0,count:0,details:[]}));
+for(const e of events.value){if(selectedYear.value!=='ALL'&&!String(e.date||'').startsWith(selectedYear.value))continue;const seen=new Set();for(const [index,item] of (Array.isArray(e.expenses)?e.expenses:[]).entries()){const n=Number(item?.amount);if(!Number.isFinite(n)||!n)continue;const name=String(item?.item||'').trim();const key=name.toLowerCase();const i=expenseLabels.value.indexOf(resolveExpenseCategory(item));totals[i].amount+=n;totals[i].details.push({event:e,index,name,amount:n,category:expenseLabels.value[i]});seen.add(i);}for(const i of seen)totals[i].count++;}
+return totals;
 });
-const expenseBarBase=computed(()=>Math.max(1,...expenseCategoryStats.value.map(x=>x.amount),expenseCategoryStats.value.reduce((sum,x)=>sum+Math.max(0,x.amount),0)));
+const changeExpenseCategory=(detail,label,remember)=>{if(!expenseLabels.value.includes(label))return;const item=detail.event.expenses[detail.index];if(!item)return;if(remember&&detail.name){expenseRules.value={...expenseRules.value,[detail.name.toLowerCase()]:label};for(const e of events.value)for(const x of Array.isArray(e.expenses)?e.expenses:[])if(String(x.item||'').trim().toLowerCase()===detail.name.toLowerCase())delete x.categoryOverride;}else item.categoryOverride=label;};
+const resetExpenseCategory=detail=>{const item=detail.event.expenses[detail.index];if(item)delete item.categoryOverride;const next={...expenseRules.value};delete next[detail.name.toLowerCase()];expenseRules.value=next;};
+const expenseBarBase=computed(()=>Math.max(1,...expenseCategoryStats.value.map(x=>x.amount),expenseCategoryStats.value.reduce((s,x)=>s+Math.max(0,x.amount),0)));
+ 
+
+
                 const statsData = computed(() => {
                     let targetEvents = events.value;
       
@@ -1452,7 +1478,11 @@ const idolNagging = computed(() => {
                     showModal.value = true;
                 };
 
+const previewEvent=ref(null),previewPrivacy=ref(true);
+const openEventPreview=evt=>{if(evt){previewPrivacy.value=activeTab.value==='stats'?isStatsPrivacy.value:true;previewEvent.value=JSON.parse(JSON.stringify(evt));}};
+const closeEventPreview=()=>{previewEvent.value=null;};
                 const editEvent = (evt) => {
+                    if(activeTab.value!=='home'){openEventPreview(evt);return;}
                     isEditing.value = true;
                     form.value = { 
                         ...defaultForm, 
@@ -1502,7 +1532,7 @@ const idolNagging = computed(() => {
                         if(expandedEventId.value === id) expandedEventId.value = null;
                     }
                 };
-                const toggleSettingsModal = () => showSettingsModal.value = !showSettingsModal.value;
+                const toggleSettingsModal=()=>{if(!showSettingsModal.value)budgetEditYear.value=currentBudgetYear.value;showSettingsModal.value=!showSettingsModal.value;};
                 
                 const updateAppTitle = () => {
                     if (customTitle.value.trim() === '') {
@@ -1730,20 +1760,7 @@ const jumpReplayStop = (index) => {
 };
 const previousReplayStop = () => jumpReplayStop(replayIndex.value - 1);
 const nextReplayStop = () => jumpReplayStop(replayIndex.value < 0 ? 0 : replayIndex.value + 1);
-const openReplayEvent = () => {
-    const event = replayEvent.value;
-    if (!event) return;
-    if (!map) return;
-    const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
-    const html = '<div style="min-width:170px;max-width:250px;">'
-        + '<b style="color:' + getEventColor(event) + '">' + escapeText(event.artist) + '</b><br>'
-        + '<small>' + escapeText(event.title) + '</small><br>'
-        + '<small style="color:#666">📅 ' + escapeText(event.date) + '</small>'
-        + (event.location ? '<br><small style="color:#666">📍 ' + escapeText(event.location) + '</small>' : '')
-        + '</div>';
-    L.popup({ maxWidth: 280, autoPan: true, keepInView: true, className: 'event-map-popup' })
-        .setLatLng([Number(event.lat), Number(event.lng)]).setContent(html).openOn(map);
-};
+const openReplayEvent=()=>{if(replayEvent.value)openEventPreview(replayEvent.value);};
 watch(selectedMapYear, stopReplay);
 watch(activeTab, tab => { if (tab !== 'map') stopReplay(); });
 watch(events, stopReplay, { deep: true });
@@ -1805,6 +1822,9 @@ watch(events, stopReplay, { deep: true });
                                 customTitle: customTitle.value,
                                 themeColor: themeColor.value,
                                 yearlyBudget: yearlyBudget.value,
+                                yearlyBudgets: {...yearlyBudgets.value},
+            expenseCategories: JSON.parse(JSON.stringify(expenseCategories.value)),
+            expenseRules: {...expenseRules.value},
                                 activityCategories: JSON.parse(JSON.stringify(activityCategoryMap.value)),
                                 confirmedSeries: JSON.parse(JSON.stringify(confirmedSeries.value)),
                                 rejectedSeries: JSON.parse(JSON.stringify(rejectedSeries.value))
@@ -1862,6 +1882,9 @@ watch(events, stopReplay, { deep: true });
                                 customTitle: customTitle.value,
                                 themeColor: themeColor.value,
                                 yearlyBudget: yearlyBudget.value,
+                                yearlyBudgets: {...yearlyBudgets.value},
+            expenseCategories: JSON.parse(JSON.stringify(expenseCategories.value)),
+            expenseRules: {...expenseRules.value},
                                 activityCategories: activityCategoryMap.value,
                                 confirmedSeries: confirmedSeries.value,
                                 rejectedSeries: rejectedSeries.value,
@@ -1877,7 +1900,10 @@ watch(events, stopReplay, { deep: true });
                                 if (typeof restoreData.themeColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(restoreData.themeColor)) {
                                     themeColor.value = restoreData.themeColor;
                                 }
-                                if (Number.isFinite(Number(restoreData.yearlyBudget)) && Number(restoreData.yearlyBudget) > 0) {
+                                if(restoreData.yearlyBudgets && typeof restoreData.yearlyBudgets==='object') yearlyBudgets.value=cleanBudgets(restoreData.yearlyBudgets);
+                                if(Array.isArray(restoreData.expenseCategories)) expenseCategories.value=cleanExpenseCategories(restoreData.expenseCategories);
+                                if(restoreData.expenseRules && typeof restoreData.expenseRules==='object') expenseRules.value=cleanExpenseRules(restoreData.expenseRules);
+                                if (!restoreData.yearlyBudgets && Number.isFinite(Number(restoreData.yearlyBudget)) && Number(restoreData.yearlyBudget) > 0) {
                                     yearlyBudget.value = Number(restoreData.yearlyBudget);
                                 }
                             }
@@ -1892,6 +1918,9 @@ watch(events, stopReplay, { deep: true });
                                 localStorage.setItem('appTitle', customTitle.value);
                                 localStorage.setItem('idolTheme', themeColor.value);
                                 localStorage.setItem('idolYearlyBudget', String(yearlyBudget.value));
+                                localStorage.setItem('idolYearlyBudgets',JSON.stringify(yearlyBudgets.value));
+                                localStorage.setItem('idolExpenseCategories',JSON.stringify(expenseCategories.value));
+                                localStorage.setItem('idolExpenseRules',JSON.stringify(expenseRules.value));
                             }
                             // Explicitly queue the complete restored snapshot, including category settings.
                             syncToCloud();
@@ -2297,7 +2326,7 @@ const generateShareImageLegacy = () => {
                     showModal, showSettingsModal, showImportModal, openImportModal, diagnoseImport, showTicketModal, showCalendarModal, showChangelogModal, showFandomModal, fandomForm, isFandomEditing, editFandomIndex,
                     calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupMessage, lookupDraft, lookupFields, lookupQuery, lookupCountry, lookupLoading, lookupApiMessage, lookupResults, lookupSelected, lookupChosenArtists, searchActivityApi, selectLookupResult, applySelectedLookup, activitySearchUrl, openActivitySearch, applyLookupDraft, importJson, importMode, readImportFile, searchQuery,
                   
-                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, presetColors, 
+                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, openBudgetSettings, presetColors, 
               
                     openModal, editEvent, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
