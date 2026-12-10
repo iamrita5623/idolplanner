@@ -22,5 +22,6 @@ const encodeCover=(img,makeCanvas)=>{
  while(data.length>MAX_DATA_LENGTH&&Math.max(canvas.width,canvas.height)>320){draw(Math.max(1,Math.round(canvas.width*0.75)),Math.max(1,Math.round(canvas.height*0.75)));data=canvas.toDataURL('image/jpeg',0.65);}
  if(!jpegData(data))throw Error('圖片壓縮失敗');return data;
 };
-root.IdolPlannerCoverMedia=Object.freeze({validateFile,isHeifFile,nativeDecodeFile,decodeErrorMessage,encodeCover});
+const summarizeCovers=(events,fandoms)=>{const result={localCount:0,localBytes:0,externalCount:0,otherCount:0};for(const row of [...(Array.isArray(events)?events:[]),...(Array.isArray(fandoms)?fandoms:[])]){const value=row?.coverUrl;if(typeof value!=='string'||!value)continue;const match=value.match(/^data:image\/[^;,]+;base64,([A-Za-z0-9+/]*={0,2})$/i);if(match){const raw=match[1];result.localCount++;result.localBytes+=Math.max(0,Math.floor(raw.length*3/4)-(raw.endsWith('==')?2:raw.endsWith('=')?1:0));}else if(/^https?:\/\//i.test(value))result.externalCount++;else result.otherCount++;}return result;};
+root.IdolPlannerCoverMedia=Object.freeze({validateFile,isHeifFile,nativeDecodeFile,decodeErrorMessage,encodeCover,summarizeCovers});
 })(typeof window!=='undefined'?window:globalThis);
