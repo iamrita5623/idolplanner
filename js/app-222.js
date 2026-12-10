@@ -1513,7 +1513,7 @@ const closeEventPreview=()=>{previewEvent.value=null;};
                     showModal.value = true;
                 };
 
-                const closeModal = () => {cancelImageUpload();showModal.value = false;};
+                const closeModal = () => {cancelImageUpload();formGeoResults.value=[];showModal.value = false;};
                 const saveEvent = () => {
                     if(imageUploadBusy.value)return alert('請等待圖片處理完成再儲存。');
                     if(artistDraft.value.trim())addFormArtist();form.value.artists=normalizedArtists(form.value);form.value.artist=form.value.artists[0]||'';
@@ -1923,6 +1923,7 @@ watch(events, stopReplay, { deep: true });
                                 localStorage.setItem('idolExpenseCategories',JSON.stringify(expenseCategories.value));
                                 localStorage.setItem('idolExpenseRules',JSON.stringify(expenseRules.value));
                                 localStorage.setItem('idolFavoriteVenues',JSON.stringify(favoriteVenues.value));
+                                localStorage.setItem('idolCommonChecklist',JSON.stringify(commonChecklist.value));
                             }
                             // Explicitly queue the complete restored snapshot, including category settings.
                             syncToCloud();
