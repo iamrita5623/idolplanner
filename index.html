@@ -1154,38 +1154,6 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 
                 <hr class="border-slate-100">
 
-                <div class="border-t border-slate-100 pt-3 space-y-2">
-                            <button @click="showSeriesReview = !showSeriesReview" class="w-full flex justify-between items-center gap-3 text-sm font-bold text-slate-700 text-left"><span class="min-w-0">同系列活動建議（DAY 1／DAY 2）</span><span class="shrink-0 whitespace-nowrap text-xs text-slate-400">{{ seriesCandidateGroups.length }} 組待確認 {{ showSeriesReview ? '▲' : '▼' }}</span></button>
-                            <div v-if="showSeriesReview" class="space-y-3">
-                                <p class="text-xs text-slate-500">只建議同偶像、同年份且有不同 DAY 場次名稱的活動；確認後才合併大型演出統計，不修改原始行程。</p>
-                                <div v-for="group in seriesCandidateGroups" :key="group.id" class="bg-slate-50 rounded-xl p-3 space-y-2">
-                                    <p class="text-sm font-bold text-slate-700">{{ group.artist }} · {{ group.year }} · {{ group.count }} 場</p>
-                                    <p v-for="title in group.titles" :key="title" class="text-xs text-slate-600 break-words">{{ title }}</p>
-                                    <div class="flex gap-2"><button @click="acceptSeries(group)" class="flex-1 bg-slate-700 text-white text-xs rounded-lg p-2">確認合併</button><button @click="rejectSeries(group)" class="flex-1 bg-white border text-slate-600 text-xs rounded-lg p-2">略過</button></div>
-                                </div>
-                                <p v-if="!seriesCandidateGroups.length" class="text-xs text-slate-400">目前沒有待審核的 DAY 場次建議。</p>
-                                <button @click="resetSeries" class="text-xs text-slate-500 underline">清除系列合併與略過紀錄（可重新審核）</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <hr class="border-slate-100">
-
-                <div>
-                    <p class="text-xs text-slate-500 mb-2">資料備份與轉移</p>
-                    <div class="flex flex-col gap-2">
-                        <button @click="downloadBackup" class="w-full py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium flex items-center justify-center gap-2 hover:bg-slate-200">
-                            <i class="ph ph-download-simple text-lg"></i> 下載完整備份 JSON
-                        </button>
-                        <label class="w-full py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium flex items-center justify-center gap-2 hover:bg-slate-200 cursor-pointer">
-                            <i class="ph ph-upload-simple text-lg"></i> 還原資料
-                            <input type="file" accept=".json" @change="restoreBackup" class="hidden">
-                        </label>
-                    </div>
-                </div>
-
-                <hr class="border-slate-100">
-
                 <div class="border-b border-slate-100 pb-3 text-xs space-y-2"><p class="font-medium text-slate-600">大容量儲存相容性檢查</p><p class="text-slate-500">先下載完整備份，再將目前本機資料複製到獨立 IndexedDB 並核對；不刪除舊資料、不切換正式儲存或同步。</p><button type="button" @click="stageFormalStorage" :disabled="migrationState==='running'||isInitializing||loadError||backupBusy||storageStatus==='error'" class="w-full rounded-lg bg-slate-100 min-h-[36px] p-2 disabled:opacity-50">{{migrationState==='running'?'檢查中…':'檢查 IndexedDB 相容性'}}</button><p v-if="migrationMessage" role="status" class="break-words">{{migrationMessage}}</p></div>
 <div v-if="coverUsage" class="border-b border-slate-100 pb-3 text-xs space-y-1"><p class="font-medium text-slate-600">照片使用量</p><p>本機內嵌封面 {{coverUsage.localCount}} 張 · {{(coverUsage.localBytes/1048576).toFixed(2)}} MB</p><p>外部網址 {{coverUsage.externalCount}} 張<span v-if="coverUsage.otherCount"> · 其他 {{coverUsage.otherCount}} 張</span></p><p class="text-slate-400">僅計算封面圖片，不包含其他資料或瀏覽器儲存額度。</p></div>
 <div class="space-y-2">
@@ -1505,7 +1473,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 <script src="./js/cover-media.js?v=2"></script>
 
 
-<script src="./js/app.js?v=1.1.90"></script>
+<script src="./js/app.js?v=1.1.91"></script>
     
 <script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));</script></body>
 </html>
