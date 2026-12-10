@@ -1007,7 +1007,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 
                 <div class="border-b border-slate-100 pb-4">
                     <p class="text-xs font-medium text-slate-500 mb-2">年度追星預算 (TWD)</p>
-                    <select v-model="budgetEditYear" aria-label="預算年度" class="w-full bg-slate-100 rounded-lg p-2 text-sm mb-2"><option v-for="year in availableYears" :key="year" :value="year">{{year}} 年</option></select>
+                    <select v-model="budgetEditYear" aria-label="預算年度" class="w-full bg-slate-100 rounded-lg p-2 text-sm mb-2"><option v-for="year in budgetYears" :key="year" :value="year">{{year}} 年</option></select>
                     <input type="number" v-model.number="budgetEditValue" min="0" placeholder="設定預算"
                            class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-center focus:ring-primary/50">
                     <p class="text-[10px] text-slate-400 mt-2 italic">※ 設定後，首頁會提醒你是否花太多錢囉！</p>
@@ -1393,7 +1393,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/events.js?v=1.1.5"></script>
     <script src="./js/venues.js?v=1.0.0"></script>
 <script src="./js/cover-media.js?v=1"></script>
-<script src="./js/app-222.js?v=1.1.77"></script>
+<script src="./js/app-222.js?v=1.1.78"></script>
     <script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("PWA registration unavailable", err)));</script>
 </body>
 </html>
