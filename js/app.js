@@ -12,18 +12,42 @@ const pendingLoginKey='idolplanner-pkce-pending-v1';
 const readPendingLogin=()=>{try{const p=JSON.parse(localStorage.getItem(pendingLoginKey)||'null');return p&&typeof p.email==='string'&&Number.isFinite(p.at)&&Date.now()-p.at>=0&&Date.now()-p.at<3600000?p:null;}catch(e){return null;}};
 const pendingLogin=appLoginMode?readPendingLogin():null;
 const loginEmail=ref(pendingLogin?.email||''),loginCode=ref(''),loginSentEmail=ref(pendingLogin?.email||''),loginBusy=ref(false),loginMessage=ref('');
-const loginWithEmail=async()=>{
+const relayEndpoint='https://glnucmilbncytgvrrjqo.supabase.co/functions/v1/idolplanner-auth-relay';
+const relayHex=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+const relayHash=async(s)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
+const relayCall=async(body)=>{const r=await fetch(relayEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('Relay unavailable');return r.json();};
+const relayPairCode=ref(pendingLogin?.relayId?.slice(0,8).toUpperCase()||'');
+let relayPollBusy=false,relayPollAfter=0,relayStoppedId='';
+const pollLoginRelay=async()=>{
+ if(!appLoginMode||document.visibilityState!=='visible'||loginBusy.value||relayPollBusy||isInitializing.value||currentUser.value||storageStatus.value==='error'||backupBusy.value||migrationState.value==='running'||Date.now()<relayPollAfter)return;
+ const p=readPendingLogin();
+ if(!p||!p.relayId||!p.relaySecret||p.relayId===relayStoppedId||p.email!==loginEmail.value.trim()||p.email!==loginSentEmail.value||Date.now()-p.at>=900000)return;
+ relayPollBusy=true;relayPollAfter=Date.now()+5000;
+ try{
+  const r=await relayCall({action:'claim',id:p.relayId,secret:p.relaySecret});
+  const now=readPendingLogin();
+  if(!now||now.relayId!==p.relayId||loginBusy.value||currentUser.value)return;
+  if(r.status==='claimed'&&typeof r.code==='string'){relayStoppedId=p.relayId;loginCode.value=r.code;await verifyLoginCode();}
+  else if(r.status==='unavailable'){relayStoppedId=p.relayId;loginMessage.value='自動授權未完成，可複製網頁授權碼貼上，或重新發送登入連結。';}
+ }catch(e){relayPollAfter=Date.now()+15000;}finally{relayPollBusy=false;}
+};
+onMounted(()=>{if(!appLoginMode)return;window.addEventListener('focus',pollLoginRelay);document.addEventListener('visibilitychange',pollLoginRelay);setInterval(pollLoginRelay,5000);});
+const loginWithEmail=async(manual=false)=>{
  const email=loginEmail.value.trim();
  if(loginBusy.value||isInitializing.value||currentUser.value)return;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){loginMessage.value='請輸入有效的 Email 地址';return;}
  if(storageStatus.value==='error'||backupBusy.value||migrationState.value==='running'){loginMessage.value='請先完成本機備份或儲存，再登入。';return;}
  loginBusy.value=true;loginMessage.value='';
  try{
-  if(appLoginMode){localStorage.setItem(pendingLoginKey,JSON.stringify({email,at:Date.now()}));loginSentEmail.value='';}
-  const emailRedirectTo=appLoginMode?new URL('auth-handoff.html',window.location.href).href.split('?')[0].split('#')[0]:window.location.origin+window.location.pathname;
+  let emailRedirectTo=appLoginMode?new URL('auth-handoff.html',window.location.href).href.split('?')[0].split('#')[0]:window.location.origin+window.location.pathname;
+  if(appLoginMode){
+   const pending={email,at:Date.now()};relayPairCode.value='';loginSentEmail.value='';
+   if(!manual){try{const id=relayHex(),secret=relayHex(),readHash=await relayHash(secret);const r=await relayCall({action:'start',id,readHash});if(r.status!=='ready')throw Error('Relay unavailable');pending.relayId=id;pending.relaySecret=secret;relayPairCode.value=id.slice(0,8).toUpperCase();emailRedirectTo+='?relay='+id;}catch(e){/* keep fixed redirect and manual handoff */}}
+   localStorage.setItem(pendingLoginKey,JSON.stringify(pending));
+  }
   const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo}});if(error)throw error;
-  loginSentEmail.value=email;loginCode.value='';loginMessage.value=appLoginMode?'請點擊信件登入連結，複製網頁顯示的授權碼，再回到 App 貼上。':'登入連結已發送，請在此瀏覽器開啟信件連結。';
- }catch(e){if(appLoginMode){try{localStorage.removeItem(pendingLoginKey);}catch(_){}loginSentEmail.value='';}loginMessage.value='無法發送登入連結，請確認 Email 或稍後再試。';}finally{loginBusy.value=false;}
+  loginSentEmail.value=email;loginCode.value='';loginMessage.value=appLoginMode?(relayPairCode.value?'請點擊信件登入連結，確認網頁配對碼與 App 相同後授權，再返回 App。':'請點擊信件登入連結，複製網頁顯示的授權碼，再回到 App 貼上。'):'登入連結已發送，請在此瀏覽器開啟信件連結。';
+ }catch(e){if(appLoginMode){try{localStorage.removeItem(pendingLoginKey);}catch(_){}loginSentEmail.value='';relayPairCode.value='';}loginMessage.value='無法發送登入連結，請確認 Email 或稍後再試。';}finally{loginBusy.value=false;}
 };
 const verifyLoginCode=async()=>{
  if(!appLoginMode||loginBusy.value||isInitializing.value||currentUser.value)return;
@@ -2486,7 +2510,7 @@ const generateShareImageLegacy = () => {
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats, fandomColor, cleanActivitySources, removeActivitySource,
                     handleFileUpload, imageUploadBusy, 
-replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, budgetNagging, currentUser, appLoginMode, loginEmail, loginWithEmail, loginCode, loginSentEmail, loginBusy, loginMessage, verifyLoginCode, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
+replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, budgetNagging, currentUser, appLoginMode, relayPairCode, loginEmail, loginWithEmail, loginCode, loginSentEmail, loginBusy, loginMessage, verifyLoginCode, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
 
                 };
             }
