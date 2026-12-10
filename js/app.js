@@ -135,7 +135,7 @@ const checkUserAndFetchData = async () => {
 const isInitializing = ref(true);
 const cloudReady = ref(false);
 const loadError = ref(false); // 🌟 開機防護：剛開機時禁止自動上傳覆蓋
-                const selectedMapYear = ref('ALL');
+                const selectedMapYear = ref(String(new Date().getFullYear()));
 const selectedMapArtist=ref('ALL'),selectedMapCategory=ref('ALL'),mapSummaryExpanded=ref(false),mapMarkerHintVisible=ref(true);
 const mapArtists=computed(()=>[...new Set(events.value.flatMap(normalizedArtists))].sort((a,b)=>a.localeCompare(b,'zh-Hant')));
 const mapFilteredEvents=computed(()=>events.value.filter(e=>(selectedMapYear.value==='ALL'||String(e.date||'').startsWith(selectedMapYear.value))&&(selectedMapArtist.value==='ALL'||normalizedArtists(e).includes(selectedMapArtist.value))&&(selectedMapCategory.value==='ALL'||categoryFor(e)===selectedMapCategory.value)));
@@ -428,7 +428,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
 
                 const presetColors = ['#27243B', '#63B3B0', '#C5F442', '#C9A1FF'];
                 const customTitle = ref(localStorage.getItem('appTitle') || '追星日記 ✨');
-                const appVersion = ref('v1.0.16'); // 更新版本號
+                const appVersion = ref('v1.0.17'); // 更新版本號
                 
                 // --- FANDOM STATES ---
                 const fandoms = ref(JSON.parse(localStorage.getItem('fandomFandoms') || '[]'));
@@ -460,6 +460,7 @@ const defaultFandomForm = {
                 // --- END FANDOM STATES ---
 
                 const changelogContent = ref([
+{version:'v1.0.17',date:'2026/12/10',items:['地圖預設顯示當年度，跨年度自動切換仍保留。','全域主題色僅保留自訂色彩，既有色彩設定不變。','地圖未定位提示合併為一行，避免重複顯示。']},
 {version:'v1.0.16',date:'2026/12/10',items:['正式版入口統一為 index，整合 v1.0.7–v1.0.15 功能及歷史更新日誌。','地圖沿用 222-test 收合摘要、定位圖示、篩選及回放介面，活動使用唯讀預覽。','底部紀念日更名為藝人，App 啟動與快取改為正式入口。']},
 {version:'v1.0.15',date:'2026/12/10',items:['出發城市搜尋與座標確認；里程與最遠追星共用已確認位置。','藝人專屬應援色與活動來源相容處理。','保留正式版年度回顧分享版型。']},
 {version:'v1.0.14',date:'2026/12/10',items:['強化備份還原驗證及本機寫入失敗復原，寫入成功後才套用行程及同步。','改善正式版 App 版本化資源快取及離線回退。','調整地圖唯讀預覽及摘要顯示。']},
