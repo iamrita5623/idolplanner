@@ -26,10 +26,12 @@ const loginWithEmail = async () => {
 
 // 2. 登出
 const logout = async () => {
-    await supabase.auth.signOut();
-    currentUser.value = null;
-    events.value = []; // 清空畫面
-    alert('已成功登出');
+    if(storageStatus.value==='error'||backupBusy.value||migrationState.value==='running')return alert('請先完成儲存或備份，再登出');
+    if(!confirm('登出前請確認已完成備份。尚未同步的變更可能需要從本機備份還原。確定登出？'))return;
+    clearTimeout(cloudSyncTimer);cloudReady.value=false;isInitializing.value=true;
+    await cloudWriteQueue.catch(()=>{});
+    const {error}=await supabase.auth.signOut();if(error){isInitializing.value=false;loadError.value=true;return alert('登出未完成，請重新載入確認帳號');}
+    currentUser.value=null;window.location.reload();
 };
 
 // 3. 檢查目前是否已經登入，並自動把雲端資料抓下來或主動備份
@@ -80,16 +82,16 @@ const checkUserAndFetchData = async () => {
     cloudRevision = null;
     try {
         const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError && authError.name!=='AuthSessionMissingError') throw authError;
         if (!user) return { status: 'signed_out' };
-        if (authError) throw authError;
         currentUser.value = user;
         const { data, error } = await supabase.from('idol_events')
             .select('event_data,updated_at').eq('user_id', user.id).maybeSingle();
         if (error) throw error;
         if (!data || data.event_data == null) {
-            // No confirmed cloud baseline: never create an empty backup automatically.
             cloudReady.value = false;
-            return { status: 'empty' };
+            alert('此帳號尚無可確認的雲端備份，已停止自動寫入。請保留原有本機資料。');
+            return { status: 'error' };
         }
         const raw = data.event_data;
         const cloudSnapshot = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -100,7 +102,8 @@ const checkUserAndFetchData = async () => {
             else if (Object.prototype.hasOwnProperty.call(parsed, 'event_data')) parsed = parsed.event_data;
             else break;
         }
-        if (!Array.isArray(parsed)) throw new Error('雲端 event_data 格式無法辨識');
+        if (!Array.isArray(parsed)||parsed.some(e=>!e||typeof e!=='object'||Array.isArray(e))) throw new Error('雲端 event_data 格式無法辨識');
+        if (!data.updated_at) throw new Error('雲端備份缺少版本時間，已禁止覆寫');
         events.value = parsed;
         if (cloudSnapshot && typeof cloudSnapshot === 'object' && !Array.isArray(cloudSnapshot)) {
             const raw = cloudSnapshot;
@@ -730,7 +733,7 @@ const syncToCloud = () => {
             expenseRules: {...expenseRules.value},
         };
         cloudWriteQueue = cloudWriteQueue.catch(console.error).then(async () => {
-            if (!cloudReady.value || !cloudRevision || !currentUser.value || currentUser.value.id !== userId) return;
+            if (storageStatus.value==='error'||isInitializing.value||loadError.value||!cloudReady.value||!cloudRevision||!currentUser.value||currentUser.value.id!==userId) return;
             // A zero-event snapshot must never silently replace an existing populated backup.
             if (cloudBaselineCount > 0 && snapshot.events.length === 0) {
                 cloudReady.value = false;
@@ -862,7 +865,8 @@ onMounted(async () => {
     if (result.status === 'signed_out') {
         try {
             const saved = JSON.parse(localStorage.getItem('idolGuestEvents') || localStorage.getItem('idolEvents') || '[]');
-            if (Array.isArray(saved)) events.value = saved;
+            if (!Array.isArray(saved)||saved.some(e=>!e||typeof e!=='object'||Array.isArray(e))) throw Error('行程格式異常');
+            events.value = saved;
         } catch (error) {
             console.error('訪客暫存資料無法解析:', error);loadError.value=true;storageStatus.value='error';storageError.value='原有行程無法讀取，已停止自動儲存';
         }
