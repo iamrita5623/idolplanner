@@ -110,6 +110,7 @@ const checkUserAndFetchData = async () => {
             if(Array.isArray(raw.expenseCategories)) expenseCategories.value=cleanExpenseCategories(raw.expenseCategories);
             if(raw.expenseRules && typeof raw.expenseRules==='object') expenseRules.value=cleanExpenseRules(raw.expenseRules);
             if(Array.isArray(raw.favoriteVenues)) favoriteVenues.value=cleanFavoriteVenues(raw.favoriteVenues);
+            if(Array.isArray(raw.commonChecklist)) commonChecklist.value=cleanChecklistItems(raw.commonChecklist);
             if (raw.activityCategories && typeof raw.activityCategories==='object' && !Array.isArray(raw.activityCategories)) activityCategoryMap.value=raw.activityCategories;
             else { try { const localCategories=JSON.parse(localStorage.getItem('idolActivityCategories')||'{}'); if(localCategories && typeof localCategories==='object' && !Array.isArray(localCategories)) activityCategoryMap.value=localCategories; } catch(e) { console.warn('本機分類設定讀取失敗',e); } }
             if (raw.confirmedSeries && typeof raw.confirmedSeries==='object' && !Array.isArray(raw.confirmedSeries)) confirmedSeries.value=raw.confirmedSeries;
@@ -135,6 +136,9 @@ const isInitializing = ref(true);
 const cloudReady = ref(false);
 const loadError = ref(false); // 🌟 開機防護：剛開機時禁止自動上傳覆蓋
                 const selectedMapYear = ref('ALL');
+const selectedMapArtist=ref('ALL'),selectedMapCategory=ref('ALL');
+const mapArtists=computed(()=>[...new Set(events.value.flatMap(normalizedArtists))].sort((a,b)=>a.localeCompare(b,'zh-Hant')));
+const mapFilteredEvents=computed(()=>events.value.filter(e=>(selectedMapYear.value==='ALL'||String(e.date||'').startsWith(selectedMapYear.value))&&(selectedMapArtist.value==='ALL'||normalizedArtists(e).includes(selectedMapArtist.value))&&(selectedMapCategory.value==='ALL'||categoryFor(e)===selectedMapCategory.value)));
                 const activeTab = ref('home');
                 const viewMode = ref('upcoming');
                 const themeColor = ref(localStorage.getItem('idolTheme') || '#27243B'); 
@@ -238,34 +242,12 @@ const budgetNagging = computed(() => {
 const calculateKm = window.IdolPlannerMap.calculateKm;
 
 // 新增：根據年份計算過濾後的點位數量
-const filteredMapEventsCount = computed(() => {
-    // 1. 先根據年度過濾資料
-    const target = selectedMapYear.value === 'ALL' 
-        ? events.value 
-        : events.value.filter(e => e.date && e.date.startsWith(selectedMapYear.value));
-
-    // 2. 建立一個 Set 來儲存唯一的經緯度組合字串
-    const uniqueLocations = new Set();
-    
-    target.forEach(e => {
-        if (e.lat && e.lng) {
-            // 將經緯度組合成字串作為 key，例如 "25.05_121.53"
-            uniqueLocations.add(`${e.lat}_${e.lng}`);
-        }
-    });
-
-    // 3. 回傳 Set 的大小，即為不重複的地點數量
-    return uniqueLocations.size;
-});
-
-
+const filteredMapEventsCount=computed(()=>new Set(mapFilteredEvents.value.filter(validVenueCoords).map(e=>Number(e.lat).toFixed(4)+'_'+Number(e.lng).toFixed(4))).size);
 // 更新：totalDistance 也要隨著年份變動
 // Annual route estimate: home -> chronologically ordered geocoded events -> home.
 // Each calendar year is a separate round trip, including in ALL view.
-const mapDistanceDetails = computed(() => {
-    const selected = selectedMapYear.value;
-    const rows = events.value.filter(e => selected === 'ALL' || String(e.date || '').startsWith(String(selected)));
-    const valid = e => Number.isFinite(Number(e.lat)) && Number.isFinite(Number(e.lng)) && e.lat !== null && e.lng !== null && e.lat !== '' && e.lng !== '';
+const distanceForRows = rows => {
+    const valid = e => validVenueCoords(e);
     const missing = rows.filter(e => !valid(e)).length;
     const homeKey = recapNormalizeCity(recapHomeCity.value);
     const home = recapCityCoordinates[homeKey];
@@ -289,7 +271,9 @@ const mapDistanceDetails = computed(() => {
         distance += calculateKm(previous[0],previous[1],home[0],home[1]);
     }
     return { km: Math.round(distance), missing, homeMissing: false };
-});
+};
+const mapDistanceDetails=computed(()=>distanceForRows(mapFilteredEvents.value));
+const recapDistanceDetails=computed(()=>distanceForRows(events.value.filter(e=>selectedYear.value==='ALL'||String(e.date||'').startsWith(selectedYear.value))));
 const totalDistance = computed(() => mapDistanceDetails.value.km);
 
 
@@ -431,7 +415,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
 
                 const presetColors = ['#27243B', '#63B3B0', '#C5F442', '#C9A1FF'];
                 const customTitle = ref(localStorage.getItem('appTitle') || '追星日記 ✨');
-                const appVersion = ref('v1.0.12'); // 更新版本號
+                const appVersion = ref('v1.0.13'); // 更新版本號
                 
                 // --- FANDOM STATES ---
                 const fandoms = ref(JSON.parse(localStorage.getItem('fandomFandoms') || '[]'));
@@ -460,6 +444,7 @@ watch(showUndatedArtists,v=>{if(!v){undatedArtistQuery.value='';artistOpen.value
                 // --- END FANDOM STATES ---
 
                 const changelogContent = ref([
+{version:'v1.0.13',date:'2026/12/10',items:['新增獨立收藏場館管理及搜尋結果確認。','地圖支援藝人與活動類型篩選，回顧新增追星里程。','常用必帶清單可自訂且避免重複加入。','匯入前提供逐筆新增、重複及錯誤預覽，確認後才儲存。']},
 {version:'v1.0.12',date:'2026/12/10',items:['地圖支援拖曳校正場館位置、跨年度場館合併與安全復原。','收藏場館納入完整備份及雲端同步。','回顧新增每月活動明細，地圖標記及每月活動皆使用唯讀預覽。','保留原有年度分享圖片版型。']},
 {version:'v1.0.11',date:'2026/12/10',items:['藝人分為最愛藝人及其他藝人，新增其他藝人搜尋及活動唯讀預覽。','地圖新增地點清單、收藏場館及手動座標修正。','新增行程時可帶入收藏場館；修正缺少日期時的年度統計。']},
 {version:'v1.0.10',date:'2026/12/10',items:['新增費用分類管理、分類明細、同名規則與分類復原。','年度預算可依年份獨立設定，未設定時提示設定預算。','回顧支出明細及地圖足跡回放改為唯讀預覽。','新增分類與年度預算的備份及雲端同步欄位。']},
@@ -656,6 +641,7 @@ const syncToCloud = () => {
             yearlyBudget: yearlyBudget.value,
             yearlyBudgets: {...yearlyBudgets.value},
                                 favoriteVenues: JSON.parse(JSON.stringify(favoriteVenues.value)),
+                                commonChecklist: [...commonChecklist.value],
             expenseCategories: JSON.parse(JSON.stringify(expenseCategories.value)),
             expenseRules: {...expenseRules.value},
         };
@@ -844,7 +830,7 @@ watch(themeColor, (value) => {
 watch(yearlyBudgets,()=>{localStorage.setItem('idolYearlyBudgets',JSON.stringify(yearlyBudgets.value));localStorage.setItem('idolYearlyBudget',String(yearlyBudget.value));syncToCloud();},{deep:true});
 
 // 新增此段落：監聽地圖年份篩選
-watch(selectedMapYear, () => {
+watch([selectedMapYear,selectedMapArtist,selectedMapCategory], () => {
     if (activeTab.value === 'map') {
         nextTick(() => { initMap(true); });
     }
@@ -1471,13 +1457,22 @@ const idolNagging = computed(() => {
 });
 
                 const mappedEventsCount = computed(() => events.value.filter(e => e.lat && e.lng).length);
-                const missingCoordsCount = computed(() => events.value.length - mappedEventsCount.value);
+                const missingCoordsCount = computed(() => mapFilteredEvents.value.filter(e=>!validVenueCoords(e)).length);
                 const { calculateTotal, getTicketPrice } = window.IdolPlannerEvents;
                 const addExpenseItem = (n) => form.value.expenses.push({ item: n, amount: '' });
                 const removeExpenseItem = (i) => form.value.expenses.splice(i, 1);
                 const addChecklistItem = () => form.value.checklist.push({ text: '', checked: false });
                 const removeChecklistItem = (i) => form.value.checklist.splice(i, 1);
-                const addDefaultChecklist = () => ['門票/證件', '手燈+電池', '行動電源', '望遠鏡', '水/喉糖'].forEach(t => form.value.checklist.push({ text: t, checked: false }));
+                const defaultChecklistItems=['門票/證件','手燈+電池','行動電源','望遠鏡','水/喉糖'];
+const cleanChecklistItems=raw=>[...new Set((Array.isArray(raw)?raw:defaultChecklistItems).filter(x=>typeof x==='string').map(x=>x.trim()).filter(Boolean))];
+const commonChecklist=ref(cleanChecklistItems(readFormalSetting('idolCommonChecklist',null)));
+watch(commonChecklist,v=>{localStorage.setItem('idolCommonChecklist',JSON.stringify(v));syncToCloud();},{deep:true});
+const showChecklistSettings=ref(false),checklistDraft=ref([]);
+const openChecklistSettings=()=>{checklistDraft.value=[...commonChecklist.value];showChecklistSettings.value=true;};
+const saveChecklistSettings=()=>{commonChecklist.value=cleanChecklistItems(checklistDraft.value);showChecklistSettings.value=false;};
+const restoreChecklistDefaults=()=>{checklistDraft.value=cleanChecklistItems([...checklistDraft.value,...defaultChecklistItems]);};
+const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>String(x.text||'').trim().toLowerCase()));for(const t of commonChecklist.value){if(!seen.has(t.toLowerCase())){form.value.checklist.push({text:t,checked:false});seen.add(t.toLowerCase());}}};
+
                 const toggleExpand = (id) => expandedEventId.value = (expandedEventId.value === id) ? null : id;
                 const setTheme = (c) => {
                     themeColor.value = c;
@@ -1574,63 +1569,25 @@ const closeEventPreview=()=>{previewEvent.value=null;};
         return { ...v, score };
     }).filter(v => v.score < 99).sort((a,b) => a.score-b.score || a.label.localeCompare(b.label,'zh-Hant')).slice(0,5);
 };
-const searchCoordinates = async () => {
-    if (!form.value.location) {
-        searchError.value = "請先輸入地點名稱";
-        return;
-    }
-    isSearching.value = true;
-    searchError.value = '定位中...';
-
-    // 優化：加上時間戳記避免讀取到失敗的快取，並加入隨機身份識別
-    const apiUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(form.value.location)}&limit=1&t=${Date.now()}`;
-    
-    try {
-        const response = await fetch(apiUrl, {
-            headers: {
-               // 隨機化 User-Agent 讓伺服器認為是不同請求
-               'User-Agent': `IdolDiary/${Math.random().toString(36).substring(7)}`,
-               'Accept-Language': 'zh-TW,zh;q=0.9'
-            }
-        });
-
-        if (response.status === 429) throw new Error("請求太頻繁，請等幾秒再試一次");
-        if (!response.ok) throw new Error(`連線失敗: ${response.status}`);
-
-                        const data = await response.json();
-                        if (data && data.length > 0) {
-                            form.value.lat = parseFloat(data[0].lat);
-                            form.value.lng = parseFloat(data[0].lon);
-                            
-                            const latFormatted = form.value.lat.toFixed(4);
-                            const lngFormatted = form.value.lng.toFixed(4);
-                            searchError.value = `定位成功！經緯度: Lat ${latFormatted}, Lng ${lngFormatted}`;
-                        } else {
-                            form.value.lat = null;
-                            form.value.lng = null;
-                            searchError.value = "找不到該地點的坐標，請嘗試更具體的名稱 (如:KSPO DOME改成올림픽체조경기장)";
-                        }
-                    } catch (e) {
-                        console.error("地圖定位錯誤:", e);
-                        searchError.value = `連線錯誤或請求被拒絕: ${e.message}。請稍後再試。`;
-                    } finally {
-                        isSearching.value = false;
-                        if (activeTab.value === 'map') {
-                            nextTick(() => { initMap(); });
-                        }
-                    }
-                };
-                // 修正後的 initMap 邏輯
-
+const searchCoordinates=async()=>{const q=String(form.value.location||'').trim();if(!q||isSearching.value)return;isSearching.value=true;formGeoResults.value=[];searchError.value='定位中…';const target=form.value;try{const rows=await lookupVenue(q);if(form.value!==target||String(form.value.location||'').trim()!==q)return;formGeoResults.value=rows;searchError.value=rows.length?'請選擇正確位置':'找不到位置，原座標保留';}catch(e){searchError.value=e.message;}finally{isSearching.value=false;}};
 const validVenueCoords=e=>!!e&&[e.lat,e.lng].every(v=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v)))&&Math.abs(Number(e.lat))<=90&&Math.abs(Number(e.lng))<=180;
 const venueName=e=>String(e?.location||'').trim();
 const venueKey=e=>JSON.stringify([venueName(e).toLowerCase(),validVenueCoords(e)?Number(e.lat).toFixed(4):null,validVenueCoords(e)?Number(e.lng).toFixed(4):null]);
 const cleanFavoriteVenues=raw=>[...new Map((Array.isArray(raw)?raw:[]).filter(g=>venueName(g)&&validVenueCoords(g)).map(g=>({location:venueName(g),lat:Number(g.lat),lng:Number(g.lng)})).map(g=>[venueKey(g),g])).values()];
 const favoriteVenues=ref(cleanFavoriteVenues(readFormalSetting('idolFavoriteVenues',[])));
 watch(favoriteVenues,v=>{localStorage.setItem('idolFavoriteVenues',JSON.stringify(v));syncToCloud();},{deep:true});
+const venueEdit=ref(null),geoResults=ref([]),geoBusy=ref(false),geoMessage=ref(''),formGeoResults=ref([]);
+let geoSeq=0,lastGeoAt=0;
+const clearGeo=()=>{geoSeq++;geoResults.value=[];geoBusy.value=false;geoMessage.value='';};
+const lookupVenue=async q=>{if(Date.now()-lastGeoAt<1100)throw Error('請稍後再搜尋');lastGeoAt=Date.now();const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=zh-TW,zh-Hant,en&q='+encodeURIComponent(q));if(!res.ok)throw Error('搜尋服務暫時無法使用');return (await res.json()).map(x=>({location:String(x.display_name||q),lat:Number(x.lat),lng:Number(x.lon)})).filter(validVenueCoords);};
+const openVenueEdit=g=>{clearGeo();venueEdit.value={key:g?venueKey(g):null,location:g?.location||'',lat:g?.lat??'',lng:g?.lng??''};};
+const searchVenueGeo=async()=>{const q=String(venueEdit.value?.location||'').trim();if(!q)return;clearGeo();const seq=geoSeq;geoBusy.value=true;try{const rows=await lookupVenue(q);if(seq!==geoSeq)return;geoResults.value=rows;geoMessage.value=rows.length?'請選擇正確位置':'找不到位置';}catch(e){if(seq===geoSeq)geoMessage.value=e.message;}finally{if(seq===geoSeq)geoBusy.value=false;}};
+const selectVenueGeo=g=>{if(!venueEdit.value)return;venueEdit.value.lat=g.lat;venueEdit.value.lng=g.lng;clearGeo();};
+const saveVenueEdit=()=>{const d=venueEdit.value;if(!d||!venueName(d)||!validVenueCoords(d))return alert('請確認名稱及有效座標');const v={location:venueName(d),lat:Number(d.lat),lng:Number(d.lng)};const rows=d.key?events.value.filter(e=>venueKey(e)===d.key):[];if(rows.length&&!confirm('同步更新此場館所有年度的 '+rows.length+' 筆行程？'))return;const next=events.value.map(e=>d.key&&venueKey(e)===d.key?{...e,...v}:e);const fav=cleanFavoriteVenues(d.key?favoriteVenues.value.map(g=>venueKey(g)===d.key?v:g):[...favoriteVenues.value,v]);if(persistVenueChanges(next,fav)){venueEdit.value=null;clearGeo();}};
+const selectFormGeo=g=>{if(!validVenueCoords(g))return;form.value.lat=g.lat;form.value.lng=g.lng;formGeoResults.value=[];searchError.value='定位成功！請確認地點';};
 const showVenueList=ref(false),venueListMode=ref('visited'),venueListQuery=ref(''),mergeVenueKeys=ref([]),mergeTargetKey=ref('');
 const allVenueGroups=computed(()=>{const groups=new Map();for(const e of events.value){if(!venueName(e))continue;const key=venueKey(e);if(!groups.has(key))groups.set(key,{key,location:venueName(e),lat:e.lat,lng:e.lng,events:[]});groups.get(key).events.push(e);}return [...groups.values()];});
-const visibleVenueGroups=computed(()=>{const rows=venueListMode.value==='favorites'?favoriteVenues.value.map(g=>({...g,key:venueKey(g),events:allVenueGroups.value.find(x=>x.key===venueKey(g))?.events||[]})):venueListMode.value==='merge'?allVenueGroups.value:allVenueGroups.value.map(g=>({...g,events:g.events.filter(e=>selectedMapYear.value==='ALL'||String(e.date||'').startsWith(selectedMapYear.value))})).filter(g=>g.events.length);const q=venueListQuery.value.trim().toLowerCase();return rows.filter(g=>!q||g.location.toLowerCase().includes(q)).sort((a,b)=>b.events.length-a.events.length||a.location.localeCompare(b.location));});
+const visibleVenueGroups=computed(()=>{const rows=venueListMode.value==='favorites'?favoriteVenues.value.map(g=>({...g,key:venueKey(g),events:allVenueGroups.value.find(x=>x.key===venueKey(g))?.events||[]})):venueListMode.value==='merge'?allVenueGroups.value:allVenueGroups.value.map(g=>({...g,events:g.events.filter(e=>mapFilteredEvents.value.includes(e))})).filter(g=>g.events.length);const q=venueListQuery.value.trim().toLowerCase();return rows.filter(g=>!q||g.location.toLowerCase().includes(q)).sort((a,b)=>b.events.length-a.events.length||a.location.localeCompare(b.location));});
 const resetVenueSelection=()=>{mergeVenueKeys.value=[];mergeTargetKey.value='';};
 watch([venueListQuery,venueListMode,showVenueList],resetVenueSelection);
 watch(mergeVenueKeys,keys=>{if(!keys.includes(mergeTargetKey.value))mergeTargetKey.value='';},{deep:true});
@@ -1664,9 +1621,7 @@ const initMap = (preserveView = false) => {
     markers = [];
 
     // 根據選定年度過濾
-    const baseEvents = selectedMapYear.value === 'ALL' 
-        ? events.value 
-        : events.value.filter(e => e.date && e.date.startsWith(selectedMapYear.value));
+    const baseEvents = mapFilteredEvents.value;
 
     const sortedEvents = [...baseEvents]
         .filter(validVenueCoords)
@@ -1721,13 +1676,7 @@ const replayIndex = ref(-1);
 const replayEvent = ref(null);
 let replayTimer = null;
 let replayMarker = null;
-const replayStops = computed(() => events.value
-    .filter(e => (selectedMapYear.value === 'ALL' || String(e.date || '').startsWith(String(selectedMapYear.value)))
-        && e.lat !== null && e.lng !== null && e.lat !== '' && e.lng !== ''
-        && Number.isFinite(Number(e.lat)) && Number.isFinite(Number(e.lng))
-        && Math.abs(Number(e.lat)) <= 90 && Math.abs(Number(e.lng)) <= 180)
-    .slice().sort((a,b) => String(a.date || '').localeCompare(String(b.date || ''))
-        || String(a.time || '').localeCompare(String(b.time || ''))));
+const replayStops=computed(()=>mapFilteredEvents.value.filter(validVenueCoords).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.time||'').localeCompare(String(b.time||''))));
 const clearReplayTimer = () => { if (replayTimer !== null) clearTimeout(replayTimer); replayTimer = null; };
 const clearReplayMarker = () => { if (map && replayMarker) { replayMarker.closePopup(); map.removeLayer(replayMarker); } replayMarker = null; };
 const stopReplay = () => {
@@ -1807,7 +1756,7 @@ const jumpReplayStop = (index) => {
 const previousReplayStop = () => jumpReplayStop(replayIndex.value - 1);
 const nextReplayStop = () => jumpReplayStop(replayIndex.value < 0 ? 0 : replayIndex.value + 1);
 const openReplayEvent=()=>{if(replayEvent.value)openEventPreview(replayEvent.value);};
-watch(selectedMapYear, stopReplay);
+watch([selectedMapYear,selectedMapArtist,selectedMapCategory], stopReplay);
 watch(activeTab, tab => { if (tab !== 'map') {stopReplay();cancelVenueCorrection();showVenueList.value=false;} });
 watch(events, stopReplay, { deep: true });
 
@@ -1870,6 +1819,7 @@ watch(events, stopReplay, { deep: true });
                                 yearlyBudget: yearlyBudget.value,
                                 yearlyBudgets: {...yearlyBudgets.value},
                                 favoriteVenues: JSON.parse(JSON.stringify(favoriteVenues.value)),
+                                commonChecklist: [...commonChecklist.value],
             expenseCategories: JSON.parse(JSON.stringify(expenseCategories.value)),
             expenseRules: {...expenseRules.value},
                                 activityCategories: JSON.parse(JSON.stringify(activityCategoryMap.value)),
@@ -1931,6 +1881,7 @@ watch(events, stopReplay, { deep: true });
                                 yearlyBudget: yearlyBudget.value,
                                 yearlyBudgets: {...yearlyBudgets.value},
                                 favoriteVenues: JSON.parse(JSON.stringify(favoriteVenues.value)),
+                                commonChecklist: [...commonChecklist.value],
             expenseCategories: JSON.parse(JSON.stringify(expenseCategories.value)),
             expenseRules: {...expenseRules.value},
                                 activityCategories: activityCategoryMap.value,
@@ -1952,6 +1903,7 @@ watch(events, stopReplay, { deep: true });
                                 if(Array.isArray(restoreData.expenseCategories)) expenseCategories.value=cleanExpenseCategories(restoreData.expenseCategories);
                                 if(restoreData.expenseRules && typeof restoreData.expenseRules==='object') expenseRules.value=cleanExpenseRules(restoreData.expenseRules);
                                 if(Array.isArray(restoreData.favoriteVenues)) favoriteVenues.value=cleanFavoriteVenues(restoreData.favoriteVenues);
+                                if(Array.isArray(restoreData.commonChecklist)) commonChecklist.value=cleanChecklistItems(restoreData.commonChecklist);
                                 if (!restoreData.yearlyBudgets && Number.isFinite(Number(restoreData.yearlyBudget)) && Number(restoreData.yearlyBudget) > 0) {
                                     yearlyBudget.value = Number(restoreData.yearlyBudget);
                                 }
@@ -2074,7 +2026,11 @@ watch(events, stopReplay, { deep: true });
                         headers.forEach((h,i) => { row[h] = values[i] || ''; }); return row;
                     });
                 };
-                const processImportSafe = () => {
+                const importPreview=ref(null);
+watch([importJson,importMode,showImportModal],()=>{importPreview.value=null;});
+const importKey=e=>JSON.stringify([e.date,String(e.title||'').trim().toLowerCase(),normalizedArtists(e).map(x=>x.trim().toLowerCase()).sort().join('|'),String(e.time||'').trim()]);
+const processImportSafe = async () => { importPreview.value=null;
+                    
                     if (currentUser.value && !cloudReady.value) {
                         alert('雲端資料尚未載入完成，請稍後再匯入。');
                         return;
@@ -2094,9 +2050,6 @@ watch(events, stopReplay, { deep: true });
                             (parsed && Array.isArray(parsed.events) ? parsed.events : null);
                         if (!data) { alert('請貼上 JSON 行程陣列，或含 events 陣列的物件。'); return; }
                         if (!data.length) { alert('沒有可匯入的行程；原資料不變。'); return; }
-                        if (!data.every(d => d && typeof d === 'object' && !Array.isArray(d))) {
-                            alert('JSON 行程項目必須是物件。'); return;
-                        }
                         const formatDate = raw => {
                             const s = String(raw || '').trim();
                             let value = s;
@@ -2107,61 +2060,46 @@ watch(events, stopReplay, { deep: true });
                             const d = new Date(value + 'T12:00:00');
                             return !Number.isNaN(d.getTime()) && d.toLocaleDateString('sv-SE') === value ? value : null;
                         };
-                        const invalid = data.findIndex(d =>
-                            !formatDate(d.date ?? d['日期']) ||
-                            !String(d.title ?? d['活動名稱'] ?? '').trim() ||
-                            !String(d.artist ?? d['歌手'] ?? '').trim());
-                        if (invalid !== -1) {
-                            alert('第 ' + (invalid + 1) + ' 筆行程的日期或活動名稱不正確，已取消整批匯入。');
-                            return;
-                        }
-                        const incoming = data.map(d => {
+                        const invalid=[];const valid=[];
+data.forEach((d,i)=>{const reasons=[];if(!d||typeof d!=='object'||Array.isArray(d)){invalid.push({row:i+1,reason:'行程必須是物件'});return;}if(!formatDate(d.date??d['日期']))reasons.push('日期錯誤');if(!String(d.title??d['活動名稱']??'').trim())reasons.push('缺少活動名稱');if(!normalizedArtists({...d,artist:d.artist??d['歌手']??''}).length)reasons.push('缺少藝人');if(d.expenses!=null&&!Array.isArray(d.expenses))reasons.push('支出必須為清單');if(!Array.isArray(d.expenses)&&(!Number.isFinite(Number(d.price??d['票價']??d['金額']??0))||Number(d.price??d['票價']??d['金額']??0)<0))reasons.push('票價格式錯誤');if(Array.isArray(d.expenses)&&d.expenses.some(e=>!e||typeof e!=='object'||!Number.isFinite(Number(e.amount??e['金額']??0))||Number(e.amount??e['金額']??0)<0))reasons.push('支出格式錯誤');if(reasons.length)invalid.push({row:i+1,reason:reasons.join('、'),title:String(d.title??d['活動名稱']??'')});else valid.push({d,row:i+1});});
+const incoming = valid.map(({d,row}) => {
                             const expenses = Array.isArray(d.expenses)
-                                ? d.expenses.map(e => ({item:e.item || e['項目'] || '未分類',
+                                ? d.expenses.map(e => ({...e,item:e.item || e['項目'] || '未分類',
                                     amount:Number(e.amount ?? e['金額'] ?? 0)}))
-                                    .filter(e => Number.isFinite(e.amount) && e.amount > 0)
+                                    .filter(e => Number.isFinite(e.amount) && e.amount >= 0)
                                 : (() => {
                                     const amount = Number(d.price ?? d['票價'] ?? d['金額'] ?? 0);
                                     return Number.isFinite(amount) && amount > 0 ? [{item:'門票',amount}] : [];
                                   })();
                             return {
-                                id: Date.now() + Math.random(),
+                                row, id: Date.now() + Math.random(),
                                 title: String(d.title ?? d['活動名稱']).trim(),
-                                artist: String(d.artist ?? d['歌手'] ?? '').trim(),
+                                artist: normalizedArtists({...d,artist:d.artist??d['歌手']??''}).join('、'),
+                                artists: normalizedArtists({...d,artist:d.artist??d['歌手']??''}),
                                 date: formatDate(d.date ?? d['日期']),
-                                time: d.time || d['時間'] || '00:00',
+                                time: d.time || d['時間'] || '',
                                 location: d.location || d['地點'] || '',
                                 color: d.color || d['應援色'] || '',
                                 expenses,
                                 seat: d.seat || d['座位'] || '',
                                 memo: d.memo || d['心得'] || '',
                                 checklist: Array.isArray(d.checklist) ? d.checklist : [],
-                                lat: d.lat == null ? null : Number(d.lat),
-                                lng: d.lng == null ? null : Number(d.lng),
+                                lat: d.lat == null || String(d.lat).trim()==='' ? null : Number(d.lat),
+                                lng: d.lng == null || String(d.lng).trim()==='' ? null : Number(d.lng),
                                 coverUrl: d.coverUrl || '',
                                 sticker: d.sticker || ''
                             };
                         });
-                        const keyOf = e => [e.date, String(e.title || '').trim().toLowerCase(), String(e.artist || '').trim().toLowerCase()].join('|');
-                        const seen = new Set(events.value.map(keyOf));
-                        const additions = incoming.filter(e => {
-                            const key = keyOf(e);
-                            if (seen.has(key)) return false;
-                            seen.add(key); return true;
-                        });
-                        const duplicates = incoming.length - additions.length;
-                        if (!additions.length) { alert('全部 ' + duplicates + ' 筆均為重複行程，原資料未修改。'); return; }
-                        if (!confirm('匯入預覽：\n新增 ' + additions.length + ' 筆\n略過重複 ' + duplicates + ' 筆\n原有 ' + events.value.length + ' 筆保留不變。\n確定新增？')) return;
-                        events.value = [...events.value, ...additions];
-                        importJson.value = '';
-                        showImportModal.value = false;
-                        alert('已匯入 ' + additions.length + ' 筆行程，略過 ' + duplicates + ' 筆重複行程。');
-                    } catch (error) {
+                        const seen=new Set(events.value.map(importKey));const additions=[],duplicates=[];
+for(const e of incoming){const key=importKey(e);if(seen.has(key))duplicates.push(e);else{seen.add(key);additions.push(e);}}
+importPreview.value={additions,duplicates,invalid,originalCount:events.value.length};
+} catch (error) {
                         console.error('JSON 匯入失敗:', error);
                         alert(importMode.value === 'json' ? 'JSON 格式有誤，請檢查引號、逗號、括號。沒有修改資料。' : '表格格式有誤：' + (error.message || '請確認標題列及分隔格式') + '。沒有修改資料。');
                     }
                 };
 
+const confirmImportPreview=()=>{const p=importPreview.value;if(!p||p.invalid.length||!p.additions.length)return;if(currentUser.value&&!cloudReady.value)return alert('雲端尚未就緒');const seen=new Set(events.value.map(importKey));if(p.additions.some(e=>seen.has(importKey(e)))){processImportSafe();return alert('原有資料已變更，請重新確認預覽');}const merged=[...events.value,...p.additions.map(({row,...e})=>e)];try{const serialized=JSON.stringify(merged);localStorage.setItem(currentUser.value?'idolEvents':'idolGuestEvents',serialized);}catch(e){return alert('本機儲存失敗，原有行程未變更。');}events.value=merged;importJson.value='';showImportModal.value=false;alert('已匯入 '+p.additions.length+' 筆行程，略過 '+p.duplicates.length+' 筆重複行程。');};
                 // Base64 檔案上傳處理函數
                 const imageUploadBusy=ref(false);
 let imageUploadToken=0;
@@ -2376,7 +2314,7 @@ const generateShareImageLegacy = () => {
                     showModal, showSettingsModal, showImportModal, openImportModal, diagnoseImport, showTicketModal, showCalendarModal, showChangelogModal, showFandomModal, fandomForm, isFandomEditing, editFandomIndex,
                     calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupMessage, lookupDraft, lookupFields, lookupQuery, lookupCountry, lookupLoading, lookupApiMessage, lookupResults, lookupSelected, lookupChosenArtists, searchActivityApi, selectLookupResult, applySelectedLookup, activitySearchUrl, openActivitySearch, applyLookupDraft, importJson, importMode, readImportFile, searchQuery,
                   
-                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, budgetYears, openBudgetSettings, artistCards, datedArtists, undatedArtists, showUndatedArtists, undatedArtistQuery, filteredUndatedArtists, artistOpen, artistEvents, prepareArtist, favoriteVenues, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, correctionVenue, correctionLat, correctionLng, startVenueCorrection, saveVenueCorrection, startDragCorrection, cancelVenueCorrection, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, venueMergeUndo, mergeSelectedVenues, undoVenueMerge, recapMonthOpen, recapMonthDetails, presetColors, 
+                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, budgetYears, openBudgetSettings, artistCards, datedArtists, undatedArtists, showUndatedArtists, undatedArtistQuery, filteredUndatedArtists, artistOpen, artistEvents, prepareArtist, favoriteVenues, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, correctionVenue, correctionLat, correctionLng, startVenueCorrection, saveVenueCorrection, startDragCorrection, cancelVenueCorrection, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, venueMergeUndo, mergeSelectedVenues, undoVenueMerge, recapMonthOpen, recapMonthDetails, recapDistanceDetails, selectedMapArtist, selectedMapCategory, mapArtists, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, importPreview, confirmImportPreview, venueEdit, geoResults, geoBusy, geoMessage, formGeoResults, clearGeo, openVenueEdit, searchVenueGeo, selectVenueGeo, saveVenueEdit, selectFormGeo, presetColors, 
               
                     openModal, editEvent, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
