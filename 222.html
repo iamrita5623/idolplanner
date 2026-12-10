@@ -154,10 +154,10 @@
         <div class="px-1">
             <div class="w-full h-1 bg-black/10 rounded-full overflow-hidden mb-1">
                 <div class="h-full bg-white transition-all duration-500" 
-                     :style="{ width: Math.min((currentYearExpense / yearlyBudget) * 100, 100) + '%' }"></div>
+                     :style="{ width: (yearlyBudget ? Math.min(Math.max(currentYearExpense / yearlyBudget * 100,0),100) : 0) + '%' }"></div>
             </div>
             <div class="text-[8px] font-medium leading-none truncate" :style="{ color: isThemeColorLight ? '#475569' : '#f1f5f9' }">
-                {{ budgetNagging }}
+                <button v-if="!yearlyBudget" @click="openBudgetSettings" class="underline">設定預算</button><span v-else>{{Math.round(currentYearExpense/yearlyBudget*100)}}% · {{budgetNagging}}</span>
             </div>
         </div>
     </div>
@@ -750,14 +750,18 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
                 </div>
   
  
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                    <h3 class="font-bold text-slate-800 mb-3">費用分類統計</h3>
-                    <div v-for="row in expenseCategoryStats" :key="row.label" class="mb-3 last:mb-0">
-                        <div class="flex justify-between gap-2 text-xs text-slate-600 mb-1"><span>{{ row.label }} · {{ row.count }} 場</span><span>{{ isStatsPrivacy ? '***' : 'NT$ '+formatMoney(row.amount) }}</span></div>
-                        <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" :style="{backgroundColor:themeColor,width:Math.max(0,row.amount)/expenseBarBase*100+'%'}"></div></div>
-                    </div>
-                    <p class="text-[10px] text-slate-400 mt-3">依支出名稱自動分類，不修改原始支出。</p>
-                </div>
+<div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+<div class="flex justify-between items-center gap-2 mb-2"><h3 class="font-bold text-sm text-slate-800 min-w-0">費用分類統計</h3><button type="button" @click="openExpenseManager" class="text-xs text-slate-500 min-h-[36px] px-2 shrink-0 theme-soft-hover rounded-lg"><i class="ph ph-gear"></i> 分類管理</button></div>
+<p class="text-[10px] text-slate-500 mb-2">點選分類查看明細 · {{(expenseCategoryStats[expenseCategoryStats.length-1]?.details?.length||0)}} 筆未分類</p>
+<div v-for="row in expenseCategoryStats" :key="row.label" class="mb-2">
+<button type="button" @click="expenseOpen=expenseOpen===row.label?'':row.label" class="w-full flex justify-between items-center gap-2 text-left text-xs text-slate-600 py-2 min-h-[36px]" :aria-expanded="expenseOpen===row.label"><span class="min-w-0 break-words">{{row.label}} · {{row.count}} 場</span><span class="min-w-0 max-w-[55%] text-right break-anywhere">{{isStatsPrivacy ? '***' : 'NT$ '+formatMoney(row.amount)}} <i class="ph" :class="expenseOpen===row.label?'ph-caret-up':'ph-caret-down'"></i></span></button>
+<div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" :style="{backgroundColor:themeColor,width:Math.max(0,row.amount)/expenseBarBase*100+'%'}"></div></div>
+<div v-if="expenseOpen===row.label" class="bg-slate-50 rounded-xl p-2 mt-2 space-y-2">
+<p v-if="!row.details.length" class="text-xs text-slate-400">沒有支出明細</p>
+<div v-for="d in [...row.details].sort((a,b)=>String(a.event.date||'').localeCompare(String(b.event.date||'')))" :key="d.event.id+'-'+d.index" class="border-b border-slate-200 pb-2 last:border-0">
+<div class="flex items-center gap-2 min-w-0"><span class="text-[10px] text-slate-500 shrink-0">{{String(d.event.date||'').slice(5).replace('-','/')}}</span><button type="button" @click="openEventPreview(d.event)" class="flex-1 min-w-0 text-left"><span class="block text-xs font-medium truncate">{{d.name||'未命名項目'}}</span><span class="block text-[10px] text-slate-500 truncate">{{d.event.title}}</span></button><span class="text-xs min-w-0 max-w-[40%] text-right break-anywhere">{{isStatsPrivacy?'***':'NT$ '+formatMoney(d.amount)}}</span><button type="button" aria-label="修改支出分類" @click="expenseEdit={detail:d,label:d.category,scope:'single'}" class="p-2 shrink-0 text-slate-500"><i class="ph ph-pencil-simple"></i></button></div>
+</div></div></div>
+<p class="text-[10px] text-slate-400">依支出名稱自動分類；可調整單筆或記住同名項目分類，不改動原始金額。</p></div>
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
                     <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-slate-800 flex items-center gap-2"><i class="ph ph-crown text-yellow-500"></i> 本命排行榜</h3><span class="text-[10px] text-slate-500 px-2 py-1 rounded-full">含見面/錄製/簽售</span></div>
                     <div v-if="statsData.topArtists.length > 0" class="space-y-4">
@@ -929,6 +933,20 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
             </div>
         </transition>
 
+<div v-if="showExpenseManager" class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40" @click.self="showExpenseManager=false">
+<div class="bg-white rounded-2xl w-[92%] max-w-sm max-h-[85vh] flex flex-col shadow-xl">
+<div class="flex justify-between items-center p-4 border-b"><h3 class="font-bold text-sm">費用分類管理</h3><button @click="showExpenseManager=false"><i class="ph ph-x"></i></button></div>
+<div class="overflow-y-auto p-3 space-y-2">
+<div v-for="(cat,i) in expenseDraft" :key="i" class="border rounded-lg p-2 space-y-1">
+<div class="flex items-center gap-1"><input v-model="cat.name" placeholder="分類名稱" class="min-w-0 flex-1 bg-slate-50 rounded p-1 text-sm"><button @click="moveExpenseDraft(i,-1)" :disabled="i===0"><i class="ph ph-caret-up"></i></button><button @click="moveExpenseDraft(i,1)" :disabled="i===expenseDraft.length-1"><i class="ph ph-caret-down"></i></button><button aria-label="刪除分類" @click="removeExpenseDraft(i)" class="text-slate-500"><i class="ph ph-trash"></i></button></div>
+<input v-model="cat.keywords" placeholder="辨識關鍵字，以逗號分隔" class="w-full bg-slate-50 rounded p-1 text-xs">
+</div>
+<div v-for="old in expenseCategories.filter(x=>!expenseDraft.some(d=>d.original===x.name))" :key="old.name" class="text-xs p-2 bg-slate-50 rounded">刪除 {{old.name}}：原手動分類轉移至<select v-model="expenseTransfers[old.name]" class="w-full mt-1 border rounded p-1"><option :value="undefined">未分類支出</option><option value="__auto__">重新自動判斷</option><option v-for="d in expenseDraft" :key="d.name">{{d.name}}</option></select></div>
+<div class="text-xs text-slate-500 p-2">未分類支出 <i class="ph ph-lock"></i>（系統保留，不可刪除）</div>
+<button @click="expenseDraft.push({name:'',keywords:'',original:''})" class="w-full border border-dashed rounded-lg p-2 text-xs">＋ 新增分類</button>
+<div class="flex flex-wrap gap-2 text-xs"><button v-if="expenseRemoved.length" @click="undoExpenseDraft" class="underline">復原剛才刪除</button><button @click="restoreExpenseDefaults" class="underline">補回預設分類及關鍵字</button><button v-if="expenseUndo" @click="undoExpenseSettings" class="underline">復原上一次已儲存設定</button></div><p class="text-[10px] text-slate-500">關鍵字衝突時保留未分類。刪除分類不會刪除支出；自動分類依新規則重新判斷。</p>
+</div><div class="p-3 border-t"><button @click="saveExpenseManager" :style="{backgroundColor:themeColor}" class="w-full rounded-lg p-2 text-sm text-white">完成</button></div>
+</div></div>
 <div v-if="showSettingsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" @click.self="showSettingsModal = false">
     <div class="settings-modal-panel bg-white rounded-2xl shadow-2xl w-80 flex flex-col max-h-[85vh] overflow-hidden">
         
@@ -989,7 +1007,8 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
 
                 <div class="border-b border-slate-100 pb-4">
                     <p class="text-xs font-medium text-slate-500 mb-2">年度追星預算 (TWD)</p>
-                    <input type="number" v-model.number="yearlyBudget" placeholder="例如: 50000"
+                    <select v-model="budgetEditYear" aria-label="預算年度" class="w-full bg-slate-100 rounded-lg p-2 text-sm mb-2"><option v-for="year in availableYears" :key="year" :value="year">{{year}} 年</option></select>
+                    <input type="number" v-model.number="budgetEditValue" min="0" placeholder="設定預算"
                            class="w-full bg-slate-100 border border-slate-200 rounded-lg p-2 text-sm text-slate-800 text-center focus:ring-primary/50">
                     <p class="text-[10px] text-slate-400 mt-2 italic">※ 設定後，首頁會提醒你是否花太多錢囉！</p>
                 </div>
@@ -1365,6 +1384,8 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
             </div>
         </div>
 
+        <div v-if="expenseEdit" class="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4" @click.self="expenseEdit=null"><div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3" role="dialog" aria-label="修改支出分類"><div class="flex justify-between items-center"><h3 class="font-bold text-sm">修改支出分類</h3><button @click="expenseEdit=null" aria-label="關閉" class="p-2"><i class="ph ph-x"></i></button></div><div class="bg-slate-50 rounded-lg p-2"><p class="text-sm font-medium">{{expenseEdit.detail.name||'未命名項目'}}</p><p class="text-xs text-slate-500">{{expenseEdit.detail.event.date}} · {{expenseEdit.detail.event.title}}</p></div><label class="block text-xs">分類<select v-model="expenseEdit.label" class="block w-full bg-slate-50 rounded-lg p-2 mt-1"><option value="__auto__">自動判斷</option><option v-for="label in expenseLabels" :key="label" :value="label">{{label}}</option></select></label><label class="flex gap-2 text-sm"><input type="radio" v-model="expenseEdit.scope" value="single">僅修改這筆支出</label><label v-if="expenseEdit.detail.name" class="flex gap-2 text-sm"><input type="radio" v-model="expenseEdit.scope" value="all">套用至所有同名支出</label><p v-if="expenseEdit.label==='__auto__'&&expenseEdit.scope==='single'" class="text-xs text-slate-500">移除單筆指定分類，仍沿用已設定的同名規則。</p><button @click="saveExpenseEdit" class="w-full rounded-lg p-3 text-white text-sm" :style="{backgroundColor:themeColor}">確認修改</button></div></div>
+<div v-if="previewEvent" class="fixed inset-0 z-[10000] bg-black/40 flex items-center justify-center p-4" @click.self="closeEventPreview"><section class="bg-white rounded-2xl w-full max-w-sm max-h-[85vh] overflow-y-auto p-4 space-y-3" role="dialog" aria-modal="true" aria-label="行程唯讀預覽"><div class="flex justify-between items-center"><span class="text-xs text-slate-500">行程預覽 · 唯讀</span><button @click="closeEventPreview" aria-label="關閉" class="p-2"><i class="ph ph-x"></i></button></div><img v-if="previewEvent.coverUrl" :src="previewEvent.coverUrl" class="w-full max-h-40 object-cover rounded-xl" alt="活動封面"><h3 class="font-bold text-base">{{previewEvent.title}}</h3><p class="text-sm">{{previewEvent.artist}}</p><p class="text-xs text-slate-500">{{previewEvent.date}} · {{previewEvent.location}}</p><div v-if="previewEvent.memo" class="text-sm whitespace-pre-wrap bg-slate-50 rounded-lg p-2">{{previewEvent.memo}}</div><div class="flex justify-between text-sm"><span>總支出</span><button @click="previewPrivacy=!previewPrivacy">{{previewPrivacy?'***':'NT$ '+formatMoney(calculateTotal(previewEvent.expenses))}} <i class="ph" :class="previewPrivacy?'ph-eye-slash':'ph-eye'"></i></button></div><div v-for="(item,i) in previewEvent.expenses||[]" :key="i" class="flex justify-between text-xs"><span>{{item.item}}</span><span>{{previewPrivacy?'***':formatMoney(item.amount)}}</span></div><button @click="closeEventPreview" class="w-full border rounded-lg p-2 text-sm">關閉</button></section></div>
     </div>
 
     <script src="./js/map.js?v=1.1.1"></script>
@@ -1372,7 +1393,7 @@ z-index: -1; display: flex; flex-direction: column;" :style="{ background: '#f8f
     <script src="./js/events.js?v=1.1.5"></script>
     <script src="./js/venues.js?v=1.0.0"></script>
 <script src="./js/cover-media.js?v=1"></script>
-<script src="./js/app-222.js?v=1.1.76"></script>
+<script src="./js/app-222.js?v=1.1.77"></script>
     <script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("PWA registration unavailable", err)));</script>
 </body>
 </html>
