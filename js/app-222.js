@@ -109,6 +109,7 @@ const checkUserAndFetchData = async () => {
             if(raw.yearlyBudgets && typeof raw.yearlyBudgets==='object') yearlyBudgets.value=cleanBudgets(raw.yearlyBudgets); else if(Number(raw.yearlyBudget)>0 && !yearlyBudgets.value[currentBudgetYear.value]) yearlyBudget.value=Number(raw.yearlyBudget);
             if(Array.isArray(raw.expenseCategories)) expenseCategories.value=cleanExpenseCategories(raw.expenseCategories);
             if(raw.expenseRules && typeof raw.expenseRules==='object') expenseRules.value=cleanExpenseRules(raw.expenseRules);
+            if(Array.isArray(raw.favoriteVenues)) favoriteVenues.value=cleanFavoriteVenues(raw.favoriteVenues);
             if (raw.activityCategories && typeof raw.activityCategories==='object' && !Array.isArray(raw.activityCategories)) activityCategoryMap.value=raw.activityCategories;
             else { try { const localCategories=JSON.parse(localStorage.getItem('idolActivityCategories')||'{}'); if(localCategories && typeof localCategories==='object' && !Array.isArray(localCategories)) activityCategoryMap.value=localCategories; } catch(e) { console.warn('本機分類設定讀取失敗',e); } }
             if (raw.confirmedSeries && typeof raw.confirmedSeries==='object' && !Array.isArray(raw.confirmedSeries)) confirmedSeries.value=raw.confirmedSeries;
@@ -430,7 +431,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
 
                 const presetColors = ['#27243B', '#63B3B0', '#C5F442', '#C9A1FF'];
                 const customTitle = ref(localStorage.getItem('appTitle') || '追星日記 ✨');
-                const appVersion = ref('v1.0.11'); // 更新版本號
+                const appVersion = ref('v1.0.12'); // 更新版本號
                 
                 // --- FANDOM STATES ---
                 const fandoms = ref(JSON.parse(localStorage.getItem('fandomFandoms') || '[]'));
@@ -459,6 +460,7 @@ watch(showUndatedArtists,v=>{if(!v){undatedArtistQuery.value='';artistOpen.value
                 // --- END FANDOM STATES ---
 
                 const changelogContent = ref([
+{version:'v1.0.12',date:'2026/12/10',items:['地圖支援拖曳校正場館位置、跨年度場館合併與安全復原。','收藏場館納入完整備份及雲端同步。','回顧新增每月活動明細，地圖標記及每月活動皆使用唯讀預覽。','保留原有年度分享圖片版型。']},
 {version:'v1.0.11',date:'2026/12/10',items:['藝人分為最愛藝人及其他藝人，新增其他藝人搜尋及活動唯讀預覽。','地圖新增地點清單、收藏場館及手動座標修正。','新增行程時可帶入收藏場館；修正缺少日期時的年度統計。']},
 {version:'v1.0.10',date:'2026/12/10',items:['新增費用分類管理、分類明細、同名規則與分類復原。','年度預算可依年份獨立設定，未設定時提示設定預算。','回顧支出明細及地圖足跡回放改為唯讀預覽。','新增分類與年度預算的備份及雲端同步欄位。']},
 {version:'v1.0.9',date:'2026/12/10',items:['年度回顧新增費用分類統計，依支出名稱自動分類並保留未分類項目。','隱藏金額時仍保留分類比例線條。','行程首頁支出標題改為今年支出。']}, 
@@ -653,6 +655,7 @@ const syncToCloud = () => {
             themeColor: themeColor.value,
             yearlyBudget: yearlyBudget.value,
             yearlyBudgets: {...yearlyBudgets.value},
+                                favoriteVenues: JSON.parse(JSON.stringify(favoriteVenues.value)),
             expenseCategories: JSON.parse(JSON.stringify(expenseCategories.value)),
             expenseRules: {...expenseRules.value},
         };
@@ -1299,6 +1302,9 @@ const recapFarthestCity = computed(() => {
   return best;
 });
 const recapTopVenue = computed(() => { const counts = new Map(); events.value.filter(e => selectedYear.value === 'ALL' || String(e.date || '').startsWith(String(selectedYear.value))).forEach(e => { const raw=String(e.location || '').trim(); if (!raw) return; const normalized=raw.replace(/臺/g,'台').replace(/\s+/g,' ').trim(); const isKspo=/^(?:올림픽체조경기장|KSPO\s*DOME)$/i.test(normalized); const isLinkou=/^(?:體大林口綜合體育館|國立體育大學綜合體育館|林口體育館)$/i.test(normalized); const isHandball=/^(?:올림픽핸드볼경기장|SK올림픽핸드볼경기장|티켓링크 라이브 아레나|ticketLINK Live Arena)$/i.test(normalized); const isInspire=/^(?:INSPIRE ARENA|NAVER ARENA|NAVER ARENA at INSPIRE|인스파이어 아레나|네이버 아레나)$/i.test(normalized); const key=isKspo?'KSPO DOME':isLinkou?'林口體育館':isHandball?'ticketLINK Live Arena':isInspire?'INSPIRE ARENA':normalized; const entry=counts.get(key) || {name:key,count:0}; entry.count++; counts.set(key,entry); }); return [...counts.values()].sort((a,b)=>b.count-a.count || a.name.localeCompare(b.name,'zh-Hant'))[0] || null; });
+const recapMonthOpen=ref(0);
+const recapMonthDetails=computed(()=>Array.from({length:12},(_,i)=>{const rows=events.value.filter(e=>(selectedYear.value==='ALL'||String(e.date||'').startsWith(String(selectedYear.value)))&&Number(String(e.date||'').slice(5,7))===i+1).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));return {month:i+1,count:rows.length,amount:rows.reduce((sum,e)=>sum+calculateTotal(e.expenses),0),events:rows};}));
+watch(selectedYear,()=>{recapMonthOpen.value=0;});
 const recapMonths = computed(() => { const months = Array(12).fill(0); events.value.filter(e => selectedYear.value === 'ALL' || String(e.date || '').startsWith(String(selectedYear.value))).forEach(e => { const m = Number(String(e.date || '').slice(5,7)); if(m>=1 && m<=12) months[m-1]++; }); return months; });
 const recapMonthMax = computed(() => Math.max(1,...recapMonths.value));
 const recapPalette = computed(() => { const year=String(selectedYear.value); return year==='2024' ? {background:'#FFBE98',ink:'#563A3C'} : year==='2025' ? {background:'#A47864',ink:'#FFF8F0'} : year==='2026' ? {background:'#F5F3F0',ink:'#383437'} : year==='2023' ? {background:'#BB2649',ink:'#FFFFFF'} : year==='2022' ? {background:'#6667AB',ink:'#FFFFFF'} : year==='2021' ? {background:'#939597',ink:'#242424'} : year==='2020' ? {background:'#0F4C81',ink:'#FFFFFF'} : year==='2019' ? {background:'#FF6F61',ink:'#342C2D'} : year==='2018' ? {background:'#5F4B8B',ink:'#FFFFFF'} : year==='2017' ? {background:'#88B04B',ink:'#342C2D'} : year==='2016' ? {background:'#F7CAC9',ink:'#342C2D'} : year==='2015' ? {background:'#955251',ink:'#FFFFFF'} : year==='2014' ? {background:'#B163A3',ink:'#FFFFFF'} : year==='2013' ? {background:'#009B77',ink:'#FFFFFF'} : year==='2012' ? {background:'#DD4124',ink:'#FFFFFF'} : year==='2011' ? {background:'#D65076',ink:'#FFFFFF'} : year==='2010' ? {background:'#45B8AC',ink:'#342C2D'} : year==='2009' ? {background:'#F0C05A',ink:'#342C2D'} : year==='2008' ? {background:'#5A5B9F',ink:'#FFFFFF'} : year==='2007' ? {background:'#9B1B30',ink:'#FFFFFF'} : year==='2006' ? {background:'#DECDBE',ink:'#342C2D'} : year==='2005' ? {background:'#53B0AE',ink:'#342C2D'} : year==='2004' ? {background:'#E2583E',ink:'#FFFFFF'} : year==='2003' ? {background:'#7BC4C4',ink:'#342C2D'} : year==='2002' ? {background:'#BF1932',ink:'#FFFFFF'} : year==='2001' ? {background:'#C74375',ink:'#FFFFFF'} : year==='2000' ? {background:'#98B2D1',ink:'#342C2D'} : {background:'#F1E8E7',ink:'#40323A'}; });
@@ -1619,18 +1625,31 @@ const searchCoordinates = async () => {
 const validVenueCoords=e=>!!e&&[e.lat,e.lng].every(v=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v)))&&Math.abs(Number(e.lat))<=90&&Math.abs(Number(e.lng))<=180;
 const venueName=e=>String(e?.location||'').trim();
 const venueKey=e=>JSON.stringify([venueName(e).toLowerCase(),validVenueCoords(e)?Number(e.lat).toFixed(4):null,validVenueCoords(e)?Number(e.lng).toFixed(4):null]);
-const favoriteVenues=ref((()=>{const x=readFormalSetting('idolFavoriteVenues',[]);return Array.isArray(x)?x.filter(g=>venueName(g)&&validVenueCoords(g)):[];})());
-watch(favoriteVenues,v=>localStorage.setItem('idolFavoriteVenues',JSON.stringify(v)),{deep:true});
-const showVenueList=ref(false),venueListMode=ref('visited'),venueListQuery=ref('');
+const cleanFavoriteVenues=raw=>[...new Map((Array.isArray(raw)?raw:[]).filter(g=>venueName(g)&&validVenueCoords(g)).map(g=>({location:venueName(g),lat:Number(g.lat),lng:Number(g.lng)})).map(g=>[venueKey(g),g])).values()];
+const favoriteVenues=ref(cleanFavoriteVenues(readFormalSetting('idolFavoriteVenues',[])));
+watch(favoriteVenues,v=>{localStorage.setItem('idolFavoriteVenues',JSON.stringify(v));syncToCloud();},{deep:true});
+const showVenueList=ref(false),venueListMode=ref('visited'),venueListQuery=ref(''),mergeVenueKeys=ref([]),mergeTargetKey=ref('');
 const allVenueGroups=computed(()=>{const groups=new Map();for(const e of events.value){if(!venueName(e))continue;const key=venueKey(e);if(!groups.has(key))groups.set(key,{key,location:venueName(e),lat:e.lat,lng:e.lng,events:[]});groups.get(key).events.push(e);}return [...groups.values()];});
-const visibleVenueGroups=computed(()=>{const rows=venueListMode.value==='favorites'?favoriteVenues.value.map(g=>({...g,key:venueKey(g),events:allVenueGroups.value.find(x=>x.key===venueKey(g))?.events||[]})):allVenueGroups.value.map(g=>({...g,events:g.events.filter(e=>selectedMapYear.value==='ALL'||String(e.date||'').startsWith(selectedMapYear.value))})).filter(g=>g.events.length);const q=venueListQuery.value.trim().toLowerCase();return rows.filter(g=>!q||g.location.toLowerCase().includes(q)).sort((a,b)=>b.events.length-a.events.length||a.location.localeCompare(b.location));});
+const visibleVenueGroups=computed(()=>{const rows=venueListMode.value==='favorites'?favoriteVenues.value.map(g=>({...g,key:venueKey(g),events:allVenueGroups.value.find(x=>x.key===venueKey(g))?.events||[]})):venueListMode.value==='merge'?allVenueGroups.value:allVenueGroups.value.map(g=>({...g,events:g.events.filter(e=>selectedMapYear.value==='ALL'||String(e.date||'').startsWith(selectedMapYear.value))})).filter(g=>g.events.length);const q=venueListQuery.value.trim().toLowerCase();return rows.filter(g=>!q||g.location.toLowerCase().includes(q)).sort((a,b)=>b.events.length-a.events.length||a.location.localeCompare(b.location));});
+const resetVenueSelection=()=>{mergeVenueKeys.value=[];mergeTargetKey.value='';};
+watch([venueListQuery,venueListMode,showVenueList],resetVenueSelection);
+watch(mergeVenueKeys,keys=>{if(!keys.includes(mergeTargetKey.value))mergeTargetKey.value='';},{deep:true});
+const selectedMergeVenues=computed(()=>visibleVenueGroups.value.filter(g=>mergeVenueKeys.value.includes(g.key)));
+const persistVenueChanges=(next,fav)=>{const key=currentUser.value?'idolEvents':'idolGuestEvents',old=localStorage.getItem(key),oldFav=localStorage.getItem('idolFavoriteVenues');try{localStorage.setItem(key,JSON.stringify(next));localStorage.setItem('idolFavoriteVenues',JSON.stringify(fav));}catch(err){try{old===null?localStorage.removeItem(key):localStorage.setItem(key,old);oldFav===null?localStorage.removeItem('idolFavoriteVenues'):localStorage.setItem('idolFavoriteVenues',oldFav);}catch(e){}alert('儲存失敗，未套用變更');return false;}events.value=next;favoriteVenues.value=fav;if(activeTab.value==='map')nextTick(()=>initMap(true));return true;};
+const venueMergeUndo=ref(null);
+const venueSnapshot=e=>({id:e.id,location:e.location,lat:e.lat,lng:e.lng});
+const mergeSelectedVenues=()=>{const groups=selectedMergeVenues.value,target=groups.find(g=>g.key===mergeTargetKey.value);if(groups.length<2||!target||!validVenueCoords(target))return alert('請選擇至少兩個場館及有座標的保留場館');if(!confirm('將 '+groups.filter(g=>g.key!==target.key).map(g=>g.location).join('、')+' 合併至 '+target.location+'？將更新所有年度的相關行程。'))return;const keys=new Set(groups.map(g=>g.key)),before=events.value.filter(e=>keys.has(venueKey(e))).map(venueSnapshot),favoritesBefore=JSON.parse(JSON.stringify(favoriteVenues.value));const fields={location:target.location,lat:Number(target.lat),lng:Number(target.lng)};const next=events.value.map(e=>keys.has(venueKey(e))?{...e,...fields}:e);const fav=cleanFavoriteVenues(favoriteVenues.value.map(g=>keys.has(venueKey(g))?fields:g));if(!persistVenueChanges(next,fav))return;venueMergeUndo.value={before,after:next.filter(e=>before.some(b=>b.id===e.id)).map(venueSnapshot),favoritesBefore,favoritesAfter:JSON.parse(JSON.stringify(fav))};resetVenueSelection();};
+const undoVenueMerge=()=>{const u=venueMergeUndo.value;if(!u)return;const same=(a,b)=>a&&a.location===b.location&&a.lat===b.lat&&a.lng===b.lng;if(u.after.some(b=>!same(events.value.find(e=>e.id===b.id),b))||JSON.stringify(favoriteVenues.value)!==JSON.stringify(u.favoritesAfter))return alert('合併後已有場館或收藏異動，無法安全復原。');if(!confirm('復原最近一次場館合併？'))return;const next=events.value.map(e=>{const old=u.before.find(b=>b.id===e.id);return old?{...e,...old}:e;});if(persistVenueChanges(next,u.favoritesBefore)){venueMergeUndo.value=null;resetVenueSelection();}};
 const isFavoriteVenue=g=>favoriteVenues.value.some(x=>venueKey(x)===venueKey(g));
 const toggleFavoriteVenue=g=>{if(isFavoriteVenue(g))favoriteVenues.value=favoriteVenues.value.filter(x=>venueKey(x)!==venueKey(g));else if(venueName(g)&&validVenueCoords(g))favoriteVenues.value=[...favoriteVenues.value,{location:venueName(g),lat:Number(g.lat),lng:Number(g.lng)}];};
 const focusVenue=g=>{if(!validVenueCoords(g)||!map)return;showVenueList.value=false;stopReplay();map.setView([Number(g.lat),Number(g.lng)],15);};
 const useFavoriteVenue=g=>{if(!g||!validVenueCoords(g))return;form.value.location=g.location;form.value.lat=g.lat;form.value.lng=g.lng;searchError.value='已帶入收藏場館座標，請確認地點';};
 const correctionVenue=ref(null),correctionLat=ref(''),correctionLng=ref('');
 const startVenueCorrection=g=>{correctionVenue.value={...g,key:venueKey(g)};correctionLat.value=g.lat??'';correctionLng.value=g.lng??'';};
-const saveVenueCorrection=()=>{const g=correctionVenue.value,c={lat:correctionLat.value,lng:correctionLng.value};if(!g||!validVenueCoords(c))return alert('請輸入有效座標');const rows=events.value.filter(e=>venueKey(e)===g.key);if(!confirm('更新「'+g.location+'」所有年度共 '+rows.length+' 筆活動及相符收藏場館的位置？'))return;const coords={lat:Number(c.lat),lng:Number(c.lng)};const next=events.value.map(e=>venueKey(e)===g.key?{...e,...coords}:e);const fav=favoriteVenues.value.map(e=>venueKey(e)===g.key?{...e,...coords}:e);const key=currentUser.value?'idolEvents':'idolGuestEvents';const old=localStorage.getItem(key),oldFav=localStorage.getItem('idolFavoriteVenues');try{localStorage.setItem(key,JSON.stringify(next));localStorage.setItem('idolFavoriteVenues',JSON.stringify(fav));}catch(err){try{old===null?localStorage.removeItem(key):localStorage.setItem(key,old);oldFav===null?localStorage.removeItem('idolFavoriteVenues'):localStorage.setItem('idolFavoriteVenues',oldFav);}catch(e){}return alert('儲存失敗，未套用位置');}events.value=next;favoriteVenues.value=fav;correctionVenue.value=null;if(activeTab.value==='map')nextTick(()=>initMap(true));};
+let correctionMarker=null;
+const cancelVenueCorrection=()=>{if(map&&correctionMarker)map.removeLayer(correctionMarker);correctionMarker=null;correctionVenue.value=null;};
+const startDragCorrection=g=>{if(!map||!validVenueCoords(g))return;stopReplay();map.closePopup();startVenueCorrection(g);showVenueList.value=false;if(correctionMarker)map.removeLayer(correctionMarker);map.setView([Number(g.lat),Number(g.lng)],16);correctionMarker=L.marker([Number(g.lat),Number(g.lng)],{draggable:true,zIndexOffset:1000}).addTo(map);correctionMarker.on('dragend',()=>{const p=correctionMarker.getLatLng();correctionLat.value=p.lat;correctionLng.value=p.lng;});};
+const saveVenueCorrection=()=>{const g=correctionVenue.value,c={lat:correctionLat.value,lng:correctionLng.value};if(!g||!validVenueCoords(c))return alert('請輸入有效座標');const rows=events.value.filter(e=>venueKey(e)===g.key);if(!confirm('更新「'+g.location+'」所有年度共 '+rows.length+' 筆活動及相符收藏場館的位置？'))return;const coords={lat:Number(c.lat),lng:Number(c.lng)};const next=events.value.map(e=>venueKey(e)===g.key?{...e,...coords}:e);const fav=favoriteVenues.value.map(e=>venueKey(e)===g.key?{...e,...coords}:e);const key=currentUser.value?'idolEvents':'idolGuestEvents';const old=localStorage.getItem(key),oldFav=localStorage.getItem('idolFavoriteVenues');try{localStorage.setItem(key,JSON.stringify(next));localStorage.setItem('idolFavoriteVenues',JSON.stringify(fav));}catch(err){try{old===null?localStorage.removeItem(key):localStorage.setItem(key,old);oldFav===null?localStorage.removeItem('idolFavoriteVenues'):localStorage.setItem('idolFavoriteVenues',oldFav);}catch(e){}return alert('儲存失敗，未套用位置');}events.value=next;favoriteVenues.value=cleanFavoriteVenues(fav);cancelVenueCorrection();if(activeTab.value==='map')nextTick(()=>initMap(true));};
 
 const initMap = (preserveView = false) => {
     if (!map) {
@@ -1674,13 +1693,13 @@ const initMap = (preserveView = false) => {
         [...eventsAtLoc].reverse().forEach(ev => {
             popup += `<div style="border-bottom:1px dashed #eee; margin-bottom:5px; padding-bottom:5px;">
                 <b style="color:${getEventColor(ev)}">${escapePopupText(ev.artist)}</b><br>
-                <small>${escapePopupText(ev.title)}</small><br>
+                <button type="button" data-preview-index="${eventsAtLoc.indexOf(ev)}" style="text-align:left;text-decoration:underline;font-size:12px">${escapePopupText(ev.title)}</button><br>
                 <small style="color:#666">📅 ${escapePopupText(ev.date)}</small>
             </div>`;
         });
         popup += `</div></div>`;
         marker.bindPopup(popup, { maxWidth: 320, autoPan: true, keepInView: true, className: "event-map-popup" });
-        marker.on('popupopen', (evt) => { const scroller = evt.popup.getElement()?.querySelector('[style*="overflow-y:auto"]'); if (scroller) { scroller.scrollTop = 0; L.DomEvent.disableScrollPropagation(scroller); L.DomEvent.disableClickPropagation(scroller); requestAnimationFrame(() => { scroller.scrollTop = 0; }); } });
+        marker.on('popupopen', (evt) => { const root=evt.popup.getElement();root?.querySelectorAll('[data-preview-index]').forEach(btn=>{btn.onclick=()=>{const e=eventsAtLoc[Number(btn.dataset.previewIndex)];if(e)openEventPreview(e);};}); const scroller = root?.querySelector('[style*="overflow-y:auto"]'); if (scroller) { scroller.scrollTop = 0; L.DomEvent.disableScrollPropagation(scroller); L.DomEvent.disableClickPropagation(scroller); requestAnimationFrame(() => { scroller.scrollTop = 0; }); } });
         markers.push(marker);
     });
 
@@ -1789,7 +1808,7 @@ const previousReplayStop = () => jumpReplayStop(replayIndex.value - 1);
 const nextReplayStop = () => jumpReplayStop(replayIndex.value < 0 ? 0 : replayIndex.value + 1);
 const openReplayEvent=()=>{if(replayEvent.value)openEventPreview(replayEvent.value);};
 watch(selectedMapYear, stopReplay);
-watch(activeTab, tab => { if (tab !== 'map') stopReplay(); });
+watch(activeTab, tab => { if (tab !== 'map') {stopReplay();cancelVenueCorrection();showVenueList.value=false;} });
 watch(events, stopReplay, { deep: true });
 
                 // Calendar
@@ -1850,6 +1869,7 @@ watch(events, stopReplay, { deep: true });
                                 themeColor: themeColor.value,
                                 yearlyBudget: yearlyBudget.value,
                                 yearlyBudgets: {...yearlyBudgets.value},
+                                favoriteVenues: JSON.parse(JSON.stringify(favoriteVenues.value)),
             expenseCategories: JSON.parse(JSON.stringify(expenseCategories.value)),
             expenseRules: {...expenseRules.value},
                                 activityCategories: JSON.parse(JSON.stringify(activityCategoryMap.value)),
@@ -1910,6 +1930,7 @@ watch(events, stopReplay, { deep: true });
                                 themeColor: themeColor.value,
                                 yearlyBudget: yearlyBudget.value,
                                 yearlyBudgets: {...yearlyBudgets.value},
+                                favoriteVenues: JSON.parse(JSON.stringify(favoriteVenues.value)),
             expenseCategories: JSON.parse(JSON.stringify(expenseCategories.value)),
             expenseRules: {...expenseRules.value},
                                 activityCategories: activityCategoryMap.value,
@@ -1930,6 +1951,7 @@ watch(events, stopReplay, { deep: true });
                                 if(restoreData.yearlyBudgets && typeof restoreData.yearlyBudgets==='object') yearlyBudgets.value=cleanBudgets(restoreData.yearlyBudgets);
                                 if(Array.isArray(restoreData.expenseCategories)) expenseCategories.value=cleanExpenseCategories(restoreData.expenseCategories);
                                 if(restoreData.expenseRules && typeof restoreData.expenseRules==='object') expenseRules.value=cleanExpenseRules(restoreData.expenseRules);
+                                if(Array.isArray(restoreData.favoriteVenues)) favoriteVenues.value=cleanFavoriteVenues(restoreData.favoriteVenues);
                                 if (!restoreData.yearlyBudgets && Number.isFinite(Number(restoreData.yearlyBudget)) && Number(restoreData.yearlyBudget) > 0) {
                                     yearlyBudget.value = Number(restoreData.yearlyBudget);
                                 }
@@ -1948,6 +1970,7 @@ watch(events, stopReplay, { deep: true });
                                 localStorage.setItem('idolYearlyBudgets',JSON.stringify(yearlyBudgets.value));
                                 localStorage.setItem('idolExpenseCategories',JSON.stringify(expenseCategories.value));
                                 localStorage.setItem('idolExpenseRules',JSON.stringify(expenseRules.value));
+                                localStorage.setItem('idolFavoriteVenues',JSON.stringify(favoriteVenues.value));
                             }
                             // Explicitly queue the complete restored snapshot, including category settings.
                             syncToCloud();
@@ -2353,7 +2376,7 @@ const generateShareImageLegacy = () => {
                     showModal, showSettingsModal, showImportModal, openImportModal, diagnoseImport, showTicketModal, showCalendarModal, showChangelogModal, showFandomModal, fandomForm, isFandomEditing, editFandomIndex,
                     calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupMessage, lookupDraft, lookupFields, lookupQuery, lookupCountry, lookupLoading, lookupApiMessage, lookupResults, lookupSelected, lookupChosenArtists, searchActivityApi, selectLookupResult, applySelectedLookup, activitySearchUrl, openActivitySearch, applyLookupDraft, importJson, importMode, readImportFile, searchQuery,
                   
-                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, budgetYears, openBudgetSettings, artistCards, datedArtists, undatedArtists, showUndatedArtists, undatedArtistQuery, filteredUndatedArtists, artistOpen, artistEvents, prepareArtist, favoriteVenues, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, correctionVenue, correctionLat, correctionLng, startVenueCorrection, saveVenueCorrection, presetColors, 
+                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, budgetYears, openBudgetSettings, artistCards, datedArtists, undatedArtists, showUndatedArtists, undatedArtistQuery, filteredUndatedArtists, artistOpen, artistEvents, prepareArtist, favoriteVenues, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, correctionVenue, correctionLat, correctionLng, startVenueCorrection, saveVenueCorrection, startDragCorrection, cancelVenueCorrection, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, venueMergeUndo, mergeSelectedVenues, undoVenueMerge, recapMonthOpen, recapMonthDetails, presetColors, 
               
                     openModal, editEvent, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
