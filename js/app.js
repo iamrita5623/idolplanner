@@ -1,3 +1,4 @@
+try {
 const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
         createApp({
             setup() {
@@ -2489,3 +2490,5 @@ replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay,
                 };
             }
         }).mount('#app');
+
+} catch(error) { console.error(error); const el=document.getElementById("boot-error"); if(el){el.hidden=false;el.textContent="正式版載入失敗："+(error.message||error)+"。請截圖回報，勿清除網站資料。";} }
