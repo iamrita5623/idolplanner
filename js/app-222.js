@@ -136,7 +136,7 @@ const isInitializing = ref(true);
 const cloudReady = ref(false);
 const loadError = ref(false); // 🌟 開機防護：剛開機時禁止自動上傳覆蓋
                 const selectedMapYear = ref('ALL');
-const selectedMapArtist=ref('ALL'),selectedMapCategory=ref('ALL');
+const selectedMapArtist=ref('ALL'),selectedMapCategory=ref('ALL'),mapSummaryExpanded=ref(true);
 const mapArtists=computed(()=>[...new Set(events.value.flatMap(normalizedArtists))].sort((a,b)=>a.localeCompare(b,'zh-Hant')));
 const mapFilteredEvents=computed(()=>events.value.filter(e=>(selectedMapYear.value==='ALL'||String(e.date||'').startsWith(selectedMapYear.value))&&(selectedMapArtist.value==='ALL'||normalizedArtists(e).includes(selectedMapArtist.value))&&(selectedMapCategory.value==='ALL'||categoryFor(e)===selectedMapCategory.value)));
                 const activeTab = ref('home');
@@ -415,7 +415,7 @@ watch(rejectedSeries,map=>{localStorage.setItem('idolRejectedSeries',JSON.string
 
                 const presetColors = ['#27243B', '#63B3B0', '#C5F442', '#C9A1FF'];
                 const customTitle = ref(localStorage.getItem('appTitle') || '追星日記 ✨');
-                const appVersion = ref('v1.0.13'); // 更新版本號
+                const appVersion = ref('v1.0.14'); // 更新版本號
                 
                 // --- FANDOM STATES ---
                 const fandoms = ref(JSON.parse(localStorage.getItem('fandomFandoms') || '[]'));
@@ -444,6 +444,7 @@ watch(showUndatedArtists,v=>{if(!v){undatedArtistQuery.value='';artistOpen.value
                 // --- END FANDOM STATES ---
 
                 const changelogContent = ref([
+{version:'v1.0.14',date:'2026/12/10',items:['強化備份還原驗證及本機寫入失敗復原，寫入成功後才套用行程及同步。','改善正式版 App 版本化資源快取及離線回退。','調整地圖唯讀預覽及摘要顯示。']},
 {version:'v1.0.13',date:'2026/12/10',items:['新增獨立收藏場館管理及搜尋結果確認。','地圖支援藝人與活動類型篩選，回顧新增追星里程。','常用必帶清單可自訂且避免重複加入。','匯入前提供逐筆新增、重複及錯誤預覽，確認後才儲存。']},
 {version:'v1.0.12',date:'2026/12/10',items:['地圖支援拖曳校正場館位置、跨年度場館合併與安全復原。','收藏場館納入完整備份及雲端同步。','回顧新增每月活動明細，地圖標記及每月活動皆使用唯讀預覽。','保留原有年度分享圖片版型。']},
 {version:'v1.0.11',date:'2026/12/10',items:['藝人分為最愛藝人及其他藝人，新增其他藝人搜尋及活動唯讀預覽。','地圖新增地點清單、收藏場館及手動座標修正。','新增行程時可帶入收藏場館；修正缺少日期時的年度統計。']},
@@ -1491,8 +1492,43 @@ const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>St
                 };
 
 const previewEvent=ref(null),previewPrivacy=ref(true);
-const openEventPreview=evt=>{if(evt){previewPrivacy.value=activeTab.value==='stats'?isStatsPrivacy.value:true;previewEvent.value=JSON.parse(JSON.stringify(evt));}};
-const closeEventPreview=()=>{previewEvent.value=null;};
+const previewSheetMode=ref('default');
+const previewSheetExpanded=ref(false);
+const previewSheetDragStart=ref(null);
+const previewSheetDragDelta=ref(0);
+const openEventPreview=(evt,options={})=>{
+ if(!evt)return;
+ previewPrivacy.value=activeTab.value==='stats'?isStatsPrivacy.value:true;
+ previewSheetMode.value=options.sheet?'sheet':'default';
+ previewSheetExpanded.value=false;
+ previewSheetDragStart.value=null;
+ previewSheetDragDelta.value=0;
+ previewEvent.value=JSON.parse(JSON.stringify(evt));
+};
+const closeEventPreview=()=>{previewEvent.value=null;previewSheetMode.value='default';previewSheetExpanded.value=false;previewSheetDragStart.value=null;previewSheetDragDelta.value=0;};
+const previewSheetTouchStart=e=>{
+ if(previewSheetMode.value!=='sheet')return;
+ previewSheetDragStart.value=e.touches?.[0]?.clientY??null;
+ previewSheetDragDelta.value=0;
+};
+const previewSheetTouchMove=e=>{
+ if(previewSheetMode.value!=='sheet'||previewSheetDragStart.value==null)return;
+ const y=e.touches?.[0]?.clientY??previewSheetDragStart.value;
+ previewSheetDragDelta.value=y-previewSheetDragStart.value;
+ if(e.cancelable)e.preventDefault();
+};
+const previewSheetTouchEnd=()=>{
+ if(previewSheetMode.value!=='sheet'||previewSheetDragStart.value==null)return;
+ const delta=previewSheetDragDelta.value;
+ previewSheetDragStart.value=null;
+ previewSheetDragDelta.value=0;
+ if(delta<-35){previewSheetExpanded.value=true;return;}
+ if(delta>35){
+   if(previewSheetExpanded.value){previewSheetExpanded.value=false;return;}
+   closeEventPreview();
+ }
+};
+
                 const editEvent = (evt) => {
                     if(activeTab.value!=='home'){openEventPreview(evt);return;}
                     isEditing.value = true;
@@ -1755,7 +1791,7 @@ const jumpReplayStop = (index) => {
 };
 const previousReplayStop = () => jumpReplayStop(replayIndex.value - 1);
 const nextReplayStop = () => jumpReplayStop(replayIndex.value < 0 ? 0 : replayIndex.value + 1);
-const openReplayEvent=()=>{if(replayEvent.value)openEventPreview(replayEvent.value);};
+const openReplayEvent=()=>{if(replayEvent.value)openEventPreview(replayEvent.value,{sheet:true});};
 watch([selectedMapYear,selectedMapArtist,selectedMapCategory], stopReplay);
 watch(activeTab, tab => { if (tab !== 'map') {stopReplay();cancelVenueCorrection();showVenueList.value=false;} });
 watch(events, stopReplay, { deep: true });
@@ -1863,7 +1899,8 @@ watch(events, stopReplay, { deep: true });
                                 return;
                             }
                             const restoreData = isLegacy ? { events: parsed } : parsed.data;
-                            if (!restoreData.events.every(item => item && typeof item === 'object')) {
+                            if(currentUser.value&&!cloudReady.value){alert('雲端尚未載入完成，已取消還原。');return;}
+                            if (!restoreData.events.every(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && (item.expenses==null||Array.isArray(item.expenses)) && (item.checklist==null||Array.isArray(item.checklist))) || (isFull&&!restoreData.fandoms.every(f=>f&&typeof f==='object'&&!Array.isArray(f)&&typeof f.name==='string'))) {
                                 alert('行程資料格式異常，已取消還原。');
                                 return;
                             }
@@ -1871,60 +1908,32 @@ watch(events, stopReplay, { deep: true });
                                 ' 筆行程' + (isFull ? '、' + restoreData.fandoms.length +
                                 ' 筆紀念日與個人設定' : '（舊版格式，僅還原行程）') +
                                 '。\n還原後會取代目前對應的資料並同步到雲端。\n確定繼續嗎？';
-                            if (!confirm(summary)) return;
-                            // 將還原前狀態先留在本機，方便意外時找回。
-                            localStorage.setItem('idolPreRestoreBackup', JSON.stringify({
-                                events: events.value,
-                                fandoms: fandoms.value,
-                                customTitle: customTitle.value,
-                                themeColor: themeColor.value,
-                                yearlyBudget: yearlyBudget.value,
-                                yearlyBudgets: {...yearlyBudgets.value},
-                                favoriteVenues: JSON.parse(JSON.stringify(favoriteVenues.value)),
-                                commonChecklist: [...commonChecklist.value],
-            expenseCategories: JSON.parse(JSON.stringify(expenseCategories.value)),
-            expenseRules: {...expenseRules.value},
-                                activityCategories: activityCategoryMap.value,
-                                confirmedSeries: confirmedSeries.value,
-                                rejectedSeries: rejectedSeries.value,
-                                savedAt: new Date().toISOString()
-                            }));
-                            events.value = restoreData.events;
-                            if (isFull) {
-                                fandoms.value = restoreData.fandoms;
-                                if (restoreData.activityCategories && typeof restoreData.activityCategories==='object' && !Array.isArray(restoreData.activityCategories)) activityCategoryMap.value = restoreData.activityCategories;
-                                if (restoreData.confirmedSeries && typeof restoreData.confirmedSeries==='object' && !Array.isArray(restoreData.confirmedSeries)) confirmedSeries.value=restoreData.confirmedSeries;
-                                if (restoreData.rejectedSeries && typeof restoreData.rejectedSeries==='object' && !Array.isArray(restoreData.rejectedSeries)) rejectedSeries.value=restoreData.rejectedSeries;
-                                if (typeof restoreData.customTitle === 'string') customTitle.value = restoreData.customTitle;
-                                if (typeof restoreData.themeColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(restoreData.themeColor)) {
-                                    themeColor.value = restoreData.themeColor;
-                                }
-                                if(restoreData.yearlyBudgets && typeof restoreData.yearlyBudgets==='object') yearlyBudgets.value=cleanBudgets(restoreData.yearlyBudgets);
-                                if(Array.isArray(restoreData.expenseCategories)) expenseCategories.value=cleanExpenseCategories(restoreData.expenseCategories);
-                                if(restoreData.expenseRules && typeof restoreData.expenseRules==='object') expenseRules.value=cleanExpenseRules(restoreData.expenseRules);
-                                if(Array.isArray(restoreData.favoriteVenues)) favoriteVenues.value=cleanFavoriteVenues(restoreData.favoriteVenues);
-                                if(Array.isArray(restoreData.commonChecklist)) commonChecklist.value=cleanChecklistItems(restoreData.commonChecklist);
-                                if (!restoreData.yearlyBudgets && Number.isFinite(Number(restoreData.yearlyBudget)) && Number(restoreData.yearlyBudget) > 0) {
-                                    yearlyBudget.value = Number(restoreData.yearlyBudget);
-                                }
-                            }
-                            // Persist restored guest data synchronously before reporting success.
-                            // Vue watchers may not flush before the user refreshes the page.
-                            localStorage.setItem(currentUser.value ? 'idolEvents' : 'idolGuestEvents', JSON.stringify(events.value));
-                            if (isFull) {
-                                localStorage.setItem('fandomFandoms', JSON.stringify(fandoms.value));
-                                localStorage.setItem('idolActivityCategories', JSON.stringify(activityCategoryMap.value));
-                                localStorage.setItem('idolConfirmedSeries', JSON.stringify(confirmedSeries.value));
-                                localStorage.setItem('idolRejectedSeries', JSON.stringify(rejectedSeries.value));
-                                localStorage.setItem('appTitle', customTitle.value);
-                                localStorage.setItem('idolTheme', themeColor.value);
-                                localStorage.setItem('idolYearlyBudget', String(yearlyBudget.value));
-                                localStorage.setItem('idolYearlyBudgets',JSON.stringify(yearlyBudgets.value));
-                                localStorage.setItem('idolExpenseCategories',JSON.stringify(expenseCategories.value));
-                                localStorage.setItem('idolExpenseRules',JSON.stringify(expenseRules.value));
-                                localStorage.setItem('idolFavoriteVenues',JSON.stringify(favoriteVenues.value));
-                                localStorage.setItem('idolCommonChecklist',JSON.stringify(commonChecklist.value));
-                            }
+                            if (!confirm(summary+'\n建議先下載目前的完整備份。')) return;
+                            const isMap=v=>v&&typeof v==='object'&&!Array.isArray(v);
+                            const nextEvents=restoreData.events;
+                            const nextFandoms=isFull?restoreData.fandoms:fandoms.value;
+                            const nextTitle=isFull&&typeof restoreData.customTitle==='string'?restoreData.customTitle:customTitle.value;
+                            const nextTheme=isFull&&/^#[0-9a-fA-F]{6}$/.test(restoreData.themeColor||'')?restoreData.themeColor:themeColor.value;
+                            const nextBudgets=isFull&&isMap(restoreData.yearlyBudgets)?cleanBudgets(restoreData.yearlyBudgets):{...yearlyBudgets.value};
+                            if(isFull&&!restoreData.yearlyBudgets&&Number(restoreData.yearlyBudget)>0&&Number.isFinite(Number(restoreData.yearlyBudget)))nextBudgets[currentBudgetYear.value]=Number(restoreData.yearlyBudget);
+                            const nextCats=isFull&&Array.isArray(restoreData.expenseCategories)?cleanExpenseCategories(restoreData.expenseCategories):expenseCategories.value;
+                            const labels=new Set([...nextCats.map(c=>c.name),'未分類支出']);
+                            const nextRules=Object.fromEntries(Object.entries(isFull&&isMap(restoreData.expenseRules)?restoreData.expenseRules:expenseRules.value).filter(([k,v])=>k&&labels.has(v)));
+                            const nextFav=isFull&&Array.isArray(restoreData.favoriteVenues)?cleanFavoriteVenues(restoreData.favoriteVenues):favoriteVenues.value;
+                            const nextCheck=isFull&&Array.isArray(restoreData.commonChecklist)?cleanChecklistItems(restoreData.commonChecklist):commonChecklist.value;
+                            const nextActivity=isFull&&isMap(restoreData.activityCategories)?restoreData.activityCategories:activityCategoryMap.value;
+                            const nextConfirmed=isFull&&isMap(restoreData.confirmedSeries)?restoreData.confirmedSeries:confirmedSeries.value;
+                            const nextRejected=isFull&&isMap(restoreData.rejectedSeries)?restoreData.rejectedSeries:rejectedSeries.value;
+                            const key=currentUser.value?'idolEvents':'idolGuestEvents';
+                            const writes={[key]:JSON.stringify(nextEvents)};
+                            if(isFull)Object.assign(writes,{fandomFandoms:JSON.stringify(nextFandoms),appTitle:nextTitle,idolTheme:nextTheme,idolYearlyBudget:String(nextBudgets[currentBudgetYear.value]||0),idolYearlyBudgets:JSON.stringify(nextBudgets),idolExpenseCategories:JSON.stringify(nextCats),idolExpenseRules:JSON.stringify(nextRules),idolFavoriteVenues:JSON.stringify(nextFav),idolCommonChecklist:JSON.stringify(nextCheck),idolActivityCategories:JSON.stringify(nextActivity),idolConfirmedSeries:JSON.stringify(nextConfirmed),idolRejectedSeries:JSON.stringify(nextRejected)});
+                            const prior=Object.fromEntries(Object.keys(writes).map(k=>[k,localStorage.getItem(k)]));
+                            // No reactive state or cloud update until all local writes succeed.
+                            const written=[];
+                            try{for(const [k,v] of Object.entries(writes)){localStorage.setItem(k,v);written.push(k);}}
+                            catch(err){let rollbackOK=true;for(const k of written.reverse()){try{prior[k]===null?localStorage.removeItem(k):localStorage.setItem(k,prior[k]);}catch(e){rollbackOK=false;}}alert(rollbackOK?'儲存空間不足或無法寫入，已取消還原。':'儲存還原失敗，部分本機資料可能未復原；請勿重新整理，先匯出目前資料。');return;}
+                            events.value=nextEvents;
+                            if(isFull){fandoms.value=nextFandoms;customTitle.value=nextTitle;themeColor.value=nextTheme;yearlyBudgets.value=nextBudgets;expenseCategories.value=nextCats;expenseRules.value=nextRules;favoriteVenues.value=nextFav;commonChecklist.value=nextCheck;activityCategoryMap.value=nextActivity;confirmedSeries.value=nextConfirmed;rejectedSeries.value=nextRejected;}
                             // Explicitly queue the complete restored snapshot, including category settings.
                             syncToCloud();
                             showSettingsModal.value = false;
@@ -2315,7 +2324,7 @@ const generateShareImageLegacy = () => {
                     showModal, showSettingsModal, showImportModal, openImportModal, diagnoseImport, showTicketModal, showCalendarModal, showChangelogModal, showFandomModal, fandomForm, isFandomEditing, editFandomIndex,
                     calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupMessage, lookupDraft, lookupFields, lookupQuery, lookupCountry, lookupLoading, lookupApiMessage, lookupResults, lookupSelected, lookupChosenArtists, searchActivityApi, selectLookupResult, applySelectedLookup, activitySearchUrl, openActivitySearch, applyLookupDraft, importJson, importMode, readImportFile, searchQuery,
                   
-                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, budgetYears, openBudgetSettings, artistCards, datedArtists, undatedArtists, showUndatedArtists, undatedArtistQuery, filteredUndatedArtists, artistOpen, artistEvents, prepareArtist, favoriteVenues, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, correctionVenue, correctionLat, correctionLng, startVenueCorrection, saveVenueCorrection, startDragCorrection, cancelVenueCorrection, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, venueMergeUndo, mergeSelectedVenues, undoVenueMerge, recapMonthOpen, recapMonthDetails, recapDistanceDetails, selectedMapArtist, selectedMapCategory, mapArtists, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, importPreview, confirmImportPreview, venueEdit, geoResults, geoBusy, geoMessage, formGeoResults, clearGeo, openVenueEdit, searchVenueGeo, selectVenueGeo, saveVenueEdit, selectFormGeo, presetColors, 
+                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, previewSheetMode, previewSheetExpanded, previewSheetDragDelta, previewSheetTouchStart, previewSheetTouchMove, previewSheetTouchEnd, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, budgetYears, openBudgetSettings, artistCards, datedArtists, undatedArtists, showUndatedArtists, undatedArtistQuery, filteredUndatedArtists, artistOpen, artistEvents, prepareArtist, favoriteVenues, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, correctionVenue, correctionLat, correctionLng, startVenueCorrection, saveVenueCorrection, startDragCorrection, cancelVenueCorrection, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, venueMergeUndo, mergeSelectedVenues, undoVenueMerge, recapMonthOpen, recapMonthDetails, recapDistanceDetails, selectedMapArtist, selectedMapCategory, mapArtists, mapSummaryExpanded, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, importPreview, confirmImportPreview, venueEdit, geoResults, geoBusy, geoMessage, formGeoResults, clearGeo, openVenueEdit, searchVenueGeo, selectVenueGeo, saveVenueEdit, selectFormGeo, presetColors, 
               
                     openModal, editEvent, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
