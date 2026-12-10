@@ -830,7 +830,7 @@ watch(themeColor, (value) => {
     syncToCloud();
 });
 watch(yearlyBudgets,()=>{localStorage.setItem('idolYearlyBudgets',JSON.stringify(yearlyBudgets.value));localStorage.setItem('idolYearlyBudget',String(yearlyBudget.value));syncToCloud();},{deep:true});
-watch([expenseCategories,expenseRules],()=>syncToCloud(),{deep:true});
+
 // 新增此段落：監聽地圖年份篩選
 watch(selectedMapYear, () => {
     if (activeTab.value === 'map') {
@@ -1114,10 +1114,11 @@ const availableYears = computed(() => {
         return match ? match[1] : null;
     }).filter(y => y !== null));
 
-    years.add(currentYear); Object.keys(yearlyBudgets.value).forEach(y=>years.add(y)); years.add(String(Number(currentYear)+1)); 
+    years.add(currentYear); 
    return Array.from(years).sort((a, b) => b - a);
 });
 
+const budgetYears=computed(()=>[...new Set([...availableYears.value,...Object.keys(yearlyBudgets.value),String(Number(currentBudgetYear.value)+1)])].sort((a,b)=>Number(b)-Number(a)));
 const defaultExpenseCategories=[{name:'票券',keywords:'門票,票券,ticket,票價'},{name:'交通',keywords:'交通,機票,車票,計程車,捷運,高鐵,uber,flight,train,巴士,公車,地鐵,租車,接駁,行李費,機場快線'},{name:'住宿',keywords:'住宿,飯店,旅館,hotel,酒店,民宿,airbnb'},{name:'周邊',keywords:'周邊,週邊,專輯,手燈,merch,小卡,應援棒,娃娃,寫真,應援物,md'},{name:'其他',keywords:'其他,餐飲,餐費,餐點,飲食,飲料,網卡,sim,esim,旅遊保險'}];
 const cleanExpenseCategories=raw=>{const seen=new Set(['未分類支出']);return (Array.isArray(raw)?raw:defaultExpenseCategories).filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&!seen.has(x.name.trim())&&seen.add(x.name.trim())).map(x=>({name:x.name.trim(),keywords:String(x.keywords||''),systemKey:x.systemKey|| (defaultExpenseCategories.some(d=>d.name===x.name.trim())?x.name.trim():'')}));};
 const expenseCategories=ref(cleanExpenseCategories(readFormalSetting('idolExpenseCategories',null)));
@@ -1137,6 +1138,7 @@ const saveExpenseManager=()=>{const rows=expenseDraft.value.map(x=>({...x,name:x
 const resolveExpenseCategory=item=>{const name=String(item?.item||'').trim().toLowerCase();if(expenseLabels.value.includes(item?.categoryOverride))return item.categoryOverride;if(Object.prototype.hasOwnProperty.call(expenseRules.value,name)&&expenseLabels.value.includes(expenseRules.value[name]))return expenseRules.value[name];const exact=expenseCategories.value.filter(x=>x.name.toLowerCase()===name);if(exact.length===1)return exact[0].name;if(/機\s*[+＋加]\s*酒|機酒|機票.*住宿/.test(name)&&!expenseCategories.value.some(x=>x.keywords.split(/[,，、\n]/).some(k=>k.trim().toLowerCase()===name)))return '未分類支出';const hits=expenseCategories.value.filter(x=>x.keywords.split(/[,，、\n]/).map(k=>k.trim().toLowerCase()).filter(Boolean).some(k=>/^[a-z]+$/.test(k)?name.split(/[^a-z]+/).includes(k):name.includes(k)));return hits.length===1?hits[0].name:'未分類支出';};
 const cleanExpenseRules=raw=>Object.fromEntries(Object.entries(raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}).filter(([k,v])=>k&&expenseLabels.value.includes(v)));
 const expenseRules=ref(cleanExpenseRules(readFormalSetting('idolExpenseRules',{})));
+watch([expenseCategories,expenseRules],()=>syncToCloud(),{deep:true});
 watch(expenseRules,v=>localStorage.setItem('idolExpenseRules',JSON.stringify(v)),{deep:true});
 const expenseOpen=ref('');
 const expenseEdit=ref(null);
@@ -2326,7 +2328,7 @@ const generateShareImageLegacy = () => {
                     showModal, showSettingsModal, showImportModal, openImportModal, diagnoseImport, showTicketModal, showCalendarModal, showChangelogModal, showFandomModal, fandomForm, isFandomEditing, editFandomIndex,
                     calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupMessage, lookupDraft, lookupFields, lookupQuery, lookupCountry, lookupLoading, lookupApiMessage, lookupResults, lookupSelected, lookupChosenArtists, searchActivityApi, selectLookupResult, applySelectedLookup, activitySearchUrl, openActivitySearch, applyLookupDraft, importJson, importMode, readImportFile, searchQuery,
                   
-                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, openBudgetSettings, presetColors, 
+                    cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, budgetYears, openBudgetSettings, presetColors, 
               
                     openModal, editEvent, closeModal, saveEvent, deleteEvent, toggleSettingsModal, setTheme, updateCustomTheme, processImport: processImportSafe, showChangelog, generateShareImage, openSharePreview, showShareModal, shareBusy, shareError, shareImagePreview, recapQuote, rerollRecapQuote, shareDistanceAvailable, shareDistanceLabel, 
                     toggleExpand, formatMoney, getDay, getMonth, getDaysDiff, getMapLink, 
