@@ -6,23 +6,37 @@ const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
                 // 追蹤當前登入使用者狀態
 const currentUser = ref(null);
 
-// Email one-time code; same account and existing session storage.
-const loginEmail=ref(''),loginCode=ref(''),loginSentEmail=ref(''),loginBusy=ref(false),loginMessage=ref('');
+// Browser Magic Link and standalone PKCE handoff; SDK retains the verifier locally.
+const appLoginMode=!!(window.navigator?.standalone||window.matchMedia?.('(display-mode: standalone)').matches);
+const pendingLoginKey='idolplanner-pkce-pending-v1';
+const readPendingLogin=()=>{try{const p=JSON.parse(localStorage.getItem(pendingLoginKey)||'null');return p&&typeof p.email==='string'&&Number.isFinite(p.at)&&Date.now()-p.at>=0&&Date.now()-p.at<3600000?p:null;}catch(e){return null;}};
+const pendingLogin=appLoginMode?readPendingLogin():null;
+const loginEmail=ref(pendingLogin?.email||''),loginCode=ref(''),loginSentEmail=ref(pendingLogin?.email||''),loginBusy=ref(false),loginMessage=ref('');
 const loginWithEmail=async()=>{
  const email=loginEmail.value.trim();
  if(loginBusy.value||isInitializing.value||currentUser.value)return;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){loginMessage.value='請輸入有效的 Email 地址';return;}
- loginBusy.value=true;loginMessage.value='';
- try{const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false}});if(error)throw error;loginSentEmail.value=email;loginCode.value='';loginMessage.value='請查看信箱，將收到的六位數驗證碼填入下方。';}catch(e){loginMessage.value='無法發送驗證碼，請確認 Email 或稍後再試。';}finally{loginBusy.value=false;}
-};
-const verifyLoginCode=async()=>{
- if(loginBusy.value||!loginSentEmail.value||currentUser.value)return;
- const token=loginCode.value.trim();
- if(loginEmail.value.trim()!==loginSentEmail.value){loginMessage.value='Email 已變更，請重新發送驗證碼。';return;}
- if(!/^\d{6}$/.test(token)){loginMessage.value='請輸入六位數驗證碼';return;}
  if(storageStatus.value==='error'||backupBusy.value||migrationState.value==='running'){loginMessage.value='請先完成本機備份或儲存，再登入。';return;}
  loginBusy.value=true;loginMessage.value='';
- try{const {data,error}=await supabase.auth.verifyOtp({email:loginSentEmail.value,token,type:'email'});if(error||!data?.session)throw error||Error('Session unavailable');loginCode.value='';loginMessage.value='驗證成功，正在載入帳號資料。';window.location.reload();}catch(e){loginMessage.value='驗證失敗，請確認驗證碼是否正確或重新發送。';}finally{loginBusy.value=false;}
+ try{
+  if(appLoginMode){localStorage.setItem(pendingLoginKey,JSON.stringify({email,at:Date.now()}));loginSentEmail.value='';}
+  const emailRedirectTo=appLoginMode?new URL('auth-handoff.html',window.location.href).href.split('?')[0].split('#')[0]:window.location.origin+window.location.pathname;
+  const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo}});if(error)throw error;
+  loginSentEmail.value=email;loginCode.value='';loginMessage.value=appLoginMode?'請點擊信件登入連結，複製網頁顯示的授權碼，再回到 App 貼上。':'登入連結已發送，請在此瀏覽器開啟信件連結。';
+ }catch(e){if(appLoginMode){try{localStorage.removeItem(pendingLoginKey);}catch(_){}loginSentEmail.value='';}loginMessage.value='無法發送登入連結，請確認 Email 或稍後再試。';}finally{loginBusy.value=false;}
+};
+const verifyLoginCode=async()=>{
+ if(!appLoginMode||loginBusy.value||isInitializing.value||currentUser.value)return;
+ const pending=readPendingLogin(),code=loginCode.value.trim();
+ if(!pending||pending.email!==loginEmail.value.trim()||pending.email!==loginSentEmail.value){loginMessage.value='登入要求已過期或 Email 已變更，請重新發送登入連結。';return;}
+ if(!/^[A-Za-z0-9_-]{20,200}$/.test(code)){loginMessage.value='請貼上驗證網頁顯示的完整授權碼，不是信件連結。';return;}
+ if(storageStatus.value==='error'||backupBusy.value||migrationState.value==='running'){loginMessage.value='請先完成本機備份或儲存，再登入。';return;}
+ loginBusy.value=true;loginMessage.value='';
+ try{
+  const {data,error}=await supabase.auth.exchangeCodeForSession(code);if(error||!data?.session)throw error||Error('Session unavailable');
+  if(String(data.user?.email||data.session.user?.email||'').toLowerCase()!==pending.email.toLowerCase()){await supabase.auth.signOut({scope:'local'});throw Error('Account mismatch');}
+  localStorage.removeItem(pendingLoginKey);loginCode.value='';loginMessage.value='驗證成功，正在載入帳號資料。';window.location.reload();
+ }catch(e){loginCode.value='';loginMessage.value='授權碼無效、已過期或已使用，請重新發送登入連結。';}finally{loginBusy.value=false;}
 };
 
 // 2. 登出
@@ -672,7 +686,7 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                 // 初始化 Supabase 客戶端
 const supabaseUrl = 'https://glnucmilbncytgvrrjqo.supabase.co';
 const supabaseKey = 'sb_publishable__MO1vZsdaOEP69qyaLbloA_D2Oal_Cr';
-const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+const supabase = window.supabase.createClient(supabaseUrl, supabaseKey, {auth:{flowType:appLoginMode?'pkce':'implicit',detectSessionInUrl:!appLoginMode}});
 
 // 範例：雲端同步開關（可以做個按鈕切換，或預設自動背景同步）
 // 當畫面有異動時，除了原本的 localStorage，也能自動備份到 Supabase
@@ -2472,7 +2486,7 @@ const generateShareImageLegacy = () => {
                     isColorLight, isThemeColorLight, headerTextColor, appVersion, changelogContent, calculateFandomDays, fandomMessageStatic, calculateDaysToNextDate, calculateYearsAndDaysSinceDebut, getBirthdayCongrats, 
                     getDebutCongrats, fandomColor, cleanActivitySources, removeActivitySource,
                     handleFileUpload, imageUploadBusy, 
-replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, budgetNagging, currentUser, loginEmail, loginWithEmail, loginCode, loginSentEmail, loginBusy, loginMessage, verifyLoginCode, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
+replayPlaying, replayPaused, replayIndex, replayEvent, replayStops, startReplay, pauseReplay, stopReplay, previousReplayStop, nextReplayStop, openReplayEvent, selectedMapYear, filteredMapEventsCount, totalDistance, mapDistanceDetails, isYearlyPrivacy, isEventPrivacy, isStatsPrivacy, yearlyBudget, budgetNagging, currentUser, appLoginMode, loginEmail, loginWithEmail, loginCode, loginSentEmail, loginBusy, loginMessage, verifyLoginCode, logout, lastSyncTime, isInitializing, loadError, retryCloudLoad, 
 
                 };
             }
