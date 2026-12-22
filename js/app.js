@@ -342,7 +342,7 @@ const artistDraft=ref(''),lookupExpanded=ref(false),lookupMessage=ref('');
 const lookupDraft=ref({date:'',time:'',location:'',coverUrl:''});
 const lookupFields=ref({title:true,date:true,time:true,location:true,coverUrl:false});
 const lookupQuery=ref(''),lookupCountry=ref('global'),lookupLoading=ref(false),lookupApiMessage=ref(''),lookupResults=ref([]),lookupSelected=ref(null),lookupChosenArtists=ref([]);
-const ACTIVITY_API_BASE='https://glnucmilbncytgvrrjqo.supabase.co/functions/v1/idolplanner-activity-search';
+const ACTIVITY_API_BASE='';
 const activityApiAvailable=!!ACTIVITY_API_BASE;
 const lookupWarnings=ref([]),lookupYear=ref(''),lookupSort=ref('newest');
 const cleanLookupDate=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v?v:'';};
