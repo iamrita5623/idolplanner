@@ -338,19 +338,7 @@ const totalDistance = computed(() => mapDistanceDetails.value.km);
                     useUrl: false
                 };
                 const form = ref({ ...defaultForm });
-const artistDraft=ref(''),lookupExpanded=ref(false),lookupMessage=ref('');
-const lookupDraft=ref({date:'',time:'',location:'',coverUrl:''});
-const lookupFields=ref({title:true,date:true,time:true,location:true,coverUrl:false});
-const lookupQuery=ref(''),lookupCountry=ref('global'),lookupLoading=ref(false),lookupApiMessage=ref(''),lookupResults=ref([]),lookupSelected=ref(null),lookupChosenArtists=ref([]);
-const ACTIVITY_API_BASE='';
-const activityApiAvailable=!!ACTIVITY_API_BASE;
-const lookupWarnings=ref([]),lookupYear=ref(''),lookupSort=ref('newest');
-const cleanLookupDate=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v?v:'';};
-const cleanLookupTime=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:'';
-const cleanLookupText=v=>typeof v==='string'?v.trim().slice(0,500):'';
-const cleanLookupResult=x=>{if(!x||!cleanLookupText(x.title))return null;return {...x,title:cleanLookupText(x.title),date:cleanLookupDate(x.date),startTime:cleanLookupTime(x.startTime),venue:{name:cleanLookupText(x.venue?.name)},artists:(Array.isArray(x.artists)?x.artists:[]).map(a=>cleanLookupText(a?.name)).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).slice(0,50).map(name=>({name}))};};
-const sortedLookupResults=computed(()=>lookupResults.value.slice().sort((a,b)=>{if(!a.date!==!b.date)return a.date?-1:1;const cmp=a.date.localeCompare(b.date)||a.startTime.localeCompare(b.startTime);return (lookupSort.value==='oldest'?cmp:-cmp)||a.title.localeCompare(b.title);}));
-
+const artistDraft=ref(''),lookupExpanded=ref(false),lookupQuery=ref(''),lookupCountry=ref('global'),lookupYear=ref('');
 const cleanActivitySources=raw=>{
  const result=[],seen=new Set();
  for(const x of Array.isArray(raw)?raw:[]){
@@ -361,32 +349,8 @@ const cleanActivitySources=raw=>{
   result.push({provider,url});if(result.length>=20)break;
  }return result;
 };
-const lookupSources=item=>cleanActivitySources(Array.isArray(item?.sources)&&item.sources.length?item.sources:[item?.source]);
 const removeActivitySource=index=>{form.value.activitySources=cleanActivitySources(form.value.activitySources).filter((_,i)=>i!==index);};
-let lookupRequestId=0,lookupController=null;
-const invalidateLookupResults=()=>{const hadResults=lookupLoading.value||lookupResults.value.length||lookupSelected.value||lookupApiMessage.value;lookupRequestId++;lookupController?.abort();lookupController=null;lookupLoading.value=false;lookupResults.value=[];lookupSelected.value=null;lookupChosenArtists.value=[];lookupWarnings.value=[];lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};lookupApiMessage.value=hadResults?'搜尋條件已變更，請重新搜尋':'';};
-watch([lookupQuery,lookupCountry,lookupYear],invalidateLookupResults,{flush:'sync'});
-const resetActivityLookup=()=>{lookupSort.value='newest';lookupYear.value='';lookupWarnings.value=[];lookupRequestId++;lookupController?.abort();lookupController=null;lookupLoading.value=false;lookupQuery.value='';lookupCountry.value='global';lookupApiMessage.value='';lookupResults.value=[];lookupSelected.value=null;lookupChosenArtists.value=[];lookupFields.value={title:true,date:true,time:true,location:true,coverUrl:false};lookupDraft.value={date:'',time:'',location:'',coverUrl:''};};
-const searchActivityApi=async()=>{
- const q=(lookupQuery.value||form.value.title||artistDraft.value||form.value.artist||'').trim();
- lookupWarnings.value=[];lookupRequestId++;const id=lookupRequestId;lookupController?.abort();lookupController=null;lookupLoading.value=false;lookupResults.value=[];lookupSelected.value=null;lookupChosenArtists.value=[];
- if(lookupYear.value&&(!/^\d{4}$/.test(String(lookupYear.value))||Number(lookupYear.value)<1900||Number(lookupYear.value)>new Date().getFullYear()+5)){lookupApiMessage.value='請輸入有效的四位數年份';return;}
- if(q.length<2){lookupApiMessage.value='請輸入至少兩個字元的活動名稱或藝人';return;}
- if(q.length>100){lookupApiMessage.value='搜尋文字最多 100 個字元';return;}
- if(!ACTIVITY_API_BASE){lookupApiMessage.value='線上活動資料庫尚未啟用，可先使用網頁搜尋';return;}
- lookupLoading.value=true;lookupApiMessage.value='';const controller=new AbortController();lookupController=controller;const timer=setTimeout(()=>controller.abort(),12000);
- try{if(!['TW','global'].includes(lookupCountry.value)){lookupApiMessage.value='此地區尚未支援活動資料庫，可使用網頁搜尋';return;}const {data:sessionData,error:sessionError}=await supabase.auth.getSession();if(id!==lookupRequestId)return;if(sessionError||!sessionData?.session?.access_token){lookupApiMessage.value='請先登入以使用活動資料庫，或改用網頁搜尋';return;}const u=new URL(ACTIVITY_API_BASE);u.searchParams.set('q',q);u.searchParams.set('country',lookupCountry.value);u.searchParams.set('limit','20');if(lookupYear.value)u.searchParams.set('year',String(lookupYear.value));const response=await fetch(u.toString(),{signal:controller.signal,headers:{Authorization:'Bearer '+sessionData.session.access_token,apikey:supabaseKey},cache:'no-store',redirect:'error'});if(!response.ok)throw Error([401,403].includes(response.status)?'登入授權已失效，請確認登入狀態':response.status===503?'此地區的資料庫尚未啟用，或服務暫時無法使用；可改用網頁搜尋':response.status===429?'搜尋次數暫時達上限':'搜尋服務暫時無法使用');const data=await response.json();if(id!==lookupRequestId)return;lookupWarnings.value=Array.isArray(data.warnings)?data.warnings.filter(x=>typeof x==='string').map(x=>x==='文化部 17'?'文化部演唱會':x==='文化部 1'?'文化部音樂表演':x).slice(0,10):[];lookupResults.value=Array.isArray(data.results)?data.results.map(cleanLookupResult).filter(Boolean).slice(0,20):[];lookupApiMessage.value=lookupResults.value.length?'請選擇正確場次，確認資料來源':'目前資料來源未找到場次。可試藝人英文名、縮短關鍵字，或使用網頁搜尋及歷史演出搜尋';}catch(e){if(id===lookupRequestId)lookupApiMessage.value='搜尋失敗：'+(e.name==='AbortError'?'連線逾時':e.message);}finally{clearTimeout(timer);if(id===lookupRequestId){lookupLoading.value=false;lookupController=null;}}
-};
-const selectLookupResult=item=>{if(!lookupResults.value.includes(item))return;lookupSelected.value=item;lookupChosenArtists.value=[];lookupFields.value={title:true,date:!!item.date,time:!!item.startTime,location:!!item.venue?.name,coverUrl:false};lookupDraft.value={date:item.date||'',time:item.startTime||'',location:item.venue?.name||'',coverUrl:''};lookupMessage.value='';lookupApiMessage.value='請核對來源及勾選要帶入的資料';};
-const applySelectedLookup=()=>{
- const item=lookupSelected.value;if(!item||lookupLoading.value||!lookupResults.value.includes(item))return;
- let applied=false;
- if(lookupFields.value.title&&item.title&&(!form.value.title||form.value.title===item.title||confirm('覆蓋原本的活動名稱？'))){form.value.title=item.title;applied=true;}
- if(applyLookupDraft()>0)applied=true;
- if(lookupChosenArtists.value.length){const existing=normalizedArtists(form.value);form.value.artists=Array.from(new Set([...existing,...lookupChosenArtists.value]));form.value.artist=form.value.artists[0]||'';applied=true;}
- if(applied){form.value.activitySources=cleanActivitySources([...cleanActivitySources(form.value.activitySources),...lookupSources(item)]);lookupApiMessage.value='已帶入所選資料及來源，請確認後再儲存';}
- else lookupApiMessage.value='未帶入任何資料，原有來源保留';
-};
+const resetActivityLookup=()=>{lookupQuery.value='';lookupCountry.value='global';lookupYear.value='';};
 const normalizedArtists=e=>{
     const raw=Array.isArray(e.artists)&&e.artists.length?e.artists:String(e.artist||'').split(/[、,，;；\n]/);
     const names=raw.map(x=>String(x||'').trim()).filter(Boolean);
@@ -403,9 +367,7 @@ const addFormArtist=()=>{const a=artistDraft.value.trim();if(!a)return;form.valu
 const removeFormArtist=a=>{form.value.artists=normalizedArtists(form.value).filter(x=>x!==a);form.value.artist=form.value.artists[0]||'';};
 const activitySearchUrl=()=>{const q=(lookupQuery.value||form.value.title||artistDraft.value||form.value.artist||'').trim();const country=({KR:'한국 공연 콘서트 공식',JP:'日本 ライブ 公演 公式',TW:'台灣 演出 官方'})[lookupCountry.value]||'演出 時間 場館 官方';return 'https://www.google.com/search?q='+encodeURIComponent([q,country,lookupYear.value||form.value.date].filter(Boolean).join(' '));};
 const openActivitySearch=()=>{window.open(activitySearchUrl(),'_blank','noopener,noreferrer');};
-const openHistoricalSearch=()=>{const q=(lookupQuery.value||form.value.title||artistDraft.value||form.value.artist||'').trim();if(!q){lookupApiMessage.value='請先輸入藝人或活動名稱';return;}const country=({KR:'Korea',JP:'Japan',TW:'Taiwan'})[lookupCountry.value]||'';window.open('https://www.google.com/search?q='+encodeURIComponent(['site:setlist.fm',q,country,lookupYear.value||form.value.date].filter(Boolean).join(' ')),'_blank','noopener,noreferrer');};
-const applyLookupDraft=()=>{let n=0;for(const k of ['date','time','location','coverUrl']){const v=String(lookupDraft.value[k]||'').trim();if(!lookupFields.value[k]||!v)continue;if(form.value[k]&&form.value[k]!==v&&!confirm('覆蓋原本的'+({date:'日期',time:'時間',location:'地點',coverUrl:'封面'}[k])+'？'))continue;const oldValue=form.value[k];form.value[k]=v;n++;if(k==='location'&&oldValue!==v){invalidateFormGeo();form.value.lat=null;form.value.lng=null;const matches=favoriteVenues.value.filter(g=>venueName(g).toLowerCase()===v.toLowerCase());if(matches.length===1){useFavoriteVenue(matches[0]);}else{const known=(window.IDOL_VENUES||[]).find(g=>g.label===v);void searchCoordinates(known||null);}}if(k==='coverUrl')form.value.useUrl=true;}lookupMessage.value=n?'已帶入 '+n+' 個欄位，請確認後儲存':'未帶入資料';return n;};
-
+const openHistoricalSearch=()=>{const q=(lookupQuery.value||form.value.title||artistDraft.value||form.value.artist||'').trim();if(!q){alert('請先輸入藝人或活動名稱');return;}const country=({KR:'Korea',JP:'Japan',TW:'Taiwan'})[lookupCountry.value]||'';window.open('https://www.google.com/search?q='+encodeURIComponent(['site:setlist.fm',q,country,lookupYear.value||form.value.date].filter(Boolean).join(' ')),'_blank','noopener,noreferrer');};
 const activityTypes=[['concert','專場演唱會'],['festival','拼盤演唱會／音樂節'],['fanmeeting','見面會'],['birthday','生日會'],['fansign','簽售會／簽名會'],['prerecord','事前錄製'],['broadcast','生放／公開放送'],['other','自訂活動類型'],['unknown','尚未分類']].map(([value,label])=>({value,label}));
 const activityCategoryMap=ref({});
 const confirmedSeries=ref({});
@@ -551,7 +513,7 @@ watch(()=>fandoms.value.length,()=>{fandomOpen.value=null;});
                 // --- END FANDOM STATES ---
 
                 const changelogContent = ref([
-{"version":"v1.1.1","date":"2026/12/20","items":["【登入】改善 iPhone 主畫面 App 的 Email 登入流程，確認裝置授權後返回 App 即可自動登入。","【登入】保留一般瀏覽器的 Email 登入連結，並提供授權狀態檢查及手動授權備用方式。","【安全】採用短效一次性授權碼及裝置驗證，改善返回 App 與網路恢復時的授權檢查；保留原有帳號及雲端資料。","【場館】點選常見場館搜尋建議後自動搜尋座標，唯一且符合名稱及國家的結果直接帶入，多筆結果由使用者確認；保留收藏場館及手動定位功能。"]},
+{"version":"v1.1.1","date":"2026/12/20","items":["【登入】改善 iPhone 主畫面 App 的 Email 登入流程，確認裝置授權後返回 App 即可自動登入。","【登入】保留一般瀏覽器的 Email 登入連結，並提供授權狀態檢查及手動授權備用方式。","【安全】採用短效一次性授權碼及裝置驗證，改善返回 App 與網路恢復時的授權檢查；保留原有帳號及雲端資料。","【搜尋】保留網頁活動搜尋及歷史演出搜尋，移除涵蓋範圍有限的活動資料庫搜尋。","【場館】點選常見場館搜尋建議後自動搜尋座標，唯一且符合名稱及國家的結果直接帶入，多筆結果由使用者確認；保留收藏場館及手動定位功能。"]},
 {"version":"v1.1.0","date":"2026/12/11","items":["【行程與支出】年度預算獨立設定、費用分類與明細、金額隱藏格式統一、常用必帶清單及匯入預覽。","【藝人】最愛藝人與其他藝人分類、搜尋、備註、專屬應援色及相關活動年度篩選。","【地圖】當年度優先、收合摘要、多條件篩選、地點清單、收藏場館、座標校正、場館合併及復原；改善定位彈窗、縮放與足跡回放。","【回顧】每月活動明細、追星里程、出發城市搜尋，保留年度分享圖片版型。","【系統】統一頁面排版與唯讀預覽、簡化自訂主題色、改善圖片上傳與備份還原保護、照片使用量統計及 App 安裝引導。"],"milestones":["2026/11/15｜費用分類、跨年度預算、收藏場館與場館合併","2026/11/16｜藝人備註及每月活動明細","2026/12/02｜藝人分類、共用唯讀預覽、匯入前逐筆預覽","2026/12/03｜地圖座標校正","2026/12/08｜iPhone HEIC／HEIF 圖片相容性"]},
 { 
     version: 'v1.0.6',
@@ -1624,7 +1586,7 @@ const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>St
                 const updateCustomTheme = (e) => setTheme(e.target.value);
                 const openModal = () => {
                     isEditing.value = false;
-                    artistDraft.value='';lookupExpanded.value=false;lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};
+                    artistDraft.value='';lookupExpanded.value=false;
                     form.value = { ...defaultForm, artists:[], date: new Date().toLocaleDateString('sv-SE'), color: themeColor.value, expenses: [{item:'門票', amount:''}], checklist:[], memo:'', useUrl: false };
                     formActivityCategory.value='unknown';
                     formCustomCategory.value='';
@@ -1682,7 +1644,7 @@ const previewSheetTouchEnd=()=>{
                         coverUrl: evt.coverUrl || '',
                         sticker: evt.sticker || ''
                     };
-                    form.value.artists=normalizedArtists(evt);artistDraft.value='';lookupExpanded.value=false;lookupMessage.value='';lookupDraft.value={date:'',time:'',location:'',coverUrl:''};
+                    form.value.artists=normalizedArtists(evt);artistDraft.value='';lookupExpanded.value=false;
                     formActivityCategory.value=categoryFor(evt);
                     formCustomCategory.value=String(evt.customCategory||'');
                     formCategoryTouched.value=false; 
@@ -2502,11 +2464,11 @@ const generateShareImageLegacy = () => {
 
                 const getMapLink = (l) => l ?
                     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l)}` : '#';
-                return { migrationState,migrationMessage,stageFormalStorage,activityApiAvailable,coverUsage,backupBusy,storageStatus,storageError,retryStorage,lookupWarnings,lookupYear,lookupSort,sortedLookupResults,lookupSources,openHistoricalSearch,normalizedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,recapHomeCoords,geoMode,clearHomeDraft,searchGeo,clearHomePoint,chooseVenueSuggestion,onVenueInput,suggestedArtistColor,mapCorrectionVenue,mapCorrectionCoords,mapCorrectionBusy,startMapCorrection,saveMapCorrection,cancelMapCorrection,yearlyBudgets,currentBudgetYear,resolveExpenseCategory,changeExpenseCategory,resetExpenseCategory,
+                return { migrationState,migrationMessage,stageFormalStorage,coverUsage,backupBusy,storageStatus,storageError,retryStorage,lookupYear,openHistoricalSearch,normalizedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,recapHomeCoords,geoMode,clearHomeDraft,searchGeo,clearHomePoint,chooseVenueSuggestion,onVenueInput,suggestedArtistColor,mapCorrectionVenue,mapCorrectionCoords,mapCorrectionBusy,startMapCorrection,saveMapCorrection,cancelMapCorrection,yearlyBudgets,currentBudgetYear,resolveExpenseCategory,changeExpenseCategory,resetExpenseCategory,
                     events, activeTab, viewMode, themeColor, selectedYear, expandedEventId, customTitle, 
                     activityTypes,activityCategoryMap,confirmedSeries,rejectedSeries,showSeriesReview,seriesCandidateGroups,acceptSeries,rejectSeries,resetSeries,activityCategoryQuery,activityCategoryFilter,showActivityCategories,showCategoryPreview,activityGroups,filteredActivityGroups,setActivityGroupCategory,confirmSuggestedCategory,activityCategoryPending,categoryPreview,categoryFor,suggestActivityCategory,useCategoryStats,formActivityCategory,formCustomCategory,formCategoryTouched,confirmCategoryStats,revertCategoryStats,
                     showModal, showSettingsModal, showImportModal, openImportModal, diagnoseImport, showTicketModal, showCalendarModal, showChangelogModal, showFandomModal, fandomForm, isFandomEditing, editFandomIndex,
-                    calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupMessage, lookupDraft, lookupFields, lookupQuery, lookupCountry, lookupLoading, lookupApiMessage, lookupResults, lookupSelected, lookupChosenArtists, searchActivityApi, selectLookupResult, applySelectedLookup, activitySearchUrl, openActivitySearch, applyLookupDraft, importJson, importMode, readImportFile, searchQuery,
+                    calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupQuery, lookupCountry, activitySearchUrl, openActivitySearch, importJson, importMode, readImportFile, searchQuery,
                   
                     cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, previewSheetMode, previewSheetExpanded, previewSheetDragDelta, previewSheetTouchStart, previewSheetTouchMove, previewSheetTouchEnd, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, budgetYears, openBudgetSettings, artistCards, datedArtists, undatedArtists, showUndatedArtists, undatedArtistQuery, filteredUndatedArtists,  favoriteVenues, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, correctionVenue, correctionLat, correctionLng, startVenueCorrection, saveVenueCorrection, startDragCorrection, cancelVenueCorrection, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, venueMergeUndo, mergeSelectedVenues, undoVenueMerge, recapMonthOpen, recapMonthDetails, recapDistanceDetails, selectedMapArtist, selectedMapCategory, mapArtists, mapSummaryExpanded, mapMarkerHintVisible, dismissMapMarkerHint, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, importPreview, confirmImportPreview, venueEdit, geoResults, geoBusy, geoMessage, formGeoResults, clearGeo, openVenueEdit, searchVenueGeo, selectVenueGeo, saveVenueEdit, selectFormGeo, presetColors, 
               
