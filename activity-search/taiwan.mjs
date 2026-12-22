@@ -1,10 +1,10 @@
 // Pure normalization and search for Ministry of Culture activity feeds.
 export function searchTaiwan(feeds, query, year='', limit=20) {
  const norm=v=>String(v??'').normalize('NFKC').toLowerCase().trim();
- const aliases=[['蔡依林','Jolin Tsai','Jolin']];
- const queries=[norm(query)];
- for(const group of aliases){if(group.some(a=>norm(a)===norm(query)))queries.push(...group.map(norm));}
- const tokenGroups=queries.map(q=>q.split(/\s+/).filter(Boolean));
+ const aliases=[['蔡依林','Jolin Tsai','Jolin'],['周杰倫','Jay Chou'],['五月天','Mayday'],['張惠妹','A-Mei','阿妹'],['林俊傑','JJ Lin'],['田馥甄','Hebe Tien'],['防彈少年團','BTS','방탄소년단'],['少女時代','Girls’ Generation',"Girls' Generation",'SNSD','소녀시대'],['東方神起','TVXQ','동방신기','東方神起'],['BLACKPINK','블랙핑크'],['SHINee','샤이니'],['TWICE','트와이스'],['SEVENTEEN','세븐틴'],['宇多田光','Hikaru Utada','宇多田ヒカル']];
+ const queries=[norm(query),...String(query).split(/[|｜]/).map(norm).filter(q=>q.length>=2)].slice(0,6);
+ for(const group of aliases){if(group.some(a=>queries.includes(norm(a))))queries.push(...group.map(norm));}
+ const tokenGroups=[...new Set(queries)].map(q=>q.split(/\s+/).filter(Boolean));
  const date=v=>{const m=String(v??'').match(/^(\d{4})[/-](\d{2})[/-](\d{2})/);if(!m)return '';const d=m.slice(1).join('-');const t=new Date(d+'T00:00:00Z');return Number.isFinite(+t)&&t.toISOString().slice(0,10)===d?d:'';};
  const time=v=>String(v??'').match(/[ T]([01]\d|2[0-3]):([0-5]\d)/)?.slice(1).join(':')||'';
  const url=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}};
