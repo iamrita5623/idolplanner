@@ -338,7 +338,7 @@ const totalDistance = computed(() => mapDistanceDetails.value.km);
                     useUrl: false
                 };
                 const form = ref({ ...defaultForm });
-const artistDraft=ref(''),lookupExpanded=ref(false),lookupQuery=ref(''),lookupCountry=ref('global'),lookupYear=ref('');
+const artistDraft=ref('');
 const cleanActivitySources=raw=>{
  const result=[],seen=new Set();
  for(const x of Array.isArray(raw)?raw:[]){
@@ -350,7 +350,6 @@ const cleanActivitySources=raw=>{
  }return result;
 };
 const removeActivitySource=index=>{form.value.activitySources=cleanActivitySources(form.value.activitySources).filter((_,i)=>i!==index);};
-const resetActivityLookup=()=>{lookupQuery.value='';lookupCountry.value='global';lookupYear.value='';};
 const normalizedArtists=e=>{
     const raw=Array.isArray(e.artists)&&e.artists.length?e.artists:String(e.artist||'').split(/[、,，;；\n]/);
     const names=raw.map(x=>String(x||'').trim()).filter(Boolean);
@@ -365,24 +364,6 @@ const normalizedArtists=e=>{
 };
 const addFormArtist=()=>{const a=artistDraft.value.trim();if(!a)return;form.value.artists=Array.from(new Set([...normalizedArtists(form.value),a]));form.value.artist=form.value.artists[0]||'';artistDraft.value='';};
 const removeFormArtist=a=>{form.value.artists=normalizedArtists(form.value).filter(x=>x!==a);form.value.artist=form.value.artists[0]||'';};
-const activityLookupInput=()=>{
-    const q=[lookupQuery.value,form.value.title,artistDraft.value,form.value.artist].map(v=>String(v??'').trim()).find(Boolean)||'';
-    if(!q){alert('請先輸入藝人或活動名稱');return null;}
-    const year=String(lookupYear.value??'').normalize('NFKC').trim();
-    if(year&&!/^[1-9]\d{3}$/.test(year)){alert('請輸入四位數年份，或留空');return null;}
-    return {q,year};
-};
-const activitySearchUrl=()=>{
-    const input=activityLookupInput();if(!input)return '';
-    const country=({KR:'한국 공연 콘서트 공식',JP:'日本 ライブ 公演 公式',TW:'台灣 演出 官方'})[lookupCountry.value]||'演出 時間 場館 官方';
-    return 'https://www.google.com/search?q='+encodeURIComponent([input.q,country,input.year].filter(Boolean).join(' '));
-};
-const openActivitySearch=()=>{const url=activitySearchUrl();if(url)window.open(url,'_blank','noopener,noreferrer');};
-const openHistoricalSearch=()=>{
-    const input=activityLookupInput();if(!input)return;
-    const country=({KR:'Korea',JP:'Japan',TW:'Taiwan'})[lookupCountry.value]||'';
-    window.open('https://www.google.com/search?q='+encodeURIComponent(['site:setlist.fm',input.q,country,input.year].filter(Boolean).join(' ')),'_blank','noopener,noreferrer');
-};
 const activityTypes=[['concert','專場演唱會'],['festival','拼盤演唱會／音樂節'],['fanmeeting','見面會'],['birthday','生日會'],['fansign','簽售會／簽名會'],['prerecord','事前錄製'],['broadcast','生放／公開放送'],['other','自訂活動類型'],['unknown','尚未分類']].map(([value,label])=>({value,label}));
 const activityCategoryMap=ref({});
 const confirmedSeries=ref({});
@@ -1601,7 +1582,7 @@ const addDefaultChecklist=()=>{const seen=new Set(form.value.checklist.map(x=>St
                 const updateCustomTheme = (e) => setTheme(e.target.value);
                 const openModal = () => {
                     isEditing.value = false;
-                    artistDraft.value='';lookupExpanded.value=false;resetActivityLookup();invalidateFormGeo();
+                    artistDraft.value='';invalidateFormGeo();
                     form.value = { ...defaultForm, artists:[], date: new Date().toLocaleDateString('sv-SE'), color: themeColor.value, expenses: [{item:'門票', amount:''}], checklist:[], memo:'', useUrl: false };
                     formActivityCategory.value='unknown';
                     formCustomCategory.value='';
@@ -1659,7 +1640,7 @@ const previewSheetTouchEnd=()=>{
                         coverUrl: evt.coverUrl || '',
                         sticker: evt.sticker || ''
                     };
-                    form.value.artists=normalizedArtists(evt);artistDraft.value='';lookupExpanded.value=false;resetActivityLookup();invalidateFormGeo();
+                    form.value.artists=normalizedArtists(evt);artistDraft.value='';invalidateFormGeo();
                     formActivityCategory.value=categoryFor(evt);
                     formCustomCategory.value=String(evt.customCategory||'');
                     formCategoryTouched.value=false; 
@@ -2480,11 +2461,11 @@ const generateShareImageLegacy = () => {
 
                 const getMapLink = (l) => l ?
                     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l)}` : '#';
-                return { migrationState,migrationMessage,stageFormalStorage,coverUsage,backupBusy,storageStatus,storageError,retryStorage,lookupYear,openHistoricalSearch,normalizedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,recapHomeCoords,geoMode,clearHomeDraft,searchGeo,clearHomePoint,chooseVenueSuggestion,onVenueInput,suggestedArtistColor,mapCorrectionVenue,mapCorrectionCoords,mapCorrectionBusy,startMapCorrection,saveMapCorrection,cancelMapCorrection,yearlyBudgets,currentBudgetYear,resolveExpenseCategory,changeExpenseCategory,resetExpenseCategory,
+                return { migrationState,migrationMessage,stageFormalStorage,coverUsage,backupBusy,storageStatus,storageError,retryStorage,normalizedArtists,visibleArtistCards,fandomEvents,fandomEventYears,fandomEventYear,fandomOpen,toggleFandomEvents,fandomVisibleEvents,recapHomeCoords,geoMode,clearHomeDraft,searchGeo,clearHomePoint,chooseVenueSuggestion,onVenueInput,suggestedArtistColor,mapCorrectionVenue,mapCorrectionCoords,mapCorrectionBusy,startMapCorrection,saveMapCorrection,cancelMapCorrection,yearlyBudgets,currentBudgetYear,resolveExpenseCategory,changeExpenseCategory,resetExpenseCategory,
                     events, activeTab, viewMode, themeColor, selectedYear, expandedEventId, customTitle, 
                     activityTypes,activityCategoryMap,confirmedSeries,rejectedSeries,showSeriesReview,seriesCandidateGroups,acceptSeries,rejectSeries,resetSeries,activityCategoryQuery,activityCategoryFilter,showActivityCategories,showCategoryPreview,activityGroups,filteredActivityGroups,setActivityGroupCategory,confirmSuggestedCategory,activityCategoryPending,categoryPreview,categoryFor,suggestActivityCategory,useCategoryStats,formActivityCategory,formCustomCategory,formCategoryTouched,confirmCategoryStats,revertCategoryStats,
                     showModal, showSettingsModal, showImportModal, openImportModal, diagnoseImport, showTicketModal, showCalendarModal, showChangelogModal, showFandomModal, fandomForm, isFandomEditing, editFandomIndex,
-                    calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, lookupExpanded, lookupQuery, lookupCountry, activitySearchUrl, openActivitySearch, importJson, importMode, readImportFile, searchQuery,
+                    calendarEvent, ticketEvent, isEditing, form, artistDraft, addFormArtist, removeFormArtist, importJson, importMode, readImportFile, searchQuery,
                   
                     cssVars, greetingMessage, filteredEvents, upcomingCount, currentYearExpense, statsData, expenseCategoryStats, expenseBarBase, expenseCategories, expenseLabels, expenseRules, expenseOpen, expenseEdit, saveExpenseEdit, showExpenseManager, expenseDraft, expenseTransfers, expenseUndo, expenseRemoved, openExpenseManager, removeExpenseDraft, undoExpenseDraft, restoreExpenseDefaults, undoExpenseSettings, moveExpenseDraft, saveExpenseManager, previewEvent, previewPrivacy, previewSheetMode, previewSheetExpanded, previewSheetDragDelta, previewSheetTouchStart, previewSheetTouchMove, previewSheetTouchEnd, openEventPreview, closeEventPreview, budgetEditYear, budgetEditValue, budgetYears, openBudgetSettings, artistCards, datedArtists, undatedArtists, showUndatedArtists, undatedArtistQuery, filteredUndatedArtists,  favoriteVenues, showVenueList, venueListMode, venueListQuery, visibleVenueGroups, validVenueCoords, isFavoriteVenue, toggleFavoriteVenue, focusVenue, useFavoriteVenue, correctionVenue, correctionLat, correctionLng, startVenueCorrection, saveVenueCorrection, startDragCorrection, cancelVenueCorrection, mergeVenueKeys, mergeTargetKey, selectedMergeVenues, venueMergeUndo, mergeSelectedVenues, undoVenueMerge, recapMonthOpen, recapMonthDetails, recapDistanceDetails, selectedMapArtist, selectedMapCategory, mapArtists, mapSummaryExpanded, mapMarkerHintVisible, dismissMapMarkerHint, commonChecklist, showChecklistSettings, checklistDraft, openChecklistSettings, saveChecklistSettings, restoreChecklistDefaults, importPreview, confirmImportPreview, venueEdit, geoResults, geoBusy, geoMessage, formGeoResults, clearGeo, openVenueEdit, searchVenueGeo, selectVenueGeo, saveVenueEdit, selectFormGeo, presetColors, 
               
